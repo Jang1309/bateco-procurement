@@ -1,0 +1,38 @@
+@import "../../../assets/css/main.css" reference;
+@import "../../pmsx/quote-management/quotation-request/quotation-request.page.css";
+
+.sq-reply-text-cell {
+  @apply transition-colors;
+}
+
+.sq-reply-text-cell--clickable {
+  @apply cursor-pointer;
+}
+
+.sq-reply-text-cell--clickable:hover {
+  @apply bg-primary/5;
+}
+
+.sq-reply-text-cell--filled {
+  @apply text-default;
+}
+
+.sq-reply-text-cell--placeholder {
+  @apply text-dimmed italic;
+}
+
+.sq-reply-modal {
+  @apply flex min-h-0 flex-1 flex-col gap-4;
+}
+
+.sq-reply-modal__alert {
+  @apply shrink-0;
+}
+
+.sq-reply-modal__grid-wrap {
+  @apply flex min-h-0 flex-1 flex-col gap-2;
+}
+
+.qr-info-field--span-2 {
+  @apply sm:col-span-2 lg:col-span-2 xl:col-span-2;
+}

@@ -1,0 +1,177 @@
+@layer components {
+  html:has(.auth-layout),
+  body:has(.auth-layout) {
+    @apply h-svh overflow-hidden;
+  }
+
+  .auth-layout {
+    @apply fixed inset-0 z-[1] h-svh w-full overflow-hidden;
+    background: var(--auth-page-bg, #0e1b30);
+  }
+
+  /* Nuxt UI primary trên login → dark blue */
+  .auth-layout--dark-blue {
+    --ui-primary: #0a2f6b;
+    --color-primary-DEFAULT: #0a2f6b;
+    --color-primary-500: #0a2f6b;
+    --color-primary-600: #071f4a;
+    --color-primary-700: #051536;
+  }
+
+  .auth-layout__backdrop {
+    @apply pointer-events-none absolute inset-0;
+  }
+
+  .auth-screen {
+    @apply relative flex h-full w-full overflow-hidden;
+  }
+
+  .auth-screen__panel {
+    @apply relative z-[1] flex min-h-0 shrink-0 flex-col items-center justify-center overflow-hidden;
+    flex: 0 0 var(--auth-form-width);
+    width: var(--auth-form-width);
+    max-width: var(--auth-form-width);
+    padding: var(--auth-panel-padding-y) var(--auth-panel-padding-x);
+    margin-inline-end: var(--auth-panel-margin-end);
+  }
+
+  .auth-form-card {
+    @apply relative flex w-full shrink-0 flex-col bg-white;
+    width: 100%;
+    max-width: var(--auth-card-max-width);
+    max-height: calc(100svh - var(--auth-card-max-height-offset));
+    padding: var(--auth-card-padding-y) var(--auth-card-padding-x);
+    border-radius: var(--auth-card-radius);
+    font-size: var(--auth-card-font-size);
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    container-type: inline-size;
+    container-name: auth-card;
+  }
+
+  .dark .auth-form-card {
+    @apply bg-slate-900/85 text-white ring-1 ring-white/10 backdrop-blur-md;
+  }
+
+  .dark .auth-form-card :where(.text-dimmed, .text-muted, .text-toned, .text-default, .text-highlighted) {
+    @apply text-white;
+  }
+
+  /* Tablet: form căn giữa, full-width panel */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .auth-screen {
+      @apply flex-col items-center justify-center;
+    }
+
+    .auth-screen__panel {
+      flex: 0 1 auto;
+      width: 100%;
+      max-width: 100%;
+      min-height: 0;
+      justify-content: center;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: max(1rem, env(safe-area-inset-top, 0px));
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    }
+
+    .auth-form-card {
+      max-height: calc(100svh - var(--auth-card-max-height-offset) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+
+  /* Mobile */
+  @media (max-width: 639px) {
+    html:has(.auth-layout),
+    body:has(.auth-layout) {
+      @apply h-[100dvh] min-h-[100dvh] overflow-hidden;
+    }
+
+    .auth-layout {
+      @apply fixed inset-0 h-[100dvh] min-h-[100dvh] w-full overflow-hidden;
+    }
+
+    .auth-screen {
+      @apply h-[100dvh] min-h-[100dvh] w-full flex-col items-center justify-center overflow-hidden;
+    }
+
+    .auth-screen__panel {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 100%;
+      min-height: 0;
+      height: auto;
+      justify-content: center;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: max(0.5rem, env(safe-area-inset-top, 0px));
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    }
+
+    .auth-form-card {
+      max-height: calc(100dvh - var(--auth-card-max-height-offset) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+  }
+
+  /* Desktop: split layout */
+  @media (min-width: 1024px) {
+    .auth-screen {
+      @apply flex-row;
+    }
+
+    .auth-screen__panel {
+      justify-content: center;
+    }
+  }
+
+  /*
+   * Phone/tablet landscape: compact spacing.
+   * Căn giữa khi form vừa viewport; overflow thì scroll (margin auto → 0).
+   */
+  @media (max-width: 1023px) and (orientation: landscape) {
+    .auth-screen {
+      @apply flex-col items-center;
+      --auth-panel-padding-y: max(0.35rem, env(safe-area-inset-top, 0px));
+      --auth-panel-padding-x: max(0.75rem, 3vw);
+      --auth-card-padding-x: 1.25rem;
+      --auth-card-padding-y: 0.75rem;
+      --auth-card-max-height-offset: max(0.5rem, 2svh);
+      --auth-header-logo-gap: 0.25rem;
+      --auth-header-subtitle-gap: 0.15rem;
+      --auth-header-margin-bottom: 0.5rem;
+      --auth-form-gap: 0.55rem;
+      --auth-form-body-gap: 0.45rem;
+      --auth-field-input-height: 2.35rem;
+      --auth-field-label-size: 0.8125rem;
+      --auth-submit-font-size: 0.9375rem;
+    }
+
+    .auth-screen__panel {
+      flex: 1 1 auto;
+      width: 100%;
+      max-width: 100%;
+      min-height: 0;
+      height: 100%;
+      justify-content: safe center;
+      align-items: center;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-top: max(0.35rem, env(safe-area-inset-top, 0px));
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+    }
+
+    .auth-form-card {
+      max-height: none;
+      width: min(100%, 28rem);
+      margin-block: auto;
+      flex-shrink: 0;
+    }
+  }
+}

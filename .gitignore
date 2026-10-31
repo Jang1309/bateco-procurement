@@ -1,0 +1,13 @@
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Env (backend/ và frontend/ đã có .gitignore riêng)
+.env
+.env.*
+!.env.example
+
+# Tài liệu nội bộ
+*.pdf

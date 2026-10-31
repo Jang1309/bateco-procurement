@@ -1,0 +1,90 @@
+@layer components {
+  .auth-layout__backdrop {
+    background: var(--auth-page-bg, #0e1b30);
+  }
+
+  .auth-login-bg {
+    @apply pointer-events-none absolute inset-0 z-0;
+    background:
+      linear-gradient(
+        105deg,
+        rgb(8 18 38 / 78%) 0%,
+        rgb(10 22 42 / 62%) 42%,
+        rgb(12 26 48 / 48%) 100%
+      ),
+      url('../../img/auth/background-auth1.png') center / cover no-repeat;
+  }
+
+  @media (max-width: 1023px) {
+    .auth-login-bg {
+      background:
+        linear-gradient(
+          180deg,
+          rgb(8 18 38 / 82%) 0%,
+          rgb(10 22 42 / 70%) 50%,
+          rgb(12 26 48 / 78%) 100%
+        ),
+        url('../../img/auth/background-auth1.png') center / cover no-repeat;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .auth-login-bg {
+      background:
+        linear-gradient(
+          180deg,
+          rgb(8 18 38 / 88%) 0%,
+          rgb(10 22 42 / 78%) 100%
+        ),
+        url('../../img/auth/background-auth1.png') center / cover no-repeat;
+    }
+  }
+
+  .auth-login-page {
+    @apply relative h-full min-h-svh w-full;
+  }
+
+  .auth-login-page__gateway-loading {
+    @apply absolute inset-0 z-[2] flex items-center justify-center px-4;
+  }
+
+  .auth-login-page__gateway-panel {
+    @apply relative z-[1] flex max-w-md flex-col items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-8 py-7 text-center shadow-lg backdrop-blur-md;
+  }
+
+  .auth-login-page__gateway-spinner {
+    @apply shrink-0;
+  }
+
+  .auth-login-page__gateway-title {
+    @apply text-lg font-semibold tracking-tight text-white;
+  }
+
+  .auth-login-page__gateway-subtitle {
+    @apply text-sm leading-relaxed text-white/80;
+  }
+
+  .auth-portal__page-bg {
+    @apply pointer-events-none absolute inset-0 z-0;
+    background:
+      linear-gradient(
+        180deg,
+        rgb(255 255 255 / 92%) 0%,
+        rgb(248 250 252 / 78%) 42%,
+        rgb(241 245 249 / 62%) 100%
+      ),
+      url('../../img/auth/background-auth2.png') center / cover no-repeat;
+  }
+
+  .dark .auth-portal__page-bg {
+    background:
+      linear-gradient(
+        180deg,
+        rgb(6 12 24 / 88%) 0%,
+        rgb(8 16 32 / 78%) 38%,
+        rgb(10 20 40 / 72%) 72%,
+        rgb(8 14 28 / 82%) 100%
+      ),
+      url('../../img/auth/background-auth2.png') center / cover no-repeat;
+  }
+}

@@ -1,0 +1,53 @@
+@layer components {
+  .dashboard-sidebar__footer {
+    @apply relative z-[1] px-2.5 py-3;
+    border-top: 1px solid var(--shell-border);
+    background: linear-gradient(
+      0deg,
+      color-mix(in oklab, var(--shell-accent) 12%, var(--shell-surface-elevated)) 0%,
+      color-mix(in oklab, var(--shell-accent) 4%, transparent) 100%
+    );
+  }
+
+  .dashboard-sidebar__footer::before {
+    content: '';
+    @apply pointer-events-none absolute inset-x-3 top-0 h-px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--shell-accent) 35%, transparent) 50%,
+      transparent 100%
+    );
+  }
+
+  .sidebar-footer-user {
+    @apply w-full;
+  }
+
+  .sidebar-footer-user__trigger {
+    @apply rounded-[var(--shell-radius)] border border-transparent transition-all duration-200;
+  }
+
+  .sidebar-footer-user__trigger:hover,
+  .sidebar-footer-user__trigger[data-state='open'] {
+    border-color: color-mix(in oklab, var(--shell-accent) 22%, transparent);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--shell-accent) 14%, var(--shell-surface-elevated)) 0%,
+      color-mix(in oklab, var(--shell-accent) 6%, transparent) 100%
+    );
+    box-shadow: var(--shell-shadow-sm);
+  }
+
+  .sidebar-footer-user__trigger :where([data-slot='avatar'], img, span[class*='avatar']) {
+    @apply ring-2 ring-primary/25;
+  }
+
+  .sidebar-footer-user__name {
+    @apply truncate text-sm font-semibold text-highlighted;
+  }
+
+  .sidebar-footer-user__meta {
+    @apply truncate text-[0.6875rem] font-medium text-primary/80;
+  }
+}

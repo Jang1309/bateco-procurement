@@ -1,0 +1,454 @@
+@layer components {
+  .auth-layout__content:has(.auth-login--picker) {
+    @apply max-w-6xl;
+  }
+
+  .auth-layout__content:has(.auth-login--picker) .auth-card__body {
+    @apply px-8 py-8;
+  }
+
+  .auth-system-picker {
+    @apply relative space-y-6;
+    animation: auth-system-picker-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .auth-system-picker__ambient {
+    @apply pointer-events-none absolute -inset-x-4 -top-6 bottom-0 overflow-hidden;
+  }
+
+  .auth-system-picker__orb {
+    @apply absolute rounded-full blur-3xl;
+    animation: auth-system-orb-float 8s ease-in-out infinite;
+  }
+
+  .auth-system-picker__orb--a {
+    @apply -start-8 top-0 size-36 opacity-50;
+    background: radial-gradient(circle, color-mix(in oklab, var(--shell-accent) 55%, transparent) 0%, transparent 70%);
+    animation:
+      auth-system-orb-float 8s ease-in-out infinite,
+      auth-system-orb-pulse 5s ease-in-out infinite;
+  }
+
+  .auth-system-picker__orb--b {
+    @apply end-0 top-1/3 size-32 opacity-45;
+    background: radial-gradient(circle, color-mix(in oklab, var(--shell-accent-cyan) 50%, transparent) 0%, transparent 72%);
+    animation:
+      auth-system-orb-float 8s ease-in-out -2.5s infinite,
+      auth-system-orb-pulse 5s ease-in-out -1.5s infinite;
+  }
+
+  .auth-system-picker__orb--c {
+    @apply start-1/3 -bottom-8 size-40 opacity-35;
+    background: radial-gradient(circle, color-mix(in oklab, var(--shell-accent-emerald) 45%, transparent) 0%, transparent 70%);
+    animation:
+      auth-system-orb-float 8s ease-in-out -5s infinite,
+      auth-system-orb-pulse 5s ease-in-out -3s infinite;
+  }
+
+  .auth-system-picker__meta {
+    @apply relative z-[1] flex justify-center;
+    animation: auth-system-meta-in 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+  }
+
+  .auth-system-picker__meta-pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium;
+    color: color-mix(in oklab, var(--shell-accent) 75%, var(--ui-text));
+    background: color-mix(in oklab, var(--shell-accent) 8%, var(--shell-surface-elevated));
+    border: 1px solid color-mix(in oklab, var(--shell-accent) 18%, transparent);
+    box-shadow: 0 4px 16px color-mix(in oklab, var(--shell-accent) 10%, transparent);
+    animation: auth-system-pill-glow 3.5s ease-in-out infinite;
+  }
+
+  .auth-system-picker__meta-pill :where(svg, .iconify) {
+    animation: auth-system-icon-bob 2.8s ease-in-out infinite;
+  }
+
+  .auth-system-picker__grid {
+    @apply relative z-[1] mx-auto grid w-full grid-cols-3 items-stretch gap-5;
+    max-width: 60rem;
+  }
+
+  .auth-system-card {
+    @apply relative flex min-h-[17rem] flex-col items-center justify-start gap-4 overflow-hidden rounded-2xl border px-4 py-6 text-center;
+    border-color: color-mix(in oklab, var(--card-accent, var(--shell-accent)) 28%, var(--shell-border));
+    background:
+      radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--card-accent) 16%, transparent) 0%, transparent 58%),
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--shell-surface-elevated) 96%, white) 0%,
+        color-mix(in oklab, var(--shell-surface) 98%, var(--card-accent)) 100%
+      );
+    box-shadow:
+      0 4px 18px color-mix(in oklab, var(--card-accent) 10%, transparent),
+      0 0 0 1px color-mix(in oklab, white 35%, transparent) inset;
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.35s ease,
+      box-shadow 0.35s ease;
+    animation: auth-system-card-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--stagger, 0ms);
+  }
+
+  .auth-system-card:not(:disabled):hover {
+    transform: translateY(-6px) scale(1.02);
+    border-color: color-mix(in oklab, var(--card-accent) 48%, transparent);
+    box-shadow:
+      0 18px 40px color-mix(in oklab, var(--card-accent) 24%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--card-accent) 22%, transparent) inset,
+      0 0 28px color-mix(in oklab, var(--card-accent) 16%, transparent);
+  }
+
+  .auth-system-card:not(:disabled):hover .auth-system-card__icon-stage {
+    animation: auth-system-icon-bob 1.2s ease-in-out infinite;
+  }
+
+  .auth-system-card:not(:disabled):hover .auth-system-card__icon {
+    transform: scale(1.08);
+  }
+
+  .auth-system-card:not(:disabled):hover .auth-system-card__glow {
+    opacity: 0.85;
+    transform: translateX(-50%) scale(1.15);
+  }
+
+  .auth-system-card:not(:disabled):hover .auth-system-card__shine {
+    animation: auth-system-shine 0.9s ease;
+  }
+
+  .auth-system-card:not(:disabled):active {
+    transform: translateY(-2px) scale(1.01);
+  }
+
+  .auth-system-card--active {
+    transform: translateY(-5px) scale(1.015);
+    border-color: color-mix(in oklab, var(--card-accent) 55%, transparent);
+    animation: auth-system-card-pulse 1.6s ease-in-out infinite;
+  }
+
+  .auth-system-card--loading {
+    @apply pointer-events-none;
+  }
+
+  .auth-system-card--loading .auth-system-card__icon-ring {
+    animation: auth-system-ring-spin 1.2s linear infinite;
+  }
+
+  .auth-system-card--disabled {
+    @apply cursor-not-allowed;
+    filter: saturate(0.4) brightness(0.94);
+    opacity: 0.7;
+  }
+
+  .auth-system-card--disabled::after {
+    @apply pointer-events-none absolute inset-0 rounded-2xl content-[''];
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 8px,
+      color-mix(in oklab, var(--shell-border) 22%, transparent) 8px,
+      color-mix(in oklab, var(--shell-border) 22%, transparent) 9px
+    );
+    opacity: 0.3;
+  }
+
+  .auth-system-card--supplier {
+    --card-accent: #10b981;
+    --card-accent-2: #34d399;
+  }
+
+  .auth-system-card--boffice {
+    --card-accent: #3b82f6;
+    --card-accent-2: #6366f1;
+  }
+
+  .auth-system-card--portal {
+    --card-accent: #06b6d4;
+    --card-accent-2: #8b5cf6;
+  }
+
+  .dark .auth-system-card--supplier {
+    --card-accent: #34d399;
+    --card-accent-2: #6ee7b7;
+  }
+
+  .dark .auth-system-card--boffice {
+    --card-accent: #60a5fa;
+    --card-accent-2: #818cf8;
+  }
+
+  .dark .auth-system-card--portal {
+    --card-accent: #22d3ee;
+    --card-accent-2: #a78bfa;
+  }
+
+  .auth-system-card__mesh {
+    @apply pointer-events-none absolute inset-0 opacity-[0.35];
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--card-accent) 5%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in oklab, var(--card-accent) 5%, transparent) 1px, transparent 1px);
+    background-size: 16px 16px;
+    mask-image: linear-gradient(180deg, black 0%, transparent 88%);
+  }
+
+  .auth-system-card__glow {
+    @apply pointer-events-none absolute start-1/2 top-0 size-28 -translate-x-1/2 rounded-full opacity-40 blur-2xl;
+    background: radial-gradient(circle, var(--card-accent) 0%, transparent 68%);
+    transition:
+      opacity 0.35s ease,
+      transform 0.35s ease;
+  }
+
+  .auth-system-card__shine {
+    @apply pointer-events-none absolute inset-0 opacity-0;
+    background: linear-gradient(
+      115deg,
+      transparent 28%,
+      color-mix(in oklab, white 42%, transparent) 48%,
+      transparent 62%
+    );
+  }
+
+  .auth-system-card__icon-stage {
+    @apply relative flex size-[5.25rem] shrink-0 items-center justify-center;
+    animation: auth-system-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger, 0ms) + 80ms);
+  }
+
+  .auth-system-card__icon-ring {
+    @apply absolute inset-0 rounded-full;
+    background: conic-gradient(
+      from 0deg,
+      color-mix(in oklab, var(--card-accent) 70%, transparent),
+      color-mix(in oklab, var(--card-accent-2) 70%, transparent),
+      color-mix(in oklab, var(--card-accent) 70%, transparent)
+    );
+    animation: auth-system-ring-spin 8s linear infinite;
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+    opacity: 0.8;
+  }
+
+  .auth-system-card__icon-wrap {
+    @apply relative flex size-[4.25rem] items-center justify-center rounded-full;
+    color: white;
+    background: linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--card-accent) 92%, white) 0%,
+      color-mix(in oklab, var(--card-accent-2) 88%, var(--card-accent)) 100%
+    );
+    box-shadow:
+      0 8px 22px color-mix(in oklab, var(--card-accent) 38%, transparent),
+      inset 0 1px 0 color-mix(in oklab, white 45%, transparent);
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .auth-system-card__icon {
+    @apply size-9 transition-transform duration-300 ease-out;
+  }
+
+  .auth-system-card__body {
+    @apply relative z-[1] flex w-full flex-1 flex-col items-center gap-2;
+  }
+
+  .auth-system-card__title {
+    @apply block text-sm font-semibold leading-snug text-highlighted;
+    animation: auth-system-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger, 0ms) + 140ms);
+  }
+
+  .auth-system-card__desc {
+    @apply block text-xs leading-relaxed text-dimmed;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+    animation: auth-system-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--stagger, 0ms) + 200ms);
+  }
+
+  .auth-system-card__spinner {
+    @apply animate-spin;
+  }
+
+  .auth-system-picker__back {
+    @apply relative z-[1] mx-auto;
+    animation: auth-system-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.55s both;
+  }
+
+  .auth-login-step-enter-active,
+  .auth-login-step-leave-active {
+    transition:
+      opacity 0.38s ease,
+      transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+      filter 0.38s ease;
+  }
+
+  .auth-login-step-enter-from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.97);
+    filter: blur(5px);
+  }
+
+  .auth-login-step-leave-to {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.98);
+    filter: blur(3px);
+  }
+
+  @keyframes auth-system-picker-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes auth-system-meta-in {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.94);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes auth-system-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes auth-system-card-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px) scale(0.92) rotateX(8deg);
+    }
+
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotateX(0deg);
+    }
+  }
+
+  @keyframes auth-system-card-pulse {
+    0%,
+    100% {
+      box-shadow:
+        0 14px 36px color-mix(in oklab, var(--card-accent) 30%, transparent),
+        0 0 0 2px color-mix(in oklab, var(--card-accent) 28%, transparent),
+        0 0 24px color-mix(in oklab, var(--card-accent) 16%, transparent);
+    }
+
+    50% {
+      box-shadow:
+        0 18px 42px color-mix(in oklab, var(--card-accent) 38%, transparent),
+        0 0 0 2px color-mix(in oklab, var(--card-accent) 40%, transparent),
+        0 0 40px color-mix(in oklab, var(--card-accent) 28%, transparent);
+    }
+  }
+
+  @keyframes auth-system-shine {
+    from {
+      opacity: 0;
+      transform: translateX(-90%);
+    }
+
+    40% {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+      transform: translateX(90%);
+    }
+  }
+
+  @keyframes auth-system-pill-glow {
+    0%,
+    100% {
+      box-shadow: 0 4px 16px color-mix(in oklab, var(--shell-accent) 10%, transparent);
+    }
+
+    50% {
+      box-shadow: 0 6px 22px color-mix(in oklab, var(--shell-accent) 22%, transparent);
+    }
+  }
+
+  @keyframes auth-system-icon-bob {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes auth-system-orb-float {
+    0%,
+    100% {
+      transform: translate(0, 0) scale(1);
+    }
+
+    33% {
+      transform: translate(6px, -8px) scale(1.05);
+    }
+
+    66% {
+      transform: translate(-4px, 6px) scale(0.96);
+    }
+  }
+
+  @keyframes auth-system-orb-pulse {
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+
+    50% {
+      opacity: 0.55;
+    }
+  }
+
+  @keyframes auth-system-ring-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .auth-system-picker__grid {
+      @apply grid-cols-1 gap-4;
+    }
+
+    .auth-system-card {
+      @apply min-h-[14rem] gap-3 py-5;
+    }
+
+    .auth-system-card__icon-stage {
+      @apply size-[4.75rem];
+    }
+
+    .auth-system-card__icon-wrap {
+      @apply size-16;
+    }
+
+    .auth-system-card__icon {
+      @apply size-8;
+    }
+  }
+}

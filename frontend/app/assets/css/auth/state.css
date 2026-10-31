@@ -1,0 +1,101 @@
+@layer components {
+  .auth-state {
+    @apply space-y-5 text-center;
+    animation: auth-login-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .auth-state__icon-wrap {
+    @apply relative mx-auto flex size-16 items-center justify-center rounded-2xl;
+    background: linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--shell-accent) 18%, var(--shell-surface-elevated)) 0%,
+      color-mix(in oklab, var(--shell-accent-cyan) 8%, transparent) 100%
+    );
+    border: 1px solid color-mix(in oklab, var(--shell-accent) 24%, transparent);
+    box-shadow: 0 8px 22px color-mix(in oklab, var(--shell-accent) 12%, transparent);
+    animation: auth-login-fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+  }
+
+  .auth-state__icon-wrap--success {
+    background: linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--ui-success) 20%, var(--shell-surface-elevated)) 0%,
+      color-mix(in oklab, var(--ui-success) 8%, transparent) 100%
+    );
+    border-color: color-mix(in oklab, var(--ui-success) 30%, transparent);
+    box-shadow: 0 8px 22px color-mix(in oklab, var(--ui-success) 14%, transparent);
+  }
+
+  .auth-state__icon-wrap--error {
+    background: linear-gradient(
+      145deg,
+      color-mix(in oklab, var(--ui-error) 18%, var(--shell-surface-elevated)) 0%,
+      color-mix(in oklab, var(--ui-error) 8%, transparent) 100%
+    );
+    border-color: color-mix(in oklab, var(--ui-error) 28%, transparent);
+    box-shadow: 0 8px 22px color-mix(in oklab, var(--ui-error) 12%, transparent);
+  }
+
+  .auth-state__icon {
+    @apply size-8;
+  }
+
+  .auth-state__icon--primary {
+    @apply text-primary;
+  }
+
+  .auth-state__icon--success {
+    @apply text-success;
+  }
+
+  .auth-state__icon--error {
+    @apply text-error;
+  }
+
+  .auth-state__title {
+    @apply text-lg font-bold text-highlighted;
+  }
+
+  .dark .auth-state__title {
+    @apply text-white;
+  }
+
+  .auth-state__message {
+    @apply text-sm leading-relaxed text-default;
+    animation: auth-login-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+  }
+
+  .dark .auth-state__message {
+    @apply text-white;
+  }
+
+  .auth-state__meta {
+    @apply text-xs text-dimmed;
+    animation: auth-login-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.18s both;
+  }
+
+  .dark .auth-state__meta,
+  .dark .auth-state__meta strong {
+    @apply text-white;
+  }
+
+  .auth-state__meta strong {
+    @apply font-semibold text-default;
+  }
+
+  .auth-state .auth-login-form__submit,
+  .auth-state .auth-login-form__back {
+    animation: auth-login-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both;
+  }
+
+  .dark .auth-state .auth-login-form__submit,
+  .dark .auth-state .auth-login-form__submit :where(*),
+  .dark .auth-state .auth-login-form__back,
+  .dark .auth-state .auth-login-form__back :where(*) {
+    color: #fff !important;
+  }
+
+  .auth-alert {
+    @apply rounded-xl;
+  }
+}

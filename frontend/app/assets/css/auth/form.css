@@ -1,0 +1,111 @@
+@layer components {
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .auth-form__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .auth-form :where(label) {
+    @apply font-semibold text-highlighted;
+    font-size: 0.875rem;
+  }
+
+  .dark .auth-form :where(label) {
+    @apply text-white;
+  }
+
+  .auth-form :where(input:not([type='checkbox'])) {
+    @apply rounded-[var(--shell-radius)] transition-shadow duration-200;
+  }
+
+  .dark .auth-form :where(input:not([type='checkbox'])) {
+    @apply text-white placeholder:text-white/55;
+  }
+
+  .auth-form :where(input:not([type='checkbox'])):focus,
+  .auth-form :where(input:not([type='checkbox'])):focus-visible {
+    border-color: color-mix(in oklab, var(--auth-primary) 55%, transparent);
+    outline: none;
+    --tw-ring-color: color-mix(in oklab, var(--auth-primary) 45%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--auth-primary) 16%, transparent);
+  }
+
+  .auth-form__row {
+    @apply flex items-center justify-between;
+    gap: 0.75rem;
+  }
+
+  .auth-form__link {
+    @apply font-medium transition-colors;
+    font-size: 0.875rem;
+    color: var(--auth-link);
+  }
+
+  .dark .auth-form__link,
+  .dark .auth-form__link :where(*) {
+    color: #fff !important;
+  }
+
+  .auth-form__link:hover {
+    color: var(--auth-link-hover);
+  }
+
+  .dark .auth-form__link:hover,
+  .dark .auth-form__link:hover :where(*) {
+    color: rgb(255 255 255 / 0.85) !important;
+  }
+
+  .auth-form__submit {
+    @apply rounded-[var(--shell-radius)] font-semibold text-white shadow-md transition-all duration-200;
+    height: var(--auth-field-input-height);
+    min-height: var(--auth-field-input-height);
+    padding-block: 0;
+    margin-top: 0.0625rem;
+    box-shadow: 0 0.25rem 0.875rem rgb(10 47 107 / 0.28);
+  }
+
+  .dark .auth-form__submit,
+  .dark .auth-form__submit :where(*) {
+    color: #fff !important;
+  }
+
+  .auth-form__submit:hover:not(:disabled) {
+    transform: translateY(-0.0625rem);
+    box-shadow: 0 0.375rem 1.25rem rgb(0 184 117 / 0.34);
+  }
+
+  .auth-form__submit:active:not(:disabled) {
+    transform: translateY(0);
+  }
+
+  .auth-form__back {
+    @apply w-full justify-center text-dimmed;
+    height: var(--auth-field-input-height);
+    min-height: var(--auth-field-input-height);
+    padding-block: 0;
+  }
+
+  .dark .auth-form__back,
+  .dark .auth-form__back :where(*) {
+    color: #fff !important;
+  }
+
+  .auth-form__back:hover {
+    color: var(--auth-link);
+  }
+
+  .dark .auth-form__back:hover,
+  .dark .auth-form__back:hover :where(*) {
+    color: rgb(255 255 255 / 0.85) !important;
+  }
+
+  .auth-form :where([data-slot='pin-input'] input, .pin-input input) {
+    @apply rounded-lg border-primary/20 font-semibold;
+  }
+}

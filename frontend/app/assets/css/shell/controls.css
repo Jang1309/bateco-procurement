@@ -1,0 +1,148 @@
+@layer components {
+  /* Shared Nuxt UI surface primitives */
+  [data-slot='root']:has(> [data-slot='body']):not(.dashboard-sidebar):not(.dashboard-main) {
+    @apply border border-primary/12 shadow-sm;
+    border-radius: var(--shell-radius-lg) !important;
+    background:
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--shell-accent) 3%, var(--shell-surface-elevated)) 0%,
+        var(--shell-surface) 100%
+      );
+  }
+
+  [data-slot='root']:has(> [data-slot='body']):not(.dashboard-sidebar):not(.dashboard-main) > [data-slot='header'] {
+    @apply border-b border-primary/12 bg-gradient-to-r from-primary/8 via-violet-500/4 to-emerald-500/5;
+  }
+
+  [data-slot='root']:has(> [data-slot='body']):not(.dashboard-sidebar):not(.dashboard-main) > [data-slot='footer'] {
+    @apply border-t border-primary/12 bg-gradient-to-r from-elevated/35 via-default/20 to-primary/5;
+  }
+
+  /* Buttons */
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch']),
+  a[data-slot='base'] {
+    @apply font-medium shadow-sm transition-all duration-200;
+    border-radius: var(--shell-radius) !important;
+  }
+
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch']):not(:disabled):not([aria-disabled='true']):hover,
+  a[data-slot='base']:not(:disabled):not([aria-disabled='true']):hover {
+    @apply shadow-md;
+  }
+
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch']):not(:disabled):not([aria-disabled='true']):active,
+  a[data-slot='base']:not(:disabled):not([aria-disabled='true']):active {
+    @apply shadow-sm;
+  }
+
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch'])[class*='bg-primary'],
+  a[data-slot='base'][class*='bg-primary'] {
+    box-shadow:
+      0 2px 8px color-mix(in oklab, var(--shell-accent) 24%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--shell-accent) 14%, transparent) inset;
+  }
+
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch'])[class*='bg-primary']:not(:disabled):not([aria-disabled='true']):hover,
+  a[data-slot='base'][class*='bg-primary']:not(:disabled):not([aria-disabled='true']):hover {
+    box-shadow:
+      0 6px 16px color-mix(in oklab, var(--shell-accent) 28%, transparent),
+      0 0 0 1px color-mix(in oklab, var(--shell-accent) 18%, transparent) inset;
+  }
+
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch'])[class*='ring-warning'],
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch'])[class*='text-warning'] {
+    @apply border border-warning/30;
+  }
+
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch'])[class*='ring-error'],
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch'])[class*='text-error'] {
+    @apply border border-error/30;
+  }
+
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch'])[class*='bg-transparent'],
+  a[data-slot='base'][class*='bg-transparent'] {
+    @apply border border-default/50 bg-elevated/30 shadow-none;
+  }
+
+  button[data-slot='base']:not([role='checkbox']):not([role='radio']):not([role='switch'])[class*='bg-transparent']:not(:disabled):not([aria-disabled='true']):hover,
+  a[data-slot='base'][class*='bg-transparent']:not(:disabled):not([aria-disabled='true']):hover {
+    @apply border-primary/20 bg-elevated/60 shadow-sm;
+  }
+
+  /* Inputs / selects / textareas */
+  input[data-slot='base'],
+  textarea[data-slot='base'],
+  button[role='combobox'][data-slot='base'],
+  div[data-slot='base']:has([data-segment]) {
+    @apply border border-primary/12 bg-default/90 shadow-sm transition-all duration-200;
+    border-radius: var(--shell-radius) !important;
+  }
+
+  input[data-slot='base']:not(:disabled):hover,
+  textarea[data-slot='base']:not(:disabled):hover,
+  button[role='combobox'][data-slot='base']:not(:disabled):hover,
+  div[data-slot='base']:has([data-segment]):not([data-disabled]):hover {
+    @apply border-primary/20 bg-elevated/40 shadow-md;
+  }
+
+  input[data-slot='base']:focus,
+  input[data-slot='base']:focus-visible,
+  textarea[data-slot='base']:focus,
+  textarea[data-slot='base']:focus-visible,
+  button[role='combobox'][data-slot='base']:focus,
+  button[role='combobox'][data-slot='base']:focus-visible,
+  button[role='combobox'][data-slot='base'][data-state='open'],
+  div[data-slot='base']:has([data-segment]):focus-within {
+    @apply border-primary/35 shadow-md outline-none ring-2 ring-primary/15;
+  }
+
+  input[data-slot='base']::placeholder,
+  textarea[data-slot='base']::placeholder {
+    @apply text-dimmed;
+  }
+
+  /* Select / SelectMenu overlays and items */
+  [data-slot='content']:has([data-slot='item']) {
+    @apply border border-primary/12 shadow-xl;
+    border-radius: var(--shell-radius-lg) !important;
+    box-shadow:
+      var(--shell-shadow-md),
+      0 0 0 1px color-mix(in oklab, white 25%, transparent) inset;
+  }
+
+  [data-slot='content']:has([data-slot='item']) [data-slot='viewport'] {
+    @apply p-1;
+  }
+
+  [data-slot='content']:has([data-slot='item']) [data-slot='item'] {
+    @apply transition-all duration-150;
+    border-radius: var(--shell-radius) !important;
+  }
+
+  [data-slot='content']:has([data-slot='item']) [data-slot='item'][data-highlighted] {
+    background: color-mix(in oklab, var(--shell-accent) 10%, var(--shell-surface-elevated)) !important;
+  }
+
+  [data-slot='content']:has([data-slot='item']) [data-slot='item'][data-state='checked'] {
+    @apply font-semibold text-primary;
+  }
+
+  /* Modal footer actions share the same button rhythm across pages. */
+  [data-slot='content'] > [data-slot='footer'] :is(button, [role='button']) {
+    @apply min-h-10 px-4 text-sm font-semibold shadow-sm transition-all duration-200;
+    border-radius: var(--shell-radius) !important;
+  }
+
+  [data-slot='content'] > [data-slot='footer'] :is(button, [role='button']):not(:disabled):hover {
+    @apply -translate-y-px shadow-md;
+  }
+
+  [data-slot='content'] > [data-slot='footer'] :is(button, [role='button']):active:not(:disabled) {
+    @apply translate-y-0 shadow-sm;
+  }
+
+  [data-slot='content'] > [data-slot='footer'] :is(button, [role='button']):disabled {
+    @apply opacity-60;
+  }
+}

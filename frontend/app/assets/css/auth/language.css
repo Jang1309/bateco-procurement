@@ -1,0 +1,123 @@
+@layer components {
+  /*
+   * Theme (trái) + language (phải) — cùng hàng.
+   * Switch: size xl Nuxt; CSS chỉ đổi màu (không đụng transform/size).
+   */
+  .auth-form-toolbar {
+    @apply absolute inset-x-0 z-[2] flex items-center justify-between;
+    top: var(--auth-lang-top);
+    padding-inline: var(--auth-card-padding-x);
+    height: 2.25rem;
+    pointer-events: none;
+  }
+
+  .auth-form-toolbar__slot {
+    @apply flex h-full items-center;
+    pointer-events: auto;
+  }
+
+  .auth-form-toolbar__slot--start {
+    @apply justify-start;
+  }
+
+  .auth-form-toolbar__slot--end {
+    @apply justify-end;
+  }
+
+  .auth-color-mode {
+    @apply inline-flex h-9 items-center justify-center leading-none;
+  }
+
+  .auth-form-toolbar__slot--start :where(.auth-color-mode),
+  .auth-form-toolbar__slot--start > :where(*) {
+    @apply inline-flex h-9 items-center;
+  }
+
+  .auth-color-mode :where([data-slot='root']),
+  .auth-color-mode :where([data-slot='container']) {
+    @apply inline-flex items-center justify-center !m-0 !p-0;
+  }
+
+  /* Chỉ màu — geometry/icon để Nuxt size xl xử lý */
+  .auth-color-mode :where([data-slot='base'][data-state='unchecked']) {
+    background: #94a3b8 !important;
+  }
+
+  .auth-color-mode :where([data-slot='base'][data-state='unchecked'] [data-slot='thumb']) {
+    background: var(--auth-primary, #0a2f6b) !important;
+  }
+
+  .auth-color-mode :where([data-slot='base'][data-state='unchecked'] [data-slot='icon']) {
+    color: #fff !important;
+  }
+
+  .auth-color-mode :where([data-slot='base'][data-state='checked']) {
+    background: var(--auth-primary, #0a2f6b) !important;
+  }
+
+  .auth-color-mode :where([data-slot='base'][data-state='checked'] [data-slot='thumb']) {
+    background: #fff !important;
+  }
+
+  .auth-color-mode :where([data-slot='base'][data-state='checked'] [data-slot='icon']) {
+    color: var(--auth-primary, #0a2f6b) !important;
+  }
+
+  .auth-lang {
+    @apply inline-flex h-9 items-center leading-none;
+  }
+
+  .auth-lang :where([role='tablist']) {
+    @apply inline-flex h-9 items-center gap-[0.125rem] rounded-xl border p-[0.25rem] box-border;
+    border-color: color-mix(in oklab, var(--auth-primary) 22%, #e2e8f0);
+    background: #f1f5f9;
+    box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 0.06);
+  }
+
+  .auth-lang :where([role='tab']) {
+    @apply min-w-[3.25rem] justify-center rounded-lg px-3 py-0 text-xs font-semibold tracking-wide transition-all duration-200;
+    height: 1.75rem;
+  }
+
+  .auth-lang :where([role='tab'][data-state='active'], [role='tab'][aria-selected='true']) {
+    @apply shadow-sm !text-white;
+    background: var(--auth-primary);
+    box-shadow: 0 0.125rem 0.625rem rgb(10 47 107 / 0.35);
+  }
+
+  .auth-lang :where([role='tab']:not([data-state='active']):not([aria-selected='true'])) {
+    @apply text-slate-600 hover:bg-white/80 hover:text-slate-900;
+  }
+
+  .dark .auth-lang :where([role='tablist']) {
+    @apply border-white/15 bg-white/10;
+  }
+
+  .dark .auth-lang :where([role='tab']:not([data-state='active']):not([aria-selected='true'])) {
+    @apply text-white hover:bg-white/15 hover:text-white;
+  }
+
+  @media (max-width: 639px) {
+    .auth-form-toolbar {
+      height: 2rem;
+    }
+
+    .auth-form-toolbar__slot--start :where(.auth-color-mode),
+    .auth-form-toolbar__slot--start > :where(*),
+    .auth-color-mode,
+    .auth-lang {
+      @apply h-8;
+    }
+
+    .auth-lang :where([role='tablist']) {
+      @apply h-8 p-[0.1875rem];
+    }
+
+    .auth-lang :where([role='tab']) {
+      min-width: 2.75rem;
+      height: 1.5rem;
+      padding-inline: 0.625rem;
+      font-size: 0.6875rem;
+    }
+  }
+}

@@ -1,0 +1,44 @@
+@layer components {
+  .auth-card {
+    @apply relative overflow-hidden rounded-[var(--shell-radius-lg)] border;
+    border-color: var(--shell-border);
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--shell-surface-elevated) 96%, white) 0%,
+      color-mix(in oklab, var(--shell-surface) 98%, var(--shell-accent)) 100%
+    );
+    box-shadow:
+      var(--shell-shadow-md),
+      0 0 0 1px color-mix(in oklab, white 50%, transparent) inset;
+  }
+
+  .dark .auth-card {
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--shell-surface-elevated) 92%, var(--shell-accent)) 0%,
+      var(--shell-surface) 100%
+    );
+    box-shadow:
+      var(--shell-shadow-md),
+      0 0 0 1px color-mix(in oklab, white 6%, transparent) inset;
+  }
+
+  .auth-card__accent {
+    @apply pointer-events-none absolute inset-x-0 top-0 h-1;
+    background: linear-gradient(
+      90deg,
+      var(--shell-accent) 0%,
+      var(--shell-accent-cyan) 45%,
+      var(--shell-accent-emerald) 100%
+    );
+  }
+
+  .auth-card__glow {
+    @apply pointer-events-none absolute -end-10 -top-10 size-32 rounded-full opacity-60 blur-2xl;
+    background: radial-gradient(circle, var(--shell-accent-soft) 0%, transparent 70%);
+  }
+
+  .auth-card__body {
+    @apply relative px-8 py-8;
+  }
+}

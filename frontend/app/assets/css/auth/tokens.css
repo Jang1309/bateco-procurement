@@ -1,0 +1,144 @@
+@layer base {
+  html:has(.auth-layout),
+  html:has(.auth-portal) {
+    font-size: 1vw;
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    html:has(.auth-layout),
+    html:has(.auth-portal) {
+      font-size: 16px;
+    }
+  }
+
+  @media (max-width: 639px) {
+    html:has(.auth-layout),
+    html:has(.auth-portal) {
+      font-size: 4.26666667vw;
+    }
+  }
+}
+
+@layer components {
+  .auth-layout {
+    --auth-page-bg: #0e1b30;
+  }
+
+  /* —— Desktop (≥1024px) —— */
+  .auth-screen {
+    --auth-form-width: min(38rem, 42vw);
+    --auth-panel-padding-x: 1rem;
+    --auth-panel-padding-y: 1rem;
+    --auth-panel-margin-end: 3.75rem;
+
+    --auth-card-radius: 2rem;
+    --auth-card-padding-x: 3.5rem;
+    --auth-card-padding-y: 2.5rem;
+    --auth-card-max-width: 100%;
+    --auth-card-max-height-offset: 2rem;
+    --auth-card-inner-offset: 0;
+    --auth-card-font-size: 1.2rem;
+    --auth-card-shadow: 0 1.75rem 4.375rem rgb(0 0 0 / 0.32), 0 0 0 0.0625rem rgb(255 255 255 / 0.06) inset;
+
+    --auth-copyright-margin-top: 1rem;
+    --auth-copyright-font-size: 0.8125rem;
+
+    --auth-stage-max-size: 48rem;
+    --auth-stage-size: min(calc(100vw - var(--auth-form-width) - var(--auth-panel-margin-end)), 99svh, var(--auth-stage-max-size));
+    --auth-ring-radius-ratio: 0.36;
+    --auth-ring-stroke-ratio: 1;
+    --auth-sector-width-ratio: 0.24;
+    --auth-hub-size-ratio: 0.24;
+    --auth-sector-font-ratio: 0.0145;
+    --auth-sector-radius: 0.7rem;
+
+    --auth-lang-top: 1.5rem;
+    --auth-page-lang-offset: 0;
+    /* Logo width: 1 công thức trong header.css (60cqi) — không override theo breakpoint */
+    --auth-header-logo-gap: 0.85rem;
+    --auth-header-subtitle-size: 1.1rem;
+    --auth-header-subtitle-gap: 0.4rem;
+    --auth-header-margin-bottom: 1.5rem;
+
+    --auth-form-gap: 1.25rem;
+    --auth-form-body-gap: 1.05rem;
+    --auth-field-label-size: 1.05rem;
+    --auth-field-input-size: 1.125rem;
+    --auth-field-input-height: 3.25rem;
+    --auth-submit-font-size: 1.2rem;
+
+    --auth-primary: #0a2f6b;
+    --auth-primary-hover: #071f4a;
+    --auth-link: #0a2f6b;
+    --auth-link-hover: #071f4a;
+    --auth-brand: #1e40af;
+    --auth-input-focus: #1e3a8a;
+  }
+
+  /* —— Tablet (640–1023px) —— */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .auth-screen {
+      --auth-form-width: min(100%, 30rem);
+      --auth-panel-padding-x: 1.5rem;
+      --auth-panel-padding-y: max(1.25rem, 3svh);
+      --auth-panel-margin-end: 0;
+
+      --auth-card-radius: 1.75rem;
+      --auth-card-padding-x: 2.25rem;
+      --auth-card-padding-y: 2rem;
+      --auth-card-max-width: min(100%, 30rem);
+      --auth-card-max-height-offset: max(2rem, 5svh);
+      --auth-card-font-size: 1rem;
+      --auth-card-shadow: 0 1.25rem 3rem rgb(0 0 0 / 0.28), 0 0 0 0.0625rem rgb(255 255 255 / 0.06) inset;
+
+      --auth-lang-top: 1.25rem;
+      --auth-header-logo-gap: 0.7rem;
+      --auth-header-subtitle-size: 1rem;
+      --auth-header-margin-bottom: 1.25rem;
+
+      --auth-form-gap: 1.125rem;
+      --auth-form-body-gap: 0.95rem;
+      --auth-field-label-size: 0.9375rem;
+      --auth-field-input-size: 1rem;
+      --auth-field-input-height: 3rem;
+      --auth-submit-font-size: 1.0625rem;
+
+      --auth-copyright-margin-top: 0.875rem;
+      --auth-copyright-font-size: 0.75rem;
+    }
+  }
+
+  /* —— Mobile (≤639px) —— */
+  @media (max-width: 639px) {
+    .auth-screen {
+      --auth-form-width: 100%;
+      --auth-panel-padding-x: max(1rem, 4vw);
+      --auth-panel-padding-y: max(0.75rem, 2svh);
+      --auth-panel-margin-end: 0;
+
+      --auth-card-radius: 1.5rem;
+      --auth-card-padding-x: max(1.25rem, 5vw);
+      --auth-card-padding-y: max(1.25rem, 3.5svh);
+      --auth-card-max-width: min(100%, 24rem);
+      --auth-card-max-height-offset: max(1.25rem, 3.5svh);
+      --auth-card-font-size: 1rem;
+      --auth-card-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.26);
+
+      --auth-lang-top: max(0.75rem, 1.5svh);
+      --auth-header-logo-gap: 0.55rem;
+      --auth-header-subtitle-size: 0.9375rem;
+      --auth-header-subtitle-gap: 0.35rem;
+      --auth-header-margin-bottom: max(0.875rem, 2svh);
+
+      --auth-form-gap: 1rem;
+      --auth-form-body-gap: 0.875rem;
+      --auth-field-label-size: 0.875rem;
+      --auth-field-input-size: 1rem;
+      --auth-field-input-height: max(2.75rem, 6svh);
+      --auth-submit-font-size: 1rem;
+
+      --auth-copyright-margin-top: max(0.625rem, 1.5svh);
+      --auth-copyright-font-size: 0.6875rem;
+    }
+  }
+}

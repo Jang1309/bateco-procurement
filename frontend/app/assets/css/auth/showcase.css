@@ -1,0 +1,243 @@
+@layer components {
+  .auth-showcase {
+    --auth-orbit-duration: 55s;
+
+    @apply relative z-[1] flex h-full min-h-0 min-w-0 flex-1 items-center justify-center overflow-hidden;
+    padding: 0;
+  }
+
+  .auth-showcase::before {
+    @apply pointer-events-none absolute inset-0 z-0 content-[''];
+  }
+
+  .auth-showcase > * {
+    @apply relative z-[1];
+  }
+
+  .auth-showcase--panel {
+    @apply hidden lg:flex;
+  }
+
+  .auth-showcase__stage {
+    @apply relative shrink-0;
+    width: var(--auth-stage-size);
+    height: var(--auth-stage-size);
+    --auth-ring-radius: calc(var(--auth-stage-size) * var(--auth-ring-radius-ratio));
+    --auth-orbit-radius: calc(var(--auth-ring-radius) * var(--auth-ring-stroke-ratio));
+    --auth-sector-width: calc(var(--auth-stage-size) * var(--auth-sector-width-ratio));
+    --auth-hub-size: calc(var(--auth-stage-size) * var(--auth-hub-size-ratio));
+    --auth-ripple-duration: 6s;
+    --auth-ripple-count: 6;
+    --auth-ripple-stagger: calc(var(--auth-ripple-duration) / var(--auth-ripple-count));
+  }
+
+  .auth-showcase__ring {
+    @apply pointer-events-none absolute start-1/2 top-1/2 z-[1] -translate-x-1/2 -translate-y-1/2;
+    width: calc(var(--auth-ring-radius) * 2);
+    height: calc(var(--auth-ring-radius) * 2);
+    color: rgb(255 255 255 / 0.42);
+  }
+
+  .auth-showcase__orbit {
+    @apply absolute inset-0 z-[2];
+    animation: auth-showcase-orbit-spin var(--auth-orbit-duration) linear infinite;
+  }
+
+  .auth-sector-arm {
+    @apply absolute inset-0;
+    transform: rotate(var(--orbit-angle));
+  }
+
+  .auth-sector-card {
+    @apply absolute start-1/2 top-1/2 z-[1];
+    width: var(--auth-sector-width);
+    transform: translate(-50%, -50%) translateY(calc(-1 * var(--auth-orbit-radius)));
+  }
+
+  .auth-sector-card__upright-angle {
+    transform: rotate(calc(-1 * var(--orbit-angle)));
+  }
+
+  .auth-sector-card__upright-orbit {
+    animation: auth-showcase-orbit-spin var(--auth-orbit-duration) linear infinite reverse;
+  }
+
+  .auth-sector-card__inner {
+    @apply flex h-full flex-col overflow-hidden bg-white;
+    border-radius: var(--auth-sector-radius);
+    font-size: calc(var(--auth-stage-size) * var(--auth-sector-font-ratio));
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.22);
+  }
+
+  .dark .auth-sector-card__inner {
+    @apply bg-slate-900 text-white;
+    box-shadow: 0 0.5rem 1.75rem rgb(0 0 0 / 0.45), 0 0 0 0.0625rem rgb(255 255 255 / 0.08);
+  }
+
+  .auth-sector-card__media {
+    @apply min-h-0 flex-1;
+  }
+
+  .auth-sector-card__image-stack {
+    @apply relative block size-full min-h-[4.5em] overflow-hidden bg-slate-200;
+    aspect-ratio: 4 / 3;
+  }
+
+  .dark .auth-sector-card__image-stack {
+    @apply bg-slate-800;
+  }
+
+  .auth-sector-card__image-slide {
+    @apply absolute inset-0 overflow-hidden opacity-0;
+    transition: opacity 1.15s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 0;
+  }
+
+  .auth-sector-card__image-slide--active {
+    opacity: 1;
+    z-index: 1;
+  }
+
+  .auth-sector-card__image {
+    @apply absolute inset-0 m-0 block size-full max-w-none object-cover object-center;
+  }
+
+  .auth-sector-card__caption {
+    @apply shrink-0 border-t border-slate-200/90 bg-white;
+    padding: 0.4em 0.4em 0.5em;
+  }
+
+  .dark .auth-sector-card__caption {
+    @apply border-white/10 bg-slate-900;
+  }
+
+  .auth-sector-card__titles {
+    @apply flex w-full flex-col items-center gap-[0.15em] text-center;
+  }
+
+  .auth-sector-card__title {
+    @apply m-0 w-full whitespace-pre-line font-bold leading-[1.25] text-slate-900;
+    font-size: 1.05em;
+    letter-spacing: 0.01em;
+  }
+
+  .dark .auth-sector-card__title {
+    @apply text-white;
+  }
+
+  .auth-showcase__hub {
+    @apply absolute start-1/2 top-1/2 z-[3] flex -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-visible;
+    width: var(--auth-hub-size);
+    height: var(--auth-hub-size);
+  }
+
+  .auth-showcase__hub::before {
+    @apply pointer-events-none absolute inset-0 z-0 rounded-full content-[''];
+    box-shadow:
+      0 0 0 0.125rem rgb(255 255 255 / 0.35),
+      0 0 1rem 0.2rem rgb(160 220 255 / 0.55),
+      0 0 2rem 0.45rem rgb(90 170 255 / 0.4),
+      0 0 3.5rem 0.85rem rgb(50 130 255 / 0.28),
+      0 0 5rem 1.25rem rgb(30 100 230 / 0.16);
+    animation: auth-showcase-hub-glow 3s ease-in-out infinite;
+  }
+
+  .auth-showcase__hub-waves {
+    @apply pointer-events-none absolute inset-0 z-[1] overflow-visible;
+  }
+
+  .auth-showcase__hub-pulse {
+    @apply absolute inset-0 rounded-full;
+    transform-origin: center center;
+    border: 1.5px solid rgb(255 255 255 / 0.52);
+    box-shadow:
+      0 0 0.5rem rgb(255 255 255 / 0.28),
+      0 0 1.25rem rgb(150 210 255 / 0.35),
+      0 0 2rem rgb(100 180 255 / 0.2);
+    animation: auth-showcase-hub-pulse var(--auth-ripple-duration) linear infinite;
+    animation-delay: calc(var(--pulse-i) * var(--auth-ripple-stagger));
+    will-change: transform, opacity;
+  }
+
+  .auth-showcase__hub-core {
+    @apply relative z-[2] aspect-square size-full overflow-hidden rounded-full;
+    background: linear-gradient(145deg, rgb(30 58 95 / 0.45), rgb(15 23 42 / 0.55));
+    box-shadow:
+      0 0 0 0.0625rem rgb(255 255 255 / 0.28),
+      0 0.375rem 1.375rem rgb(0 0 0 / 0.28);
+  }
+
+  .auth-showcase__hub-stack {
+    @apply relative size-full overflow-hidden rounded-full;
+  }
+
+  .auth-showcase__hub-slide {
+    @apply absolute inset-0 overflow-hidden rounded-full opacity-0;
+    transition: opacity 1.15s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 0;
+  }
+
+  .auth-showcase__hub-slide--active {
+    opacity: 1;
+    z-index: 1;
+  }
+
+  .auth-showcase__hub-image {
+    @apply absolute inset-0 m-0 block size-full max-w-none object-cover object-center;
+  }
+
+  @keyframes auth-showcase-orbit-spin {
+    from {
+      transform: rotate(0deg);
+    }
+
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes auth-showcase-hub-pulse {
+    0% {
+      transform: scale(1);
+      opacity: 0;
+    }
+
+    8% {
+      opacity: 0.72;
+    }
+
+    70% {
+      opacity: 0.16;
+    }
+
+    100% {
+      transform: scale(2.65);
+      opacity: 0;
+    }
+  }
+
+  @keyframes auth-showcase-hub-glow {
+    0%,
+    100% {
+      opacity: 0.72;
+      transform: scale(0.97);
+    }
+
+    50% {
+      opacity: 1;
+      transform: scale(1.03);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .auth-showcase__orbit,
+    .auth-sector-card__upright-orbit,
+    .auth-showcase__hub-pulse,
+    .auth-showcase__hub::before,
+    .auth-showcase__hub-slide,
+    .auth-sector-card__image-slide {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}

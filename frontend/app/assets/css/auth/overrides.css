@@ -1,0 +1,6 @@
+.auth-login-form__input input:focus-visible,
+.auth-form :where(input:not([type='checkbox'])):focus-visible {
+  --tw-ring-color: var(--auth-primary);
+  border-color: color-mix(in oklab, var(--auth-primary) 50%, transparent);
+  outline: none;
+}

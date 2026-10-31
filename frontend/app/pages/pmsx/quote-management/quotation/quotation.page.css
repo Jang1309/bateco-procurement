@@ -1,0 +1,3 @@
+/* Quotation page — reuse quotation-request presentation styles */
+@import "../../../../assets/css/main.css" reference;
+@import "../quotation-request/quotation-request.page.css";

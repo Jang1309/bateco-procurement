@@ -1,0 +1,77 @@
+@layer components {
+  .sidebar-nav-divider {
+    @apply mx-2 my-1 h-px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--shell-accent) 30%, var(--ui-border)) 50%,
+      transparent 100%
+    );
+  }
+
+  .sidebar-nav-hint {
+    @apply mx-1 rounded-[var(--shell-radius)] border px-3 py-4 text-center text-sm leading-relaxed text-dimmed transition-opacity;
+    border-color: color-mix(in oklab, var(--shell-accent) 14%, transparent);
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--shell-accent) 6%, transparent) 0%,
+      transparent 100%
+    );
+  }
+
+  .dashboard-nav {
+    @apply px-0.5;
+  }
+
+  .dashboard-nav :where(a, button) {
+    transition:
+      color var(--shell-transition),
+      background-color var(--shell-transition),
+      transform var(--shell-transition);
+  }
+
+  .dashboard-nav :where(a, button):not([data-disabled]):hover {
+    transform: translateX(2px);
+  }
+
+  .dashboard-nav :where(a[data-active], a[aria-current='page']) {
+    @apply font-semibold;
+  }
+
+  .dashboard-nav :where(a[data-active], a[aria-current='page'])::before {
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--shell-accent) 22%, var(--shell-surface-elevated)) 0%,
+      color-mix(in oklab, var(--shell-accent) 10%, transparent) 100%
+    ) !important;
+    border: 1px solid color-mix(in oklab, var(--shell-accent) 20%, transparent);
+    box-shadow: inset 2px 0 0 var(--shell-accent);
+  }
+
+  .dashboard-nav :where(a[data-active], a[aria-current='page']) [class*='leadingIcon'],
+  .dashboard-nav :where(a[data-active], a[aria-current='page']) svg {
+    @apply text-primary;
+  }
+
+  .dashboard-nav [class*='childList'] {
+    @apply overflow-visible pe-1;
+    border-inline-start-color: color-mix(in oklab, var(--shell-accent) 25%, var(--ui-border)) !important;
+  }
+
+  .dashboard-nav [class*='childItem'] {
+    @apply overflow-visible pe-1;
+  }
+
+  .dashboard-nav [class*='childLink'] {
+    max-width: calc(100% - 0.25rem);
+  }
+
+  .dashboard-nav :where([class*='childLink'][data-active], [class*='childLink'][aria-current='page'])::before {
+    background: color-mix(in oklab, var(--shell-accent) 14%, var(--shell-surface-elevated)) !important;
+    box-shadow: inset 2px 0 0 color-mix(in oklab, var(--shell-accent) 70%, transparent);
+  }
+
+  .dashboard-nav [class*='label'] {
+    @apply text-[0.6875rem] font-bold uppercase tracking-wider text-primary/80;
+  }
+}

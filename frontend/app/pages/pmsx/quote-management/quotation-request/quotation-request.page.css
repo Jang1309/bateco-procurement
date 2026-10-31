@@ -1,0 +1,474 @@
+/* Quotation request page — RFQ header & summary presentation */
+@import "../../../../assets/css/main.css" reference;
+
+.qr-page {
+  @apply flex flex-col;
+}
+
+/* Ô mã hàng/ngày cần báo giá trong "chi tiết báo giá" — sau khi bấm "Sửa sản phẩm":
+   mã hàng (chỉ khi chưa có mã) / ngày cần báo giá bấm được để mở picker / editor. */
+.qi-editable-cell {
+  @apply cursor-pointer text-primary underline decoration-dotted underline-offset-2;
+}
+
+.qr-modal-body {
+  @apply flex min-h-0 flex-1 flex-col gap-5 pb-4 sm:pb-5;
+}
+
+/* Lifecycle strip */
+.qr-lifecycle-card {
+  @apply shrink-0 overflow-hidden;
+}
+
+.qr-lifecycle-card__body {
+  @apply border-t border-default/60 bg-gradient-to-r from-primary/[0.04] via-violet-500/[0.03] to-emerald-500/[0.04] p-4;
+}
+
+.qr-lifecycle-card__steps {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+/* RFQ header card */
+.qr-rfq-card {
+  @apply shrink-0 overflow-hidden;
+}
+
+.qr-rfq-card__header {
+  @apply bg-gradient-to-r from-primary/10 via-violet-500/5 to-emerald-500/5;
+}
+
+.qr-rfq-card__lifecycle {
+  @apply mt-1 flex flex-wrap items-center gap-1.5;
+}
+
+.qr-rfq-card__body {
+  @apply flex flex-col gap-5 border-t border-default/60 bg-gradient-to-b from-elevated/20 to-default p-4 sm:p-5;
+}
+
+.qr-rfq-card__header-row {
+  @apply flex flex-wrap items-start justify-between gap-3;
+}
+
+.qr-rfq-card__title-group {
+  @apply flex min-w-0 items-start gap-3;
+}
+
+.qr-rfq-card__icon {
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-violet-500/20 text-primary shadow-sm ring-1 ring-primary/20;
+}
+
+.qr-rfq-card__title {
+  @apply bg-gradient-to-r from-primary to-violet-600 bg-clip-text font-semibold leading-snug text-transparent dark:to-violet-400;
+}
+
+.qr-rfq-card__subtitle {
+  @apply mt-1 font-mono text-sm text-muted;
+}
+
+.qr-rfq-card__status {
+  @apply shrink-0 ring-1 ring-primary/20;
+}
+
+/* Sections */
+.qr-section {
+  @apply space-y-3;
+}
+
+.qr-section__heading {
+  @apply flex items-center gap-2;
+}
+
+.qr-section__accent {
+  @apply h-4 w-1 rounded-full;
+}
+
+.qr-section__accent--general {
+  @apply bg-gradient-to-b from-sky-500 to-violet-500;
+}
+
+.qr-section__accent--summary {
+  @apply bg-gradient-to-b from-primary to-emerald-500;
+}
+
+.qr-section__title {
+  @apply text-xs font-semibold uppercase tracking-wide text-dimmed;
+}
+
+.qr-section--summary {
+  @apply rounded-xl border border-primary/15 bg-gradient-to-br from-primary/[0.06] via-violet-500/[0.04] to-emerald-500/[0.06] p-4 ring-1 ring-primary/10;
+}
+
+.qr-section--summary .qr-section__heading {
+  @apply mb-3;
+}
+
+/* Info fields */
+.qr-info-grid {
+  @apply grid gap-3 sm:grid-cols-2 xl:grid-cols-4;
+}
+
+.qr-info-field {
+  @apply flex gap-3 rounded-xl border p-3 transition-colors;
+}
+
+.qr-info-field--wide {
+  @apply sm:col-span-2 xl:col-span-4;
+}
+
+.qr-info-field--span-2 {
+  @apply sm:col-span-2 lg:col-span-2 xl:col-span-2;
+}
+
+.qr-info-field--editable {
+  @apply items-start;
+}
+
+.qr-info-field__icon-box {
+  @apply flex size-8 shrink-0 items-center justify-center rounded-lg ring-1;
+}
+
+.qr-info-field__icon {
+  @apply size-4;
+}
+
+.qr-info-field__content {
+  @apply min-w-0 flex-1;
+}
+
+.qr-info-field__label {
+  @apply text-xs text-dimmed;
+}
+
+.qr-info-field__value {
+  @apply mt-1 text-sm font-medium break-words [overflow-wrap:anywhere];
+}
+
+.qr-info-field__value--mono {
+  @apply font-mono font-medium text-sky-700 dark:text-sky-300;
+}
+
+.qr-info-field__value--emphasis {
+  @apply font-semibold text-violet-700 dark:text-violet-300;
+}
+
+.qr-info-field__value--pre {
+  @apply whitespace-pre-wrap;
+}
+
+/* Summary stats */
+.qr-summary-grid {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6;
+}
+
+.qr-summary-card {
+  @apply rounded-xl border p-3 transition-transform hover:-translate-y-0.5;
+}
+
+.qr-summary-card__head {
+  @apply flex items-center gap-2;
+}
+
+.qr-summary-card__icon-box {
+  @apply flex size-7 shrink-0 items-center justify-center rounded-md ring-1;
+}
+
+.qr-summary-card__icon {
+  @apply size-3.5;
+}
+
+.qr-summary-card__label {
+  @apply text-xs text-dimmed;
+}
+
+.qr-summary-card__value {
+  @apply mt-2 text-xl font-bold tabular-nums;
+}
+
+/* Loading skeleton */
+.qr-rfq-skeleton__body {
+  @apply space-y-4 border-t border-default p-4 sm:p-5;
+}
+
+.qr-rfq-skeleton__summary {
+  @apply space-y-3 rounded-xl border border-default p-4;
+}
+
+/* Accent colors */
+.qr-accent-icon--sky {
+  @apply text-sky-600 dark:text-sky-400;
+}
+
+.qr-accent-icon-box--sky {
+  @apply bg-sky-500/15 ring-sky-500/20;
+}
+
+.qr-accent-card--sky {
+  @apply border-sky-500/20 bg-gradient-to-br from-sky-500/[0.07] to-transparent;
+}
+
+.qr-accent-icon--violet {
+  @apply text-violet-600 dark:text-violet-400;
+}
+
+.qr-accent-icon-box--violet {
+  @apply bg-violet-500/15 ring-violet-500/20;
+}
+
+.qr-accent-card--violet {
+  @apply border-violet-500/20 bg-gradient-to-br from-violet-500/[0.07] to-transparent;
+}
+
+.qr-accent-icon--emerald {
+  @apply text-emerald-600 dark:text-emerald-400;
+}
+
+.qr-accent-icon-box--emerald {
+  @apply bg-emerald-500/15 ring-emerald-500/20;
+}
+
+.qr-accent-card--emerald {
+  @apply border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.07] to-transparent;
+}
+
+.qr-accent-icon--amber {
+  @apply text-amber-600 dark:text-amber-400;
+}
+
+.qr-accent-icon-box--amber {
+  @apply bg-amber-500/15 ring-amber-500/20;
+}
+
+.qr-accent-card--amber {
+  @apply border-amber-500/20 bg-gradient-to-br from-amber-500/[0.07] to-transparent;
+}
+
+.qr-accent-icon--rose {
+  @apply text-rose-600 dark:text-rose-400;
+}
+
+.qr-accent-icon-box--rose {
+  @apply bg-rose-500/15 ring-rose-500/20;
+}
+
+.qr-accent-card--rose {
+  @apply border-rose-500/20 bg-gradient-to-br from-rose-500/[0.07] to-transparent;
+}
+
+.qr-accent-icon--primary {
+  @apply text-primary;
+}
+
+.qr-accent-icon-box--primary {
+  @apply bg-primary/20 ring-primary/30;
+}
+
+.qr-accent-card--primary {
+  @apply border-primary/35 bg-gradient-to-br from-primary/15 via-violet-500/10 to-primary/5 shadow-sm shadow-primary/10;
+}
+
+.qr-accent-value--sky {
+  @apply text-sky-700 dark:text-sky-300;
+}
+
+.qr-accent-value--violet {
+  @apply text-violet-700 dark:text-violet-300;
+}
+
+.qr-accent-value--emerald {
+  @apply text-emerald-700 dark:text-emerald-300;
+}
+
+.qr-accent-value--amber {
+  @apply text-amber-700 dark:text-amber-300;
+}
+
+.qr-accent-value--rose {
+  @apply text-rose-700 dark:text-rose-300;
+}
+
+.qr-accent-value--primary {
+  @apply text-primary;
+}
+
+.qr-accent-card--amount-sky {
+  @apply border-sky-500/25 bg-gradient-to-br from-sky-500/10 to-sky-500/[0.02];
+}
+
+.qr-accent-card--amount-violet {
+  @apply border-violet-500/25 bg-gradient-to-br from-violet-500/10 to-violet-500/[0.02];
+}
+
+.qr-accent-card--amount-emerald {
+  @apply border-emerald-500/25 bg-gradient-to-br from-emerald-500/10 to-emerald-500/[0.02];
+}
+
+.qr-accent-card--amount-amber {
+  @apply border-amber-500/25 bg-gradient-to-br from-amber-500/10 to-amber-500/[0.02];
+}
+
+.qr-accent-card--amount-neutral {
+  @apply border-default/70 bg-elevated/30;
+}
+
+.qr-accent-card--default {
+  @apply border-default/70 bg-elevated/30;
+}
+
+.qr-accent-icon-box--default {
+  @apply bg-elevated/60 ring-default/30;
+}
+
+.qr-accent-icon--default {
+  @apply text-dimmed;
+}
+
+/* Product item detail modal */
+.qr-item-detail {
+  @apply min-w-0 space-y-4;
+}
+
+.qr-item-detail-card__icon {
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-500/20 text-emerald-600 shadow-sm ring-1 ring-emerald-500/20 dark:text-emerald-400;
+}
+
+.qr-item-detail-card__title {
+  @apply text-base font-semibold leading-snug text-default break-words [overflow-wrap:anywhere];
+}
+
+.qr-item-detail-card__subtitle {
+  @apply mt-1 break-all font-mono text-sm text-muted;
+}
+
+.qr-item-highlight-grid {
+  @apply grid gap-3 sm:grid-cols-2;
+}
+
+.qr-item-highlight-grid--stats {
+  @apply sm:grid-cols-2 lg:grid-cols-3;
+}
+
+.qr-quote-item-detail-card__icon {
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/25 to-primary/20 text-violet-600 shadow-sm ring-1 ring-violet-500/20 dark:text-violet-400;
+}
+
+.qr-item-highlight-card {
+  @apply min-w-0 rounded-xl border p-3;
+}
+
+.qr-item-highlight-card__head {
+  @apply flex min-w-0 items-center gap-2;
+}
+
+.qr-item-highlight-card__icon-box {
+  @apply flex size-7 shrink-0 items-center justify-center rounded-md ring-1;
+}
+
+.qr-item-highlight-card__icon {
+  @apply size-3.5;
+}
+
+.qr-item-highlight-card__label {
+  @apply min-w-0 text-xs text-dimmed;
+}
+
+.qr-item-highlight-card__value {
+  @apply mt-2 break-words text-lg font-bold tabular-nums [overflow-wrap:anywhere];
+}
+
+.qr-info-grid--detail {
+  @apply grid-cols-2 gap-3 xl:grid-cols-2;
+}
+
+.qr-item-detail-body {
+  @apply flex flex-col gap-5;
+}
+
+.qr-info-field--stack {
+  @apply flex gap-3;
+}
+
+.qr-info-field--stack .qr-info-field__icon-box {
+  @apply size-8;
+}
+
+.qr-item-suppliers-panel {
+  @apply rounded-xl border p-4;
+}
+
+.qr-item-suppliers-list {
+  @apply flex flex-wrap gap-2;
+}
+
+.qr-item-supplier-chip {
+  @apply max-w-full whitespace-normal break-words text-left;
+}
+
+.qr-item-suppliers-loading {
+  @apply flex flex-wrap gap-2;
+}
+
+.qr-item-detail__alert {
+  @apply rounded-xl border border-error/30 bg-gradient-to-br from-error/10 via-error/5 to-transparent p-4 ring-1 ring-error/20;
+}
+
+.qr-item-detail__alert-title {
+  @apply flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-error;
+}
+
+.qr-item-detail__alert-body {
+  @apply mt-2 text-sm whitespace-pre-wrap text-default;
+}
+
+.qr-item-detail__alert--warning {
+  @apply border-warning/30 bg-gradient-to-br from-warning/10 via-warning/5 to-transparent ring-warning/20;
+}
+
+.qr-item-detail__alert-title--warning {
+  @apply text-warning;
+}
+
+.qr-return-reason-cell {
+  @apply transition-colors;
+}
+
+.qr-return-reason-cell--clickable {
+  @apply cursor-pointer;
+}
+
+.qr-return-reason-cell--clickable:hover {
+  @apply bg-primary/5;
+}
+
+.qr-return-reason-cell--filled {
+  @apply text-default;
+}
+
+.qr-return-reason-cell--placeholder {
+  @apply text-dimmed italic;
+}
+
+/* Supplier picker: modal body không cuộn; chỉ viewport CommandPalette cuộn */
+.supplier-picker-shell {
+  @apply flex h-[min(100vh,28rem)] min-h-0 flex-col overflow-hidden;
+}
+
+/* CommandPalette mặc định bọc label bằng text-dimmed — tăng độ tương phản trong modal gán NCC */
+.supplier-picker-shell [data-slot="itemLabel"] {
+  @apply text-default;
+}
+
+.supplier-picker-shell [data-slot="itemLabelBase"] {
+  @apply font-medium text-default;
+}
+
+.supplier-picker-shell [data-slot="input"] :where(input, textarea) {
+  @apply text-default;
+}
+
+.supplier-picker-shell [data-slot="input"] :where(input, textarea)::placeholder {
+  @apply text-dimmed;
+}
+
+.supplier-picker-shell [data-slot="empty"] {
+  @apply text-sm text-muted;
+}

@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Http\Responses\ApiJson;
+use App\Services\AuthIdentityClient;
+use Closure;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Symfony\Component\HttpFoundation\Response;
+
+class AuthenticateViaAuth
+{
+    public function __construct(
+        private readonly AuthIdentityClient $identity,
+    ) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $token = $request->bearerToken();
+        if ($token === null || $token === '') {
+            return ApiJson::error($request, 401, 'UNAUTHENTICATED', __('api.exceptions.unauthenticated'));
+        }
+
+        $base = rtrim((string) config('services.identity.url'), '/');
+        if ($base === '') {
+            return ApiJson::error($request, 503, 'AUTH_UNAVAILABLE', __('api.exceptions.unauthenticated'));
+        }
+
+        $path = str_starts_with($request->path(), 'mobile/')
+            ? '/mobile/auth/introspect'
+            : '/api/auth/introspect';
+
+        try {
+            $response = Http::timeout(15)
+                ->withToken($token)
+                ->acceptJson()
+                ->get($base.$path);
+        } catch (ConnectionException) {
+            return ApiJson::error($request, 503, 'AUTH_UNAVAILABLE', __('api.exceptions.unauthenticated'));
+        }
+
+        if (! $response->successful()) {
+            return response($response->body(), $response->status())
+                ->header('Content-Type', $response->header('Content-Type') ?: 'application/json');
+        }
+
+        $payload = $response->json();
+        if (! is_array($payload)) {
+            return ApiJson::error($request, 503, 'AUTH_UNAVAILABLE', __('api.exceptions.unauthenticated'));
+        }
+
+        $user = $this->identity->userFromIntrospect($payload);
+        $request->setUserResolver(static fn () => $user);
+
+        return $next($request);
+    }
+}

@@ -1,0 +1,38 @@
+@layer components {
+  .dashboard-search-btn {
+    @apply relative overflow-hidden rounded-[var(--shell-radius)] border px-0 transition-all duration-200;
+    border-color: color-mix(in oklab, var(--shell-accent) 28%, transparent);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--shell-accent) 12%, var(--shell-surface-elevated)) 0%,
+      color-mix(in oklab, var(--shell-accent) 5%, var(--shell-surface)) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, white 25%, transparent),
+      var(--shell-shadow-sm);
+  }
+
+  .dashboard-search-btn::before {
+    content: '';
+    @apply pointer-events-none absolute inset-y-0 start-0 w-0.5;
+    background: linear-gradient(180deg, var(--shell-accent), var(--shell-accent-cyan));
+    opacity: 0.7;
+  }
+
+  .dashboard-search-btn:hover {
+    border-color: color-mix(in oklab, var(--shell-accent) 42%, transparent);
+    background: linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--shell-accent) 18%, var(--shell-surface-elevated)) 0%,
+      color-mix(in oklab, var(--shell-accent) 10%, var(--shell-surface)) 100%
+    );
+    box-shadow:
+      0 4px 16px color-mix(in oklab, var(--shell-accent) 16%, transparent),
+      inset 0 1px 0 color-mix(in oklab, white 30%, transparent);
+    transform: translateY(-1px);
+  }
+
+  .dashboard-search-btn:active {
+    transform: translateY(0);
+  }
+}

@@ -1,0 +1,47 @@
+/* Quotation review — reuse quotation-request presentation + review extras */
+@import "../../../../assets/css/main.css" reference;
+@import "../quotation-request/quotation-request.page.css";
+
+.qrev-page {
+  @apply flex flex-col;
+}
+
+.qrev-modal-body {
+  @apply flex min-h-0 flex-1 flex-col gap-5 pb-4 sm:pb-5;
+}
+
+.qrev-items-heading {
+  @apply flex flex-wrap items-center justify-between gap-2 px-0.5;
+}
+
+.qrev-item-card__meta {
+  @apply mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted;
+}
+
+.qrev-item-card__meta-sep {
+  @apply text-dimmed;
+}
+
+.qrev-approve-panel {
+  @apply mt-1 rounded-xl border border-default/70 bg-gradient-to-br from-elevated/50 via-default to-primary/[0.02] p-4 ring-1 ring-default/40;
+}
+
+.qrev-reason-panel {
+  @apply rounded-xl border border-warning/25 bg-gradient-to-br from-warning/[0.08] to-transparent p-3 ring-1 ring-warning/10;
+}
+
+.qrev-evaluating-panel {
+  @apply rounded-xl border border-info/25 bg-gradient-to-br from-info/[0.08] to-transparent p-3 ring-1 ring-info/10;
+}
+
+.qrev-selected-chip {
+  @apply inline-flex max-w-full items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary ring-1 ring-primary/20;
+}
+
+.qrev-summary-grid {
+  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.qrev-score-breakdown {
+  @apply mt-3;
+}

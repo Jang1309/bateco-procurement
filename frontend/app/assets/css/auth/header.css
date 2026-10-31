@@ -1,0 +1,124 @@
+@layer components {
+  .auth-page {
+    @apply w-full;
+    /* Contain theo nội dung form — % logo ổn định, không phụ thuộc viewport */
+    container-type: inline-size;
+    container-name: auth-page;
+  }
+
+  .auth-form-card:has(.auth-form-toolbar) .auth-page,
+  .auth-form-card:has(.auth-lang) .auth-page,
+  .auth-form-card:has(.auth-color-mode) .auth-page {
+    padding-top: var(--auth-page-lang-offset);
+  }
+
+  .auth-form-header {
+    margin-bottom: var(--auth-header-margin-bottom);
+    @apply text-center;
+  }
+
+  /*
+   * Logo: % bề ngang form (không dùng cqi trên biến xa container).
+   * Cùng tỷ lệ cảm quan mọi breakpoint; chỉ đổi max-width theo độ rộng card.
+   */
+  .auth-form-header__logo-wrap {
+    @apply mx-auto flex items-center justify-center;
+    box-sizing: border-box;
+    width: min(56%, 260px);
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    margin-bottom: var(--auth-header-logo-gap);
+  }
+
+  .auth-form-header__logo {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 72px;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  /* Desktop rộng — wordmark rõ hơn một chút, vẫn ~56% form */
+  @media (min-width: 1024px) {
+    .auth-form-header__logo-wrap {
+      width: min(56%, 280px);
+    }
+
+    .auth-form-header__logo {
+      max-height: 80px;
+    }
+  }
+
+  /* Tablet */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .auth-form-header__logo-wrap {
+      width: min(54%, 236px);
+    }
+
+    .auth-form-header__logo {
+      max-height: 60px;
+    }
+  }
+
+  /* Mobile portrait */
+  @media (max-width: 639px) {
+    .auth-form-header__logo-wrap {
+      width: min(52%, 188px);
+    }
+
+    .auth-form-header__logo {
+      max-height: 48px;
+    }
+  }
+
+  /* Phone/tablet landscape — logo thấp để còn chỗ cho nút */
+  @media (max-width: 1023px) and (orientation: landscape) {
+    .auth-form-header__logo-wrap {
+      width: min(36%, 148px);
+    }
+
+    .auth-form-header__logo {
+      max-height: 32px;
+    }
+
+    .auth-form-header__subtitle,
+    .auth-form-header__hint {
+      font-size: 0.8125rem;
+      margin-top: 0.15rem;
+    }
+  }
+
+  /* Cảm ứng landscape rất thấp */
+  @media (orientation: landscape) and (max-height: 420px) {
+    .auth-form-header__logo-wrap {
+      width: min(32%, 128px);
+    }
+
+    .auth-form-header__logo {
+      max-height: 28px;
+    }
+  }
+
+  .auth-form-header__subtitle {
+    margin-top: var(--auth-header-subtitle-gap);
+    font-size: var(--auth-header-subtitle-size);
+    @apply text-slate-500;
+  }
+
+  .dark .auth-form-header__subtitle {
+    @apply text-white;
+  }
+
+  .auth-form-header__hint {
+    margin-top: 0.45rem;
+    font-size: var(--auth-header-subtitle-size);
+    @apply leading-relaxed text-slate-500;
+  }
+
+  .dark .auth-form-header__hint {
+    @apply text-white;
+  }
+}

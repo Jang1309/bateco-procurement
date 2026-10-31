@@ -1,0 +1,47 @@
+@layer components {
+  .dashboard-sidebar,
+  .dashboard-main,
+  .dashboard-navbar {
+    border-radius: 0 !important;
+  }
+
+  .dashboard-sidebar {
+    /* Menus use portal="body"; keep overflow hidden for sidebar scroll/clip. */
+    @apply relative isolate overflow-hidden;
+    border-inline-end: 1px solid var(--shell-border);
+    background:
+      radial-gradient(ellipse 120% 80% at 100% 0%, var(--shell-accent-mid) 0%, transparent 55%),
+      radial-gradient(ellipse 90% 60% at 0% 100%, color-mix(in oklab, var(--shell-accent-emerald) 18%, transparent) 0%, transparent 50%),
+      linear-gradient(
+        180deg,
+        color-mix(in oklab, var(--shell-surface-elevated) 94%, var(--shell-accent)) 0%,
+        var(--shell-surface) 48%,
+        color-mix(in oklab, var(--shell-surface) 92%, var(--shell-accent)) 100%
+      );
+    box-shadow:
+      inset -1px 0 0 color-mix(in oklab, var(--shell-accent) 6%, transparent),
+      var(--shell-shadow-sm);
+  }
+
+  .dashboard-sidebar::before {
+    content: '';
+    @apply pointer-events-none absolute inset-y-0 start-0 z-20 w-[3px];
+    background: linear-gradient(
+      180deg,
+      var(--shell-accent) 0%,
+      var(--shell-accent-cyan) 42%,
+      var(--shell-accent-emerald) 100%
+    );
+    box-shadow: 0 0 12px color-mix(in oklab, var(--shell-accent) 45%, transparent);
+  }
+
+  .dashboard-sidebar::after {
+    content: '';
+    @apply pointer-events-none absolute -end-20 top-8 z-0 size-56 rounded-full opacity-50 blur-3xl;
+    background: radial-gradient(circle, var(--shell-accent-mid) 0%, transparent 68%);
+  }
+
+  .dashboard-sidebar__body {
+    @apply relative z-[1] gap-2.5 px-2.5 py-3;
+  }
+}

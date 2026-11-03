@@ -6,20 +6,44 @@
       "fullName": "Full name",
       "genderPlaceholder": "Select gender",
       "lastLogin": "Last login",
-      "role": "Role"
+      "role": "Role",
+      "title": "Account information",
+      "editTitle": "Contact details",
+      "editSubtitle": "Update your name and contact details.",
+      "username": "Username",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "department": "Department",
+      "jobPosition": "Job title",
+      "accountType": "Account type",
+      "typeInternal": "Internal",
+      "typeSupplier": "Supplier",
+      "typeOther": "Other",
+      "fullNameRequired": "Please enter your full name.",
+      "saved": "Profile updated."
     },
     "security": {
       "password": {
         "confirm": "Confirm new password",
         "current": "Current password",
         "submit": "Update password",
-        "title": "Change password"
+        "title": "Change password",
+        "subtitle": "Use a strong password of at least 8 characters that you do not reuse elsewhere.",
+        "currentRequired": "Please enter your current password.",
+        "saved": "Password changed."
       },
       "sessions": {
         "current": "Current",
         "revokeAll": "Sign out everywhere",
         "revokeAria": "Revoke session",
-        "title": "Sessions"
+        "title": "Sessions",
+        "subtitle": "Devices currently signed in to your account.",
+        "empty": "No active sessions.",
+        "unknownDevice": "Unknown device",
+        "lastUsed": "Last active",
+        "revokeAllConfirm": "Sign out of every device, including this one? You will need to sign in again.",
+        "revoked": "Session revoked."
       },
       "twoFactor": {
         "badgeOff": "Not enabled",
@@ -34,11 +58,18 @@
         "intro": "Protect your account with an authenticator app (Google Authenticator, Authy, etc.).",
         "manualPrefix": "Or enter manually:",
         "scanIntro": "Scan the QR code below with your authenticator app, then enter the 6-digit code to confirm.",
-        "title": "Two-factor authentication (2FA)"
+        "title": "Two-factor authentication (2FA)",
+        "copy": "Copy",
+        "copied": "Copied",
+        "codeInvalid": "The code must be 6 digits.",
+        "enabledToast": "Two-factor authentication enabled.",
+        "disabledToast": "Two-factor authentication disabled.",
+        "setupFailed": "Could not create the 2FA setup code."
       }
     },
     "tabProfile": "Profile",
-    "tabSecurity": "Security"
+    "tabSecurity": "Security",
+    "pageSubtitle": "Manage your personal information and account security"
   },
   "agGrid": {
     "columns": {
@@ -289,6 +320,9 @@
   },
   "requestInquiry": {
     "cardPlanInfo": "Request inquiry document header",
+    "requestType": "Request type",
+    "docNo": "Document no.",
+    "docDate": "Document date",
     "pageTitle": "Request Inquiry",
     "viewTitle": "Request Inquiry details",
     "createTitle": "Create request inquiry",

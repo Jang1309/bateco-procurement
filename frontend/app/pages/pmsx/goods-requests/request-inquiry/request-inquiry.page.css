@@ -58,33 +58,9 @@
   @apply shrink-0 ring-1 ring-primary/20;
 }
 
-.bp-create-header-meta {
-  @apply flex min-w-0 flex-1 flex-col gap-2;
-}
-
-.bp-create-header-meta__doc {
-  @apply mt-0.5 flex min-w-0 flex-wrap items-center gap-2;
-}
-
-.bp-create-header-meta__field {
-  @apply min-w-36 flex-1;
-}
-
-.bp-create-header-meta__field--date {
-  @apply min-w-44 max-w-56 flex-none;
-}
-
-.bp-create-header-meta__sep {
-  @apply hidden text-muted sm:inline;
-}
-
-.bp-create-header-meta__status {
-  @apply w-full shrink-0 sm:w-auto sm:min-w-48;
-}
-
 /* Sections */
 .bp-section {
-  @apply space-y-3;
+  @apply flex flex-col gap-5;
 }
 
 /* Info fields */
@@ -116,17 +92,22 @@
   @apply flex flex-col gap-5;
 }
 
-/* Plain form layout: label above input, no per-field boxes */
+/* Plain form / detail layout: label above input or value, no per-field boxes */
 .bp-form-grid {
   @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4;
 }
 
-.bp-create-form > .bp-form-grid + .bp-form-grid {
+.bp-form-grid + .bp-form-grid {
   @apply border-t border-default/60 pt-5;
 }
 
 .bp-create-flags {
-  @apply flex min-h-8 flex-wrap items-center gap-x-6 gap-y-2 self-end rounded-md border border-default/70 px-3 py-1.5;
+  @apply flex min-h-8 flex-wrap items-center gap-x-6 gap-y-2;
+}
+
+/* Khớp kiểu label của UFormField */
+.bp-create-flags__legend {
+  @apply mb-1.5 text-sm font-medium text-default;
 }
 
 .bp-info-field__value--flag-yes {
@@ -154,7 +135,7 @@
 }
 
 .bp-info-field__label {
-  @apply text-xs text-dimmed;
+  @apply text-xs text-muted;
 }
 
 .bp-info-field__value {
@@ -285,4 +266,21 @@
 
 .supplier-picker-shell {
   @apply min-h-0 flex-1 overflow-hidden;
+}
+
+/* Detail view: label/value pairs in .bp-form-grid */
+.bp-dl-item {
+  @apply min-w-0;
+}
+
+.bp-dl-item .bp-info-field__value {
+  @apply text-highlighted;
+}
+
+.bp-dl-item__flags {
+  @apply mt-1.5 flex flex-wrap gap-1.5;
+}
+
+.bp-dl-item__flag--off {
+  @apply text-dimmed;
 }

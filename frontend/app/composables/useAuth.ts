@@ -1,3 +1,5 @@
+import { getApiPayload } from '~/utils/response'
+
 export interface SessionOrganization {
   department?: { id: number, name: string } | null
   job_position?: { id: number | string, name: string } | null
@@ -821,16 +823,18 @@ export const useAuth = () => {
 
   const logoutAll = async () => {
     const token = accessToken.value
+    // HttpOnly: token null trên client — vẫn gọi API để BFF gắn Bearer từ cookie (giống logout).
+    const hadClientToken = Boolean(token)
     clearAuth()
-
-    if (!token) return null
 
     try {
       return await requestFetch<{ message: string }>('/auth/logout-all', {
         baseURL: config.public.apiBase,
         method: 'POST',
         credentials: 'include',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }
+        headers: hadClientToken
+          ? { Accept: 'application/json', Authorization: `Bearer ${token}` }
+          : { Accept: 'application/json' }
       })
     } catch {
       return null
@@ -936,6 +940,40 @@ export const useAuth = () => {
     })
   }
 
+  /** POST /auth/2fa/setup — tạo secret mới; 2FA chỉ bật sau khi confirm. */
+  const setupTwoFactor = async () => {
+    const { $api } = useNuxtApp()
+    const res = await $api<unknown>('/auth/2fa/setup', { method: 'POST', body: {} })
+    const data = (getApiPayload(res) ?? {}) as { secret?: unknown, otpauth_url?: unknown }
+    return {
+      secret: String(data.secret ?? ''),
+      otpauthUrl: String(data.otpauth_url ?? '')
+    }
+  }
+
+  const setTwoFactorEnabled = (enabled: boolean) => {
+    if (user.value) user.value = { ...user.value, is_two_factor_enabled: enabled }
+  }
+
+  /** POST /auth/2fa/confirm — body: { code } */
+  const confirmTwoFactor = async (code: string) => {
+    const { $api } = useNuxtApp()
+    const res = await $api<{ message?: string }>('/auth/2fa/confirm', { method: 'POST', body: { code } })
+    setTwoFactorEnabled(true)
+    return res
+  }
+
+  /** POST /auth/2fa/disable — body: { password, totp_code } */
+  const disableTwoFactor = async (password: string, totpCode: string) => {
+    const { $api } = useNuxtApp()
+    const res = await $api<{ message?: string }>('/auth/2fa/disable', {
+      method: 'POST',
+      body: { password, totp_code: totpCode }
+    })
+    setTwoFactorEnabled(false)
+    return res
+  }
+
   return {
     user,
     accessToken,
@@ -973,6 +1011,9 @@ export const useAuth = () => {
     changePassword,
     fetchSessions,
     destroySession,
+    setupTwoFactor,
+    confirmTwoFactor,
+    disableTwoFactor,
     clearAuth
   }
 }

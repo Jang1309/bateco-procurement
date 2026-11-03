@@ -136,7 +136,7 @@
 }
 
 .qr-info-field__label {
-  @apply text-xs text-dimmed;
+  @apply text-xs text-muted;
 }
 
 .qr-info-field__value {

@@ -40,8 +40,9 @@
     background: var(--color-stone-50);
   }
 
+  /* Tối hơn --ui-bg một bậc để card/bảng (bg-default) vẫn tách lớp ở dark mode */
   .dark .dashboard-main {
-    background: var(--ui-bg);
+    background: var(--color-stone-950);
   }
 
   .dashboard-sidebar__body {

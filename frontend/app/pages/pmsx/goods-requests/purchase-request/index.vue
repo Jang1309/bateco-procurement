@@ -28,6 +28,7 @@ const {
   onDetailFilterChanged,
   refreshDetailGrid,
   planHeaderRows,
+  PLAN_HEADER_FLAG_KEYS,
   planDocSubtitle,
   planStatusLabel,
   planHeaderFieldIcon,
@@ -89,55 +90,13 @@ const {
         <div class="bp-modal-body">
           <UCard class="bp-plan-card" :ui="planCardUi">
             <template #header>
-              <div class="bp-plan-card__header-row">
-                <div class="bp-plan-card__title-group">
-                  <div class="bp-plan-card__icon">
-                    <UIcon name="i-lucide-file-plus-2" class="size-5" />
-                  </div>
-                  <div class="bp-create-header-meta min-w-0">
-                    <p class="bp-plan-card__title">
-                      {{ t('requestInquiry.cardPlanInfo') }}
-                    </p>
-                    <div class="bp-create-header-meta__doc">
-                      <UFormField
-                        :error="createFieldErrors.doc_no"
-                        class="bp-create-header-meta__field"
-                      >
-                        <UInput
-                          v-model="createForm.doc_no"
-                          class="w-full font-mono"
-                          size="sm"
-                          :placeholder="t('requestInquiry.placeholderDocNo')"
-                        />
-                      </UFormField>
-                      <span class="bp-create-header-meta__sep" aria-hidden="true">·</span>
-                      <UFormField
-                        :error="createFieldErrors.doc_date"
-                        class="bp-create-header-meta__field bp-create-header-meta__field--date"
-                      >
-                        <UInputDate
-                          v-model="createForm.doc_date"
-                          class="w-full"
-                          size="sm"
-                        />
-                      </UFormField>
-                    </div>
-                  </div>
+              <div class="bp-plan-card__title-group items-center">
+                <div class="bp-plan-card__icon">
+                  <UIcon name="i-lucide-file-plus-2" class="size-5" />
                 </div>
-                <UFormField
-                  :error="createFieldErrors.doc_status"
-                  class="bp-create-header-meta__status"
-                >
-                  <USelect
-                    v-model="createForm.doc_status"
-                    :items="docStatusOptions"
-                    value-key="id"
-                    label-key="name"
-                    class="w-full min-w-44"
-                    size="sm"
-                    :placeholder="t('requestInquiry.placeholderDocStatus')"
-                  />
-                </UFormField>
+                <p class="bp-plan-card__title">
+                  {{ t('requestInquiry.cardPlanInfo') }}
+                </p>
               </div>
             </template>
 
@@ -151,6 +110,40 @@ const {
 
               <div v-else class="bp-create-form">
                 <div class="bp-form-grid">
+                  <UFormField :label="t('requestInquiry.docNo')" :error="createFieldErrors.doc_no">
+                    <UInput
+                      v-model="createForm.doc_no"
+                      class="w-full font-mono"
+                      :placeholder="t('requestInquiry.placeholderDocNo')"
+                    />
+                  </UFormField>
+
+                  <UFormField :label="t('requestInquiry.docDate')" :error="createFieldErrors.doc_date">
+                    <UInputDate v-model="createForm.doc_date" class="w-full" />
+                  </UFormField>
+
+                  <UFormField :label="t('common.status')" :error="createFieldErrors.doc_status">
+                    <USelect
+                      v-model="createForm.doc_status"
+                      :items="docStatusOptions"
+                      value-key="id"
+                      label-key="name"
+                      class="w-full"
+                      :placeholder="t('requestInquiry.placeholderDocStatus')"
+                    />
+                  </UFormField>
+
+                  <UFormField :label="colLabel('request_creator')">
+                    <USelect
+                      v-model="createForm.employee_id"
+                      :items="employeeOptions"
+                      value-key="id"
+                      label-key="name"
+                      class="w-full"
+                      :placeholder="t('requestInquiry.placeholderEmployee')"
+                    />
+                  </UFormField>
+
                   <UFormField
                     :label="colLabel('customer_name')"
                     required
@@ -207,22 +200,17 @@ const {
                     />
                   </UFormField>
 
-                  <UFormField :label="colLabel('request_creator')">
-                    <USelect
-                      v-model="createForm.employee_id"
-                      :items="employeeOptions"
-                      value-key="id"
-                      label-key="name"
-                      class="w-full"
-                      :placeholder="t('requestInquiry.placeholderEmployee')"
-                    />
-                  </UFormField>
-
-                  <div class="bp-create-flags sm:col-span-2 lg:col-span-3">
-                    <UCheckbox v-model="createForm.pur_hh" :label="colLabel('pur_hh')" />
-                    <UCheckbox v-model="createForm.pur_tt" :label="colLabel('pur_tt')" />
-                    <UCheckbox v-model="createForm.pur_nl" :label="colLabel('pur_nl')" />
-                  </div>
+                  <!-- Không bọc UFormField: nó gán chung một id cho mọi input con, làm label của cả 3 checkbox trỏ vào ô đầu -->
+                  <fieldset class="sm:col-span-2 lg:col-span-4">
+                    <legend class="bp-create-flags__legend">
+                      {{ t('requestInquiry.requestType') }}
+                    </legend>
+                    <div class="bp-create-flags">
+                      <UCheckbox v-model="createForm.pur_hh" :label="colLabel('pur_hh')" />
+                      <UCheckbox v-model="createForm.pur_tt" :label="colLabel('pur_tt')" />
+                      <UCheckbox v-model="createForm.pur_nl" :label="colLabel('pur_nl')" />
+                    </div>
+                  </fieldset>
                 </div>
 
                 <div class="bp-form-grid">
@@ -527,47 +515,37 @@ const {
                   <div
                     v-for="field in row.fields"
                     :key="field.key"
-                    class="bp-info-field"
-                    :class="[
-                      planHeaderInfoAccent(field.key).card,
-                      field.wide ? 'bp-info-field--wide' : ''
-                    ]"
+                    class="bp-dl-item"
+                    :class="field.className"
                   >
+                    <p class="bp-info-field__label">
+                      {{ field.format === 'flags' ? t('requestInquiry.requestType') : colLabel(field.labelKey ?? field.key) }}
+                    </p>
                     <div
-                      class="bp-info-field__icon-box"
-                      :class="planHeaderInfoAccent(field.key).iconBox"
+                      v-if="field.format === 'flags'"
+                      class="bp-dl-item__flags"
                     >
-                      <UIcon
-                        :name="planHeaderFieldIcon(field.key)"
-                        class="bp-info-field__icon"
-                        :class="planHeaderInfoAccent(field.key).icon"
-                      />
-                    </div>
-                    <div class="bp-info-field__content">
-                      <p class="bp-info-field__label">
-                        {{ colLabel(field.labelKey ?? field.key) }}
-                      </p>
-                      <p
-                        v-if="field.format === 'flag'"
-                        class="bp-info-field__value"
+                      <UBadge
+                        v-for="flagKey in PLAN_HEADER_FLAG_KEYS"
+                        :key="flagKey"
+                        :color="isHeaderFlagYes(flagKey) ? 'primary' : 'neutral'"
+                        :variant="isHeaderFlagYes(flagKey) ? 'subtle' : 'outline'"
+                        :icon="isHeaderFlagYes(flagKey) ? 'i-lucide-check' : 'i-lucide-minus'"
+                        :class="{ 'bp-dl-item__flag--off': !isHeaderFlagYes(flagKey) }"
                       >
-                        <UIcon
-                          :name="isHeaderFlagYes(field.key) ? 'i-lucide-check' : 'i-lucide-x'"
-                          class="bp-info-field__flag-icon"
-                          :class="isHeaderFlagYes(field.key) ? 'bp-info-field__value--flag-yes' : 'bp-info-field__value--flag-no'"
-                        />
-                      </p>
-                      <p
-                        v-else
-                        class="bp-info-field__value"
-                        :class="{
-                          'bp-info-field__value--mono': field.mono,
-                          'bp-info-field__value--emphasis': field.emphasis
-                        }"
-                      >
-                        {{ formatHeaderFieldValue(field.key, field.format) }}
-                      </p>
+                        {{ colLabel(flagKey) }}
+                      </UBadge>
                     </div>
+                    <p
+                      v-else
+                      class="bp-info-field__value"
+                      :class="{
+                        'bp-info-field__value--mono': field.mono,
+                        'bp-info-field__value--emphasis': field.emphasis
+                      }"
+                    >
+                      {{ formatHeaderFieldValue(field.key, field.format) }}
+                    </p>
                   </div>
                 </div>
               </section>

@@ -454,11 +454,6 @@ const overlayStackConfirmUi = { overlay: 'z-[60]', content: 'z-[60]' }
                     field.editable ? 'qr-info-field--editable' : ''
                   ]"
                 >
-                  <UIcon
-                    :name="rfqHeaderFieldIcon(field.key)"
-                    class="qr-info-field__icon qr-info-field__icon--plain"
-                  />
-
                   <div
                     v-if="field.editable === 'quotation_expired_date' && isQuotationExpiredDateEditable"
                     class="qr-info-field__content"

@@ -12,3 +12,16 @@
 [data-slot="content"] > [data-slot="footer"] {
   @apply border-t border-default bg-elevated/40;
 }
+
+/* Modal toàn màn hình dùng cùng nền canvas với .dashboard-main để card/bảng nổi lên */
+.common-modal--fullscreen {
+  background: var(--color-stone-50);
+}
+
+.dark .common-modal--fullscreen {
+  background: var(--color-stone-950);
+}
+
+.common-modal--fullscreen > [data-slot="header"] {
+  @apply bg-default;
+}

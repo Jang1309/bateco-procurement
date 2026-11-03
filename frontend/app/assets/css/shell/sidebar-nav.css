@@ -21,7 +21,6 @@
 
   .dashboard-nav :where(a[data-active], a[aria-current='page'])::before {
     background: rgb(111 211 168 / 0.14) !important;
-    box-shadow: inset 2px 0 0 #6FD3A8;
   }
 
   .dashboard-nav :where(a[data-active], a[aria-current='page']) {
@@ -35,6 +34,11 @@
 
   .dashboard-nav [class*='childList'] {
     @apply overflow-visible pe-1;
+  }
+
+  /* Bỏ đường kẻ dọc bên trái của danh sách mục con (Nuxt UI dùng data-slot, không phải class) */
+  .dashboard-nav [data-slot='childList'] {
+    border-inline-start-width: 0 !important;
   }
 
   .dashboard-nav [class*='childItem'] {

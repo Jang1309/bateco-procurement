@@ -1,3 +1,57 @@
 /* Quotation page — reuse quotation-request presentation styles */
 @import "../../../../assets/css/main.css" reference;
 @import "../quotation-request/quotation-request.page.css";
+
+/* Header fields — neutral surface, color reserved for status & totals */
+.qr-info-field--plain {
+  @apply items-start border-default/60 bg-default/40 px-3.5 py-3 hover:border-default;
+}
+
+.qr-info-field__icon--plain {
+  @apply mt-0.5 shrink-0 text-dimmed;
+}
+
+.qr-info-field--plain .qr-info-field__label {
+  @apply text-[11px] font-medium uppercase tracking-wide;
+}
+
+.qr-info-field--plain .qr-info-field__value {
+  @apply mt-0.5 text-highlighted;
+}
+
+/* Totals strip */
+.qr-totals {
+  @apply grid grid-cols-1 overflow-hidden rounded-xl border border-default/60 bg-default/40 sm:grid-cols-3;
+}
+
+.qr-totals--foreign {
+  @apply sm:grid-flow-col sm:grid-rows-2;
+}
+
+.qr-totals__item {
+  @apply flex items-baseline justify-between gap-3 border-b border-default/60 px-4 py-3 last:border-b-0 sm:flex-col sm:items-end sm:justify-start sm:gap-1 sm:border-b-0 sm:border-l sm:first:border-l-0;
+}
+
+.qr-totals--foreign .qr-totals__item:nth-child(-n+2) {
+  @apply sm:border-l-0;
+}
+
+.qr-totals--foreign .qr-totals__item:nth-child(odd) {
+  @apply sm:border-b;
+}
+
+.qr-totals__label {
+  @apply text-xs text-dimmed;
+}
+
+.qr-totals__value {
+  @apply font-mono text-base font-semibold tabular-nums text-highlighted;
+}
+
+.qr-totals__item--grand {
+  @apply bg-primary/[0.06];
+}
+
+.qr-totals__item--grand .qr-totals__value {
+  @apply text-lg text-primary;
+}

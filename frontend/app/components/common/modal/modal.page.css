@@ -2,24 +2,13 @@
 
 /* Chỉ style header/footer của modal — dùng > để không ảnh hưởng stepper (cũng có data-slot="header") */
 [data-slot="content"] > [data-slot="header"] {
-  @apply relative border-b border-primary/15 bg-gradient-to-r from-primary/10 via-violet-500/5 to-emerald-500/5;
-}
-
-[data-slot="content"] > [data-slot="header"]::after {
-  content: '';
-  @apply pointer-events-none absolute inset-x-0 top-0 h-0.5;
-  background: linear-gradient(
-    90deg,
-    var(--shell-accent) 0%,
-    var(--shell-accent-cyan) 45%,
-    var(--shell-accent-emerald) 100%
-  );
+  @apply border-b border-default;
 }
 
 [data-slot="content"] > [data-slot="header"] [data-slot="title"] {
-  @apply text-base font-semibold tracking-tight text-highlighted;
+  @apply text-base font-semibold text-highlighted;
 }
 
 [data-slot="content"] > [data-slot="footer"] {
-  @apply border-t border-primary/12 bg-gradient-to-r from-elevated/40 via-default/25 to-primary/5;
+  @apply border-t border-default bg-elevated/40;
 }

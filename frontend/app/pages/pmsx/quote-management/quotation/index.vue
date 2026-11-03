@@ -447,24 +447,17 @@ const overlayStackConfirmUi = { overlay: 'z-[60]', content: 'z-[60]' }
               >
                 <div
                   v-if="!field.cancelOnly || focusQuotation.cancel_reason"
-                  class="qr-info-field"
+                  class="qr-info-field qr-info-field--plain"
                   :class="[
-                    rfqHeaderInfoAccent(field.key).card,
                     field.wide ? 'qr-info-field--wide' : '',
                     field.span2 ? 'qr-info-field--span-2' : '',
                     field.editable ? 'qr-info-field--editable' : ''
                   ]"
                 >
-                  <div
-                    class="qr-info-field__icon-box"
-                    :class="rfqHeaderInfoAccent(field.key).iconBox"
-                  >
-                    <UIcon
-                      :name="rfqHeaderFieldIcon(field.key)"
-                      class="qr-info-field__icon"
-                      :class="rfqHeaderInfoAccent(field.key).icon"
-                    />
-                  </div>
+                  <UIcon
+                    :name="rfqHeaderFieldIcon(field.key)"
+                    class="qr-info-field__icon qr-info-field__icon--plain"
+                  />
 
                   <div
                     v-if="field.editable === 'quotation_expired_date' && isQuotationExpiredDateEditable"
@@ -501,33 +494,27 @@ const overlayStackConfirmUi = { overlay: 'z-[60]', content: 'z-[60]' }
                   </div>
                 </div>
               </template>
+            </div>
 
+            <dl
+              v-if="quotationDocumentTotalFields.length"
+              class="qr-totals"
+              :class="{ 'qr-totals--foreign': quotationDocumentTotalFields.length > 3 }"
+            >
               <div
                 v-for="field in quotationDocumentTotalFields"
                 :key="field.key"
-                class="qr-info-field"
-                :class="rfqHeaderInfoAccent('total_amount').card"
+                class="qr-totals__item"
+                :class="{ 'qr-totals__item--grand': field.key === 'total_amount' || field.key === 'total_original_amount' }"
               >
-                <div
-                  class="qr-info-field__icon-box"
-                  :class="rfqHeaderInfoAccent('total_amount').iconBox"
-                >
-                  <UIcon
-                    name="i-lucide-calculator"
-                    class="qr-info-field__icon"
-                    :class="rfqHeaderInfoAccent('total_amount').icon"
-                  />
-                </div>
-                <div class="qr-info-field__content">
-                  <p class="qr-info-field__label">
-                    {{ field.label }}
-                  </p>
-                  <p class="qr-info-field__value">
-                    {{ field.value }}
-                  </p>
-                </div>
+                <dt class="qr-totals__label">
+                  {{ field.label }}
+                </dt>
+                <dd class="qr-totals__value">
+                  {{ field.value }}
+                </dd>
               </div>
-            </div>
+            </dl>
           </div>
         </UCard>
 

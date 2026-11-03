@@ -21,7 +21,7 @@
 }
 
 .qr-lifecycle-card__body {
-  @apply border-t border-default/60 bg-gradient-to-r from-primary/[0.04] via-violet-500/[0.03] to-emerald-500/[0.04] p-4;
+  @apply border-t border-default/60 bg-primary/[0.04] p-4;
 }
 
 .qr-lifecycle-card__steps {
@@ -34,7 +34,7 @@
 }
 
 .qr-rfq-card__header {
-  @apply bg-gradient-to-r from-primary/10 via-violet-500/5 to-emerald-500/5;
+  @apply bg-elevated/40;
 }
 
 .qr-rfq-card__lifecycle {
@@ -42,7 +42,7 @@
 }
 
 .qr-rfq-card__body {
-  @apply flex flex-col gap-5 border-t border-default/60 bg-gradient-to-b from-elevated/20 to-default p-4 sm:p-5;
+  @apply flex flex-col gap-5 border-t border-default/60 bg-elevated/20 p-4 sm:p-5;
 }
 
 .qr-rfq-card__header-row {
@@ -54,11 +54,11 @@
 }
 
 .qr-rfq-card__icon {
-  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-violet-500/20 text-primary shadow-sm ring-1 ring-primary/20;
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20;
 }
 
 .qr-rfq-card__title {
-  @apply bg-gradient-to-r from-primary to-violet-600 bg-clip-text font-semibold leading-snug text-transparent dark:to-violet-400;
+  @apply font-semibold leading-snug text-highlighted;
 }
 
 .qr-rfq-card__subtitle {
@@ -83,11 +83,11 @@
 }
 
 .qr-section__accent--general {
-  @apply bg-gradient-to-b from-sky-500 to-violet-500;
+  @apply bg-sky-500
 }
 
 .qr-section__accent--summary {
-  @apply bg-gradient-to-b from-primary to-emerald-500;
+  @apply bg-primary
 }
 
 .qr-section__title {
@@ -95,7 +95,7 @@
 }
 
 .qr-section--summary {
-  @apply rounded-xl border border-primary/15 bg-gradient-to-br from-primary/[0.06] via-violet-500/[0.04] to-emerald-500/[0.06] p-4 ring-1 ring-primary/10;
+  @apply rounded-xl border border-primary/15 bg-primary/[0.06] p-4 ring-1 ring-primary/10;
 }
 
 .qr-section--summary .qr-section__heading {
@@ -193,77 +193,77 @@
   @apply space-y-3 rounded-xl border border-default p-4;
 }
 
-/* Accent colors */
+/* Per-field accents — neutralized on purpose: one calm surface, color only for status/totals */
 .qr-accent-icon--sky {
-  @apply text-sky-600 dark:text-sky-400;
+  @apply text-muted;
 }
 
 .qr-accent-icon-box--sky {
-  @apply bg-sky-500/15 ring-sky-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .qr-accent-card--sky {
-  @apply border-sky-500/20 bg-gradient-to-br from-sky-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .qr-accent-icon--violet {
-  @apply text-violet-600 dark:text-violet-400;
+  @apply text-muted;
 }
 
 .qr-accent-icon-box--violet {
-  @apply bg-violet-500/15 ring-violet-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .qr-accent-card--violet {
-  @apply border-violet-500/20 bg-gradient-to-br from-violet-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .qr-accent-icon--emerald {
-  @apply text-emerald-600 dark:text-emerald-400;
+  @apply text-muted;
 }
 
 .qr-accent-icon-box--emerald {
-  @apply bg-emerald-500/15 ring-emerald-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .qr-accent-card--emerald {
-  @apply border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .qr-accent-icon--amber {
-  @apply text-amber-600 dark:text-amber-400;
+  @apply text-muted;
 }
 
 .qr-accent-icon-box--amber {
-  @apply bg-amber-500/15 ring-amber-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .qr-accent-card--amber {
-  @apply border-amber-500/20 bg-gradient-to-br from-amber-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .qr-accent-icon--rose {
-  @apply text-rose-600 dark:text-rose-400;
+  @apply text-muted;
 }
 
 .qr-accent-icon-box--rose {
-  @apply bg-rose-500/15 ring-rose-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .qr-accent-card--rose {
-  @apply border-rose-500/20 bg-gradient-to-br from-rose-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .qr-accent-icon--primary {
-  @apply text-primary;
+  @apply text-muted;
 }
 
 .qr-accent-icon-box--primary {
-  @apply bg-primary/20 ring-primary/30;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .qr-accent-card--primary {
-  @apply border-primary/35 bg-gradient-to-br from-primary/15 via-violet-500/10 to-primary/5 shadow-sm shadow-primary/10;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .qr-accent-value--sky {
@@ -291,19 +291,19 @@
 }
 
 .qr-accent-card--amount-sky {
-  @apply border-sky-500/25 bg-gradient-to-br from-sky-500/10 to-sky-500/[0.02];
+  @apply border-sky-500/25 bg-sky-500/10
 }
 
 .qr-accent-card--amount-violet {
-  @apply border-violet-500/25 bg-gradient-to-br from-violet-500/10 to-violet-500/[0.02];
+  @apply border-violet-500/25 bg-violet-500/10
 }
 
 .qr-accent-card--amount-emerald {
-  @apply border-emerald-500/25 bg-gradient-to-br from-emerald-500/10 to-emerald-500/[0.02];
+  @apply border-emerald-500/25 bg-emerald-500/10
 }
 
 .qr-accent-card--amount-amber {
-  @apply border-amber-500/25 bg-gradient-to-br from-amber-500/10 to-amber-500/[0.02];
+  @apply border-amber-500/25 bg-amber-500/10
 }
 
 .qr-accent-card--amount-neutral {
@@ -328,7 +328,7 @@
 }
 
 .qr-item-detail-card__icon {
-  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-500/20 text-emerald-600 shadow-sm ring-1 ring-emerald-500/20 dark:text-emerald-400;
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 ring-1 ring-emerald-500/20 dark:text-emerald-400;
 }
 
 .qr-item-detail-card__title {
@@ -348,7 +348,7 @@
 }
 
 .qr-quote-item-detail-card__icon {
-  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500/25 to-primary/20 text-violet-600 shadow-sm ring-1 ring-violet-500/20 dark:text-violet-400;
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600 ring-1 ring-violet-500/20 dark:text-violet-400;
 }
 
 .qr-item-highlight-card {
@@ -408,7 +408,7 @@
 }
 
 .qr-item-detail__alert {
-  @apply rounded-xl border border-error/30 bg-gradient-to-br from-error/10 via-error/5 to-transparent p-4 ring-1 ring-error/20;
+  @apply rounded-xl border border-error/30 bg-error/10 p-4 ring-1 ring-error/20;
 }
 
 .qr-item-detail__alert-title {
@@ -420,7 +420,7 @@
 }
 
 .qr-item-detail__alert--warning {
-  @apply border-warning/30 bg-gradient-to-br from-warning/10 via-warning/5 to-transparent ring-warning/20;
+  @apply border-warning/30 bg-warning/10 ring-warning/20;
 }
 
 .qr-item-detail__alert-title--warning {

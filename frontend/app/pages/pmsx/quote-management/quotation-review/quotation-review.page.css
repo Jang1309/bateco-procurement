@@ -23,15 +23,15 @@
 }
 
 .qrev-approve-panel {
-  @apply mt-1 rounded-xl border border-default/70 bg-gradient-to-br from-elevated/50 via-default to-primary/[0.02] p-4 ring-1 ring-default/40;
+  @apply mt-1 rounded-xl border border-default/70 bg-elevated/50 p-4 ring-1 ring-default/40;
 }
 
 .qrev-reason-panel {
-  @apply rounded-xl border border-warning/25 bg-gradient-to-br from-warning/[0.08] to-transparent p-3 ring-1 ring-warning/10;
+  @apply rounded-xl border border-warning/25 bg-warning/[0.08] p-3 ring-1 ring-warning/10;
 }
 
 .qrev-evaluating-panel {
-  @apply rounded-xl border border-info/25 bg-gradient-to-br from-info/[0.08] to-transparent p-3 ring-1 ring-info/10;
+  @apply rounded-xl border border-info/25 bg-info/[0.08] p-3 ring-1 ring-info/10;
 }
 
 .qrev-selected-chip {

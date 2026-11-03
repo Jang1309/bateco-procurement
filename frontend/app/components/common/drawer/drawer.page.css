@@ -1,58 +1,24 @@
 @import "../../../assets/css/main.css" reference;
 
 .common-drawer__overlay {
-  @apply bg-black/45 backdrop-blur-[3px];
+  @apply bg-black/40;
 }
 
 .common-drawer__panel {
-  @apply max-h-[85vh] flex flex-col border border-primary/12 bg-default/95 shadow-2xl shadow-black/15 backdrop-blur-md;
-}
-
-.common-drawer__panel::before {
-  content: '';
-  @apply pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5;
-  background: linear-gradient(
-    90deg,
-    var(--shell-accent) 0%,
-    var(--shell-accent-cyan) 45%,
-    var(--shell-accent-emerald) 100%
-  );
+  @apply max-h-[85vh] flex flex-col border border-default bg-default shadow-xl;
 }
 
 .common-drawer__handle {
-  @apply !rounded-full !opacity-75;
-  background: linear-gradient(
-    90deg,
-    color-mix(in oklab, var(--shell-accent) 55%, var(--color-gray-400)) 0%,
-    color-mix(in oklab, var(--shell-accent-cyan) 45%, var(--color-gray-400)) 100%
-  ) !important;
-  box-shadow:
-    0 1px 2px color-mix(in oklab, var(--shell-accent) 18%, transparent),
-    inset 0 1px 0 color-mix(in oklab, white 35%, transparent);
-}
-
-.common-drawer__handle:hover {
-  @apply !opacity-100;
+  @apply !rounded-full !bg-accented;
 }
 
 .common-drawer__panel [data-slot="header"] {
-  @apply relative border-b border-primary/15 bg-gradient-to-r from-primary/10 via-violet-500/5 to-emerald-500/5;
-}
-
-.common-drawer__panel [data-slot="header"]::after {
-  content: '';
-  @apply pointer-events-none absolute inset-x-0 top-0 h-0.5;
-  background: linear-gradient(
-    90deg,
-    var(--shell-accent) 0%,
-    var(--shell-accent-cyan) 45%,
-    var(--shell-accent-emerald) 100%
-  );
+  @apply border-b border-default;
 }
 
 .common-drawer__title,
 .common-drawer__panel [data-slot="title"] {
-  @apply text-base font-semibold tracking-tight text-highlighted;
+  @apply text-base font-semibold text-highlighted;
 }
 
 .common-drawer__description,
@@ -61,5 +27,5 @@
 }
 
 .common-drawer__panel [data-slot="footer"] {
-  @apply border-t border-primary/12 bg-gradient-to-r from-elevated/40 via-default/25 to-primary/5;
+  @apply border-t border-default bg-elevated/40;
 }

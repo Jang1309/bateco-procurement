@@ -55,7 +55,7 @@ export interface SystemUser {
   status: string
   language?: string
   can_login_boffice?: boolean
-  can_login_supplier?: boolean
+  can_login_procurement?: boolean
   can_login_portal?: boolean
   can_login_admin?: boolean
   can_login_hris?: boolean

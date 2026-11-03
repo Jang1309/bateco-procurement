@@ -3,8 +3,8 @@
  * Same lifecycle as B-Office/Portal: Gateway hard-navs here → verify →
  * Html overlay → location.replace → SSR destination (/ or /supplier).
  *
- * Safety: if this route is hit on the Login Gateway host, 302 to Supplier origin
- * (mis-seeded callback_url). Normal path uses SUPPLIER_URL/sso/callback directly.
+ * Safety: if this route is hit on the Login Gateway host, 302 to Procurement origin
+ * (mis-seeded callback_url). Normal path uses PROCUREMENT_URL/sso/callback directly.
  */
 import {
   appendResponseHeader,
@@ -33,7 +33,7 @@ type VerifySuccess = {
 }
 
 type AppTheme = {
-  code: 'supplier' | 'boffice' | 'portal' | 'admin'
+  code: 'procurement' | 'boffice' | 'portal' | 'admin'
   /** Spinner / accent (matches system picker cards) */
   accent: string
   accentSoft: string
@@ -42,8 +42,8 @@ type AppTheme = {
 
 /** Same accents as `.auth-system-card--*` / portal cards. */
 const APP_THEMES: Record<string, AppTheme> = {
-  supplier: {
-    code: 'supplier',
+  procurement: {
+    code: 'procurement',
     accent: '#10b981',
     accentSoft: '#34d399',
     title: '#14532d'
@@ -80,15 +80,15 @@ function safeOrigin(url: string): string | null {
 function loginFailedUrl(): string {
   const config = useRuntimeConfig()
   const loginBase = String(config.public.loginUrl || '').replace(/\/+$/, '')
-  // ?redirect= blocks Auth FE auto-SSO last_app (avoids login ↔ supplier spin).
+  // ?redirect= blocks Auth FE auto-SSO last_app (avoids login ↔ procurement spin).
   const path = '/login?error=sso_failed&redirect=%2F'
   return loginBase ? `${loginBase}${path}` : path
 }
 
 function resolveAppTheme(): AppTheme {
   const config = useRuntimeConfig()
-  const code = String(config.public.appCode || 'supplier').trim().toLowerCase()
-  return APP_THEMES[code] || APP_THEMES.supplier
+  const code = String(config.public.appCode || 'procurement').trim().toLowerCase()
+  return APP_THEMES[code] || APP_THEMES.procurement
 }
 
 function resolvePostLoginPath(userType: string | undefined): string {
@@ -210,13 +210,13 @@ export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig()
   const requestUrl = getRequestURL(event)
   const loginOrigin = safeOrigin(String(config.public.loginUrl || ''))
-  const supplierBase = String(config.public.supplierUrl || '').replace(/\/+$/, '')
+  const procurementBase = String(config.public.procurementUrl || '').replace(/\/+$/, '')
   const theme = resolveAppTheme()
 
-  if (loginOrigin && requestUrl.origin === loginOrigin && supplierBase) {
+  if (loginOrigin && requestUrl.origin === loginOrigin && procurementBase) {
     return sendRedirect(
       event,
-      `${supplierBase}${requestUrl.pathname}${requestUrl.search}`,
+      `${procurementBase}${requestUrl.pathname}${requestUrl.search}`,
       302
     )
   }

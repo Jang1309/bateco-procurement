@@ -27,11 +27,11 @@
 }
 
 .bp-plan-card__header {
-  @apply bg-gradient-to-r from-primary/10 via-violet-500/5 to-emerald-500/5;
+  @apply bg-elevated/40;
 }
 
 .bp-plan-card__body {
-  @apply flex flex-col gap-5 border-t border-default/60 bg-gradient-to-b from-elevated/20 to-default p-4 sm:p-5;
+  @apply flex flex-col gap-5 border-t border-default/60 bg-elevated/20 p-4 sm:p-5;
 }
 
 .bp-plan-card__header-row {
@@ -43,11 +43,11 @@
 }
 
 .bp-plan-card__icon {
-  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-violet-500/20 text-primary shadow-sm ring-1 ring-primary/20;
+  @apply flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20;
 }
 
 .bp-plan-card__title {
-  @apply bg-gradient-to-r from-primary to-violet-600 bg-clip-text font-semibold leading-snug text-transparent dark:to-violet-400;
+  @apply font-semibold leading-snug text-highlighted;
 }
 
 .bp-plan-card__subtitle {
@@ -113,11 +113,20 @@
 }
 
 .bp-create-form {
-  @apply flex flex-col gap-3;
+  @apply flex flex-col gap-5;
+}
+
+/* Plain form layout: label above input, no per-field boxes */
+.bp-form-grid {
+  @apply grid gap-4 sm:grid-cols-2 lg:grid-cols-4;
+}
+
+.bp-create-form > .bp-form-grid + .bp-form-grid {
+  @apply border-t border-default/60 pt-5;
 }
 
 .bp-create-flags {
-  @apply grid grid-cols-1 gap-3 content-center;
+  @apply flex min-h-8 flex-wrap items-center gap-x-6 gap-y-2 self-end rounded-md border border-default/70 px-3 py-1.5;
 }
 
 .bp-info-field__value--flag-yes {
@@ -165,77 +174,77 @@
   @apply space-y-4 border-t border-default p-4 sm:p-5;
 }
 
-/* Per-field accent colors (plan header) */
+/* Per-field accents — neutralized on purpose: one calm surface, color only for status/totals */
 .bp-accent-icon--sky {
-  @apply text-sky-600 dark:text-sky-400;
+  @apply text-muted;
 }
 
 .bp-accent-icon-box--sky {
-  @apply bg-sky-500/15 ring-sky-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .bp-accent-card--sky {
-  @apply border-sky-500/20 bg-gradient-to-br from-sky-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .bp-accent-icon--violet {
-  @apply text-violet-600 dark:text-violet-400;
+  @apply text-muted;
 }
 
 .bp-accent-icon-box--violet {
-  @apply bg-violet-500/15 ring-violet-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .bp-accent-card--violet {
-  @apply border-violet-500/20 bg-gradient-to-br from-violet-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .bp-accent-icon--emerald {
-  @apply text-emerald-600 dark:text-emerald-400;
+  @apply text-muted;
 }
 
 .bp-accent-icon-box--emerald {
-  @apply bg-emerald-500/15 ring-emerald-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .bp-accent-card--emerald {
-  @apply border-emerald-500/20 bg-gradient-to-br from-emerald-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .bp-accent-icon--amber {
-  @apply text-amber-600 dark:text-amber-400;
+  @apply text-muted;
 }
 
 .bp-accent-icon-box--amber {
-  @apply bg-amber-500/15 ring-amber-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .bp-accent-card--amber {
-  @apply border-amber-500/20 bg-gradient-to-br from-amber-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .bp-accent-icon--rose {
-  @apply text-rose-600 dark:text-rose-400;
+  @apply text-muted;
 }
 
 .bp-accent-icon-box--rose {
-  @apply bg-rose-500/15 ring-rose-500/20;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .bp-accent-card--rose {
-  @apply border-rose-500/20 bg-gradient-to-br from-rose-500/[0.07] to-transparent;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .bp-accent-icon--primary {
-  @apply text-primary;
+  @apply text-muted;
 }
 
 .bp-accent-icon-box--primary {
-  @apply bg-primary/20 ring-primary/30;
+  @apply bg-elevated/60 ring-default/30;
 }
 
 .bp-accent-card--primary {
-  @apply border-primary/35 bg-gradient-to-br from-primary/15 via-violet-500/10 to-primary/5 shadow-sm shadow-primary/10;
+  @apply border-default/70 bg-elevated/30;
 }
 
 .bp-accent-card--default {
@@ -263,7 +272,7 @@
 }
 
 .bp-create-line {
-  @apply rounded-xl border border-default/70 bg-elevated/20 p-4;
+  @apply rounded-xl border border-default/70 p-4;
 }
 
 .bp-create-line__head {

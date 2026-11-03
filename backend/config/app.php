@@ -54,7 +54,7 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
-    'supplier_url' => env('SUPPLIER_URL', env('APP_URL', 'http://localhost')),
+    'procurement_url' => env('PROCUREMENT_URL', env('APP_URL', 'http://localhost')),
 
     'frontend_paths' => [
         'supplier_quotations' => '/supplier/quotation',

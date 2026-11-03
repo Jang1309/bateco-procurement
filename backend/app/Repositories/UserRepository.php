@@ -867,7 +867,7 @@ class UserRepository
             ->join('profiles', 'profiles.user_id', '=', 'users.id')
             ->where('users.id', $userId)
             ->where('users.type', 'supplier')
-            ->where('users.can_login_supplier', true)
+            ->where('users.can_login_procurement', true)
             ->where('profiles.customer_id', $customerId)
             ->where('profiles.is_active', true)
             ->exists();

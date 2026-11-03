@@ -5281,7 +5281,7 @@ class QuotationRequestService
         $arr = is_array($paths) ? $paths : [];
         $path = is_string($arr[$pathKey] ?? null) ? $arr[$pathKey] : '';
 
-        return rtrim((string) config('app.supplier_url', config('app.url')), '/').$path;
+        return rtrim((string) config('app.procurement_url', config('app.url')), '/').$path;
     }
 
     private function quoteMailLocale(?string $locale): string

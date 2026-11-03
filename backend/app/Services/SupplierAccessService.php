@@ -16,7 +16,7 @@ class SupplierAccessService
             return 0;
         }
 
-        if (! $user->can_login_supplier) {
+        if (! $user->can_login_procurement) {
             return 0;
         }
 

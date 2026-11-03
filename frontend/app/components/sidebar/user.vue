@@ -25,14 +25,14 @@ const neutrals = ['slate', 'gray', 'zinc', 'neutral', 'stone']
 const systemAccess = computed(() => auth.user.value?.system_access ?? {
   boffice: false,
   portal: false,
-  supplier: false,
+  procurement: false,
   admin: false,
   hris: false
 })
 
 /** Hiện nút khi user có ≥ 2 hệ thống — quay về màn chọn trên gateway. */
 const canSwitchSystem = computed(() => {
-  const codes: LoginSystemCode[] = ['boffice', 'portal', 'supplier', 'admin', 'hris']
+  const codes: LoginSystemCode[] = ['boffice', 'portal', 'procurement', 'admin', 'hris']
   return codes.filter(code => systemAccess.value[code]).length > 1
 })
 

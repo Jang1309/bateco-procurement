@@ -14,10 +14,10 @@ export interface SessionSupplier {
 
 type SsoAppCode = 'boffice' | 'portal' | 'admin' | 'hris'
 
-export type LoginSystemCode = 'supplier' | SsoAppCode
+export type LoginSystemCode = 'procurement' | SsoAppCode
 
 export interface LoginSystemAccess {
-  supplier: boolean
+  procurement: boolean
   boffice: boolean
   portal: boolean
   admin: boolean
@@ -47,7 +47,7 @@ function normalizeAccess(access: Partial<SessionAccess> | null | undefined): Ses
 
 function normalizeSystemAccess(access: Partial<LoginSystemAccess> | null | undefined): LoginSystemAccess {
   return {
-    supplier: Boolean(access?.supplier),
+    procurement: Boolean(access?.procurement),
     boffice: Boolean(access?.boffice),
     portal: Boolean(access?.portal),
     admin: Boolean(access?.admin),
@@ -297,8 +297,8 @@ function safeOrigin(url: string): string | null {
 function isDomainSplitEnabled(): boolean {
   const config = useRuntimeConfig()
   const loginOrigin = safeOrigin(config.public.loginUrl)
-  const supplierOrigin = safeOrigin(config.public.supplierUrl)
-  return !!loginOrigin && !!supplierOrigin && loginOrigin !== supplierOrigin
+  const procurementOrigin = safeOrigin(config.public.procurementUrl)
+  return !!loginOrigin && !!procurementOrigin && loginOrigin !== procurementOrigin
 }
 
 export function isLoginOriginInstance(): boolean {
@@ -308,24 +308,24 @@ export function isLoginOriginInstance(): boolean {
   return useRequestURL().origin === safeOrigin(config.public.loginUrl)
 }
 
-export function isSupplierOriginInstance(): boolean {
+export function isProcurementOriginInstance(): boolean {
   if (!isDomainSplitEnabled()) return false
   const config = useRuntimeConfig()
 
-  return useRequestURL().origin === safeOrigin(config.public.supplierUrl)
+  return useRequestURL().origin === safeOrigin(config.public.procurementUrl)
 }
 
 /** Which SSO app this frontend deployment represents. */
 export function resolveCurrentAppCode(): LoginSystemCode {
   const config = useRuntimeConfig()
   const configured = String((config.public as { appCode?: string }).appCode ?? '').trim().toLowerCase()
-  if (configured === 'boffice' || configured === 'portal' || configured === 'supplier') {
+  if (configured === 'boffice' || configured === 'portal' || configured === 'procurement') {
     return configured
   }
 
-  if (isSupplierOriginInstance()) return 'supplier'
+  if (isProcurementOriginInstance()) return 'procurement'
 
-  return 'supplier'
+  return 'procurement'
 }
 
 export function resolveLoginRedirectUrl(path: string): string | null {
@@ -335,11 +335,11 @@ export function resolveLoginRedirectUrl(path: string): string | null {
   return new URL(path, config.public.loginUrl).toString()
 }
 
-export function resolveSupplierRedirectUrl(path: string): string | null {
-  if (!isDomainSplitEnabled() || isSupplierOriginInstance()) return null
+export function resolveProcurementRedirectUrl(path: string): string | null {
+  if (!isDomainSplitEnabled() || isProcurementOriginInstance()) return null
   const config = useRuntimeConfig()
 
-  return new URL(path, config.public.supplierUrl).toString()
+  return new URL(path, config.public.procurementUrl).toString()
 }
 
 export const useAuth = () => {
@@ -664,7 +664,7 @@ export const useAuth = () => {
 
   const exchangeSsoCode = async (code: string) => {
     const clientId = String(
-      (config.public as { ssoSupplierClientId?: string }).ssoSupplierClientId || 'supplier-web'
+      (config.public as { ssoProcurementClientId?: string }).ssoProcurementClientId || 'procurement-web'
     ).trim()
 
     // Via Nuxt `/api` proxy so refresh Set-Cookie lands on the frontend origin.

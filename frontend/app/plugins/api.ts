@@ -49,7 +49,7 @@ export default defineNuxtPlugin(() => {
           auth.clearAuth()
           // Do not remount /login — closes bounce loops with gateway auto-SSO.
           if (!isLoginRoute()) {
-            // ?redirect= blocks Auth FE auto-SSO last_app (avoids login ↔ supplier spin).
+            // ?redirect= blocks Auth FE auto-SSO last_app (avoids login ↔ procurement spin).
             const bounce = `/login?redirect=${encodeURIComponent(route.fullPath || '/')}`
             const loginUrl = resolveLoginRedirectUrl(bounce)
             if (loginUrl) {

@@ -281,7 +281,7 @@ onMounted(() => {
     </UAlert>
 
     <template v-else-if="loading">
-      <UCard v-for="i in 2" :key="`access-skeleton-${i}`" class="rounded-3xl">
+      <UCard v-for="i in 2" :key="`access-skeleton-${i}`" class="rounded-xl">
         <div class="space-y-4">
           <USkeleton class="h-6 w-48" />
           <USkeleton class="h-10 w-full" />
@@ -291,7 +291,7 @@ onMounted(() => {
     </template>
 
     <template v-else>
-      <UCard class="rounded-3xl">
+      <UCard class="rounded-xl">
         <template #header>
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -351,7 +351,7 @@ onMounted(() => {
                 <label
                   v-for="mod in group.modules"
                   :key="mod.id"
-                  class="flex items-start gap-3 rounded-2xl border border-default bg-default/40 p-4"
+                  class="flex items-start gap-3 rounded-lg border border-default bg-default/40 p-4"
                 >
                   <UCheckbox
                     :model-value="selectedModuleIds.includes(mod.id)"
@@ -373,7 +373,7 @@ onMounted(() => {
         </div>
       </UCard>
 
-      <UCard class="rounded-3xl">
+      <UCard class="rounded-xl">
         <template #header>
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -421,7 +421,7 @@ onMounted(() => {
               <label
                 v-for="fn in group.functions"
                 :key="fn.id"
-                class="flex items-start gap-3 rounded-2xl border border-default bg-default/40 p-4"
+                class="flex items-start gap-3 rounded-lg border border-default bg-default/40 p-4"
               >
                 <UCheckbox
                   :model-value="selectedFunctionIds.includes(fn.id)"

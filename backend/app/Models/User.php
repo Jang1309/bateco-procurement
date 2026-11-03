@@ -18,7 +18,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'username', 'password', 'type', 'language', 'mode_switch',
-        'can_login_boffice', 'can_login_supplier', 'can_login_portal', 'can_login_admin', 'can_login_hris',
+        'can_login_boffice', 'can_login_procurement', 'can_login_portal', 'can_login_admin', 'can_login_hris',
         'can_online_punch',
         'failed_login_attempts', 'last_failed_login_at', 'locked_until',
         'password_changed_at', 'must_change_password', 'is_two_factor_enabled', 'two_factor_secret',
@@ -40,7 +40,7 @@ class User extends Authenticatable
         'mode_switch' => 'boolean',
         'is_two_factor_enabled' => 'boolean',
         'can_login_boffice' => 'boolean',
-        'can_login_supplier' => 'boolean',
+        'can_login_procurement' => 'boolean',
         'can_login_portal' => 'boolean',
         'can_login_admin' => 'boolean',
         'can_login_hris' => 'boolean',
@@ -91,7 +91,7 @@ class User extends Authenticatable
     {
         return match (strtolower(trim($appCode))) {
             SsoApplication::CODE_BOFFICE => (bool) $this->can_login_boffice,
-            SsoApplication::CODE_SUPPLIER => (bool) $this->can_login_supplier,
+            SsoApplication::CODE_PROCUREMENT => (bool) $this->can_login_procurement,
             SsoApplication::CODE_PORTAL => (bool) $this->can_login_portal,
             SsoApplication::CODE_ADMIN => (bool) $this->can_login_admin,
             SsoApplication::CODE_HRIS => (bool) $this->can_login_hris,

@@ -1,37 +1,7 @@
 @layer components {
   .dashboard-navbar {
-    @apply relative isolate min-h-[3.25rem] backdrop-blur-xl;
+    @apply relative isolate min-h-[3.25rem] bg-default/80 backdrop-blur;
     border-bottom: 1px solid var(--shell-border);
-    background: linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--shell-surface) 86%, var(--shell-accent)) 0%,
-      color-mix(in oklab, var(--shell-surface) 96%, transparent) 45%,
-      color-mix(in oklab, var(--shell-surface) 88%, var(--shell-accent)) 100%
-    );
-    box-shadow:
-      0 1px 0 color-mix(in oklab, white 40%, transparent),
-      var(--shell-shadow-sm);
-  }
-
-  .dark .dashboard-navbar {
-    box-shadow:
-      0 1px 0 color-mix(in oklab, white 6%, transparent),
-      0 4px 20px color-mix(in oklab, black 25%, transparent);
-  }
-
-  .dashboard-navbar::after {
-    content: '';
-    @apply pointer-events-none absolute inset-x-0 bottom-0 h-[2px];
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--shell-accent) 18%,
-      var(--shell-accent-cyan) 42%,
-      var(--shell-accent-emerald) 58%,
-      var(--shell-accent) 82%,
-      transparent 100%
-    );
-    opacity: 0.85;
   }
 
   .dashboard-navbar__leading {
@@ -39,48 +9,28 @@
   }
 
   .dashboard-navbar__collapse {
-    @apply rounded-lg border border-transparent transition-colors duration-200;
-  }
-
-  .dashboard-navbar__collapse:hover {
-    border-color: color-mix(in oklab, var(--shell-accent) 25%, transparent);
-    background: color-mix(in oklab, var(--shell-accent) 10%, transparent);
+    @apply rounded-[var(--shell-radius)] transition-colors duration-150;
   }
 
   .dashboard-navbar__breadcrumb {
     @apply min-w-0 ps-1;
   }
 
-  .dashboard-navbar__breadcrumb :is(a, button, span) {
-    @apply transition-colors duration-200;
-  }
-
   .dashboard-navbar__breadcrumb :is(a, button) {
-    @apply font-medium text-dimmed hover:text-primary;
+    @apply text-muted transition-colors duration-150 hover:text-highlighted;
   }
 
   .dashboard-navbar__breadcrumb :is(a, button)[aria-current='page'],
   .dashboard-navbar__breadcrumb span:last-child {
-    @apply font-semibold text-highlighted;
+    @apply font-medium text-highlighted;
   }
 
   .dashboard-navbar__breadcrumb [data-slot='separator'],
   .dashboard-navbar__breadcrumb svg {
-    @apply text-primary/50;
+    @apply text-dimmed;
   }
 
   .dashboard-navbar__right {
     @apply flex shrink-0 items-center gap-2 ps-2;
-  }
-
-  .dashboard-navbar__right::before {
-    content: '';
-    @apply hidden h-6 w-px sm:block;
-    background: linear-gradient(
-      180deg,
-      transparent 0%,
-      color-mix(in oklab, var(--shell-accent) 35%, var(--ui-border)) 50%,
-      transparent 100%
-    );
   }
 }

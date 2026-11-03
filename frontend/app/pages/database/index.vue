@@ -178,23 +178,23 @@ const productFields = [
     <UCard
       :ui="({
         body: { base: 'p-0 sm:p-0' },
-        rounded: 'rounded-3xl',
+        rounded: 'rounded-xl',
         ring: 'ring-1 ring-gray-200 dark:ring-gray-800',
         divide: 'divide-y divide-gray-200 dark:divide-gray-800'
       } as any)"
       class="overflow-hidden"
     >
-      <div class="relative overflow-hidden bg-gradient-to-r from-primary-600 via-primary-500 to-indigo-500 px-6 py-10 sm:px-8 lg:px-10">
+      <div class="relative overflow-hidden border-b border-default bg-elevated/50 px-6 py-10 sm:px-8 lg:px-10">
         <div class="relative z-10 max-w-4xl">
           <UBadge color="neutral" variant="soft" class="mb-4">
             DỮ LIỆU CƠ SỞ
           </UBadge>
 
-          <h1 class="text-2xl font-bold text-white sm:text-3xl lg:text-4xl">
+          <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
             Nền tảng master data cho toàn bộ hệ thống mua sắm
           </h1>
 
-          <p class="mt-4 text-sm leading-6 text-white/90 sm:text-base">
+          <p class="mt-4 text-sm leading-6 text-muted sm:text-base">
             Phân hệ dữ liệu cơ sở quản lý toàn bộ danh mục dùng chung và dữ liệu nền của hệ thống,
             đặc biệt là Maker, nhà cung cấp và sản phẩm. Đây là lớp dữ liệu quan trọng giúp chuẩn hóa
             nghiệp vụ, giảm sai lệch đầu vào và hỗ trợ liên kết xuyên suốt giữa các chứng từ.
@@ -203,7 +203,7 @@ const productFields = [
           <div class="mt-6 flex flex-wrap gap-3">
             <UButton
               to="/"
-              color="neutral"
+              color="primary"
               variant="solid"
               icon="i-lucide-house"
             >
@@ -219,9 +219,6 @@ const productFields = [
             </UButton>
           </div>
         </div>
-
-        <div class="pointer-events-none absolute -right-8 -top-8 h-40 w-40 rounded-full bg-white/10 blur-3xl" />
-        <div class="pointer-events-none absolute bottom-0 left-20 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
       </div>
     </UCard>
 
@@ -229,7 +226,7 @@ const productFields = [
       <UCard
         v-for="item in overviewStats"
         :key="item.label"
-        class="rounded-3xl h-full"
+        class="rounded-xl h-full"
       >
         <div class="flex h-full flex-col justify-between space-y-2">
           <p class="text-lg font-bold text-primary-600 dark:text-primary-400">
@@ -246,10 +243,10 @@ const productFields = [
       <UCard
         v-for="item in highlights"
         :key="item.title"
-        class="rounded-3xl"
+        class="rounded-xl"
       >
         <div class="flex items-start gap-4">
-          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-500/10">
+          <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10">
             <UIcon :name="item.icon" class="h-6 w-6" />
           </div>
           <div>
@@ -264,7 +261,7 @@ const productFields = [
       </UCard>
     </div>
 
-    <UCard class="rounded-3xl">
+    <UCard class="rounded-xl">
       <template #header>
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-list" class="h-5 w-5 text-primary-500" />
@@ -278,7 +275,7 @@ const productFields = [
         <div
           v-for="item in sharedCatalogs"
           :key="item"
-          class="rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900"
+          class="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-gray-900"
         >
           <div class="flex items-start gap-3">
             <UIcon name="i-lucide-circle-check" class="mt-0.5 h-5 w-5 shrink-0 text-primary-500" />
@@ -290,7 +287,7 @@ const productFields = [
       </div>
     </UCard>
 
-    <UCard class="rounded-3xl">
+    <UCard class="rounded-xl">
       <template #header>
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-hammer" class="h-5 w-5 text-primary-500" />
@@ -304,7 +301,7 @@ const productFields = [
         <div
           v-for="item in makerFeatures"
           :key="item"
-          class="rounded-2xl bg-gray-50 p-5 dark:bg-gray-900"
+          class="rounded-lg bg-gray-50 p-5 dark:bg-gray-900"
         >
           <div class="flex items-start gap-3">
             <UIcon name="i-lucide-circle-check" class="mt-0.5 h-5 w-5 shrink-0 text-primary-500" />
@@ -316,7 +313,7 @@ const productFields = [
       </div>
     </UCard>
 
-    <UCard class="rounded-3xl">
+    <UCard class="rounded-xl">
       <template #header>
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-store" class="h-5 w-5 text-primary-500" />
@@ -330,7 +327,7 @@ const productFields = [
         <div
           v-for="section in supplierSections"
           :key="section.title"
-          class="rounded-3xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+          class="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
         >
           <h3 class="text-base font-semibold text-gray-900 dark:text-white">
             {{ section.title }}
@@ -352,7 +349,7 @@ const productFields = [
       </div>
     </UCard>
 
-    <UCard class="rounded-3xl">
+    <UCard class="rounded-xl">
       <template #header>
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-box" class="h-5 w-5 text-primary-500" />
@@ -366,9 +363,9 @@ const productFields = [
         <div
           v-for="item in productSections"
           :key="item.title"
-          class="rounded-3xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-800 dark:bg-gray-900"
+          class="rounded-xl border border-gray-200 bg-gray-50 p-5 dark:border-gray-800 dark:bg-gray-900"
         >
-          <div class="flex h-11 w-11 items-center justify-center rounded-2xl bg-primary-50 text-primary-600 dark:bg-primary-500/10">
+          <div class="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-50 text-primary-600 dark:bg-primary-500/10">
             <UIcon :name="item.icon" class="h-6 w-6" />
           </div>
 
@@ -385,7 +382,7 @@ const productFields = [
         <div
           v-for="field in productFields"
           :key="field"
-          class="rounded-2xl border border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"
+          class="rounded-lg border border-gray-200 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950"
         >
           <div class="flex items-start gap-3">
             <UIcon name="i-lucide-tag" class="mt-0.5 h-5 w-5 shrink-0 text-primary-500" />

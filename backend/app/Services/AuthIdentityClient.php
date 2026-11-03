@@ -88,7 +88,7 @@ class AuthIdentityClient
             'username' => (string) ($body['username'] ?? ''),
             'type' => (string) ($body['type'] ?? ''),
             'language' => (string) ($body['language'] ?? 'vi'),
-            'can_login_supplier' => (bool) ($system['supplier'] ?? false),
+            'can_login_procurement' => (bool) ($system['procurement'] ?? false),
             'must_change_password' => (bool) ($body['must_change_password'] ?? false),
         ]);
 
@@ -123,7 +123,7 @@ class AuthIdentityClient
             'username' => (string) ($row['username'] ?? ''),
             'type' => (string) ($row['type'] ?? ''),
             'language' => (string) ($row['language'] ?? 'vi'),
-            'can_login_supplier' => (bool) ($row['can_login_supplier'] ?? false),
+            'can_login_procurement' => (bool) ($row['can_login_procurement'] ?? false),
             'must_change_password' => (bool) ($row['must_change_password'] ?? false),
             'password_changed_at' => empty($row['must_change_password']) ? now() : null,
         ]);

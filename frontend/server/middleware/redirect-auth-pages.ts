@@ -1,6 +1,6 @@
 import { getRequestURL, sendRedirect } from 'h3'
 
-const AUTH_PATHS = ['/login', '/forgot-password', '/reset-password', '/account-settings']
+const AUTH_PATHS = ['/login', '/forgot-password', '/reset-password']
 
 export default defineEventHandler((event) => {
   const url = getRequestURL(event)

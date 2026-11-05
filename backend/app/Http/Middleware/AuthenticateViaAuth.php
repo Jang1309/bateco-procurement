@@ -7,6 +7,7 @@ use App\Services\AuthIdentityClient;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -53,6 +54,8 @@ class AuthenticateViaAuth
 
         $user = $this->identity->userFromIntrospect($payload);
         $request->setUserResolver(static fn () => $user);
+        // Services read the user via auth()->user(), which only sees the guard, not the request resolver.
+        Auth::setUser($user);
 
         return $next($request);
     }

@@ -1193,7 +1193,7 @@ class PrDocumentService
 
         $type = PrDocumentType::tryFromRow($doc) ?? PrDocumentType::Inquiry;
         $path = (string) (config('app.frontend_paths.'.$type->frontendPathConfigKey()) ?? $type->defaultFrontendPath());
-        $listUrl = rtrim((string) config('app.supplier_url', config('app.url')), '/').$path;
+        $listUrl = rtrim((string) config('app.procurement_url', config('app.url')), '/').$path;
         $docNo = $doc['doc_no'] !== '' ? $doc['doc_no'] : $bizDocId;
 
         try {

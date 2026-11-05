@@ -59,8 +59,8 @@ return [
 
     'identity' => [
         'url' => env('AUTH_INTERNAL_URL'),
-        'client_id' => env('SSO_SUPPLIER_CLIENT_ID', 'supplier-web'),
-        'client_secret' => env('SSO_SUPPLIER_CLIENT_SECRET'),
+        'client_id' => env('SSO_PROCUREMENT_CLIENT_ID', 'procurement-web'),
+        'client_secret' => env('SSO_PROCUREMENT_CLIENT_SECRET'),
     ],
 
     /** @deprecated Use pr_document */

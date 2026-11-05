@@ -45,7 +45,7 @@ export function getBackendBaseUrlFor(subPath: string): string {
 
 export function getSsoClientId(): string {
   const config = useRuntimeConfig()
-  return String(config.public.ssoSupplierClientId || 'supplier-web').trim()
+  return String(config.public.ssoProcurementClientId || 'procurement-web').trim()
 }
 
 /**

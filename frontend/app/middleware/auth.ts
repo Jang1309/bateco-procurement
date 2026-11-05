@@ -29,7 +29,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   /**
    * Không có session app → về gateway /login kèm ?redirect=.
-   * Query redirect chặn auto-SSO last_app (tránh vòng login ↔ supplier khi /me hoặc SSO callback fail).
+   * Query redirect chặn auto-SSO last_app (tránh vòng login ↔ procurement khi /me hoặc SSO callback fail).
    */
   function goToLoginGateway() {
     const bounce = `/login?redirect=${encodeURIComponent(to.fullPath || '/')}`

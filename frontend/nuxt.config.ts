@@ -21,9 +21,9 @@ export default defineNuxtConfig({
       apiBase: process.env.NUXT_PUBLIC_API_BASE || '/api',
       authRefreshHttpOnly: process.env.NUXT_PUBLIC_AUTH_REFRESH_HTTPONLY === 'true',
       loginUrl: process.env.NUXT_PUBLIC_LOGIN_URL,
-      supplierUrl: process.env.NUXT_PUBLIC_SUPPLIER_URL,
-      appCode: process.env.NUXT_PUBLIC_APP_CODE || 'supplier',
-      ssoSupplierClientId: process.env.SSO_SUPPLIER_CLIENT_ID || 'supplier-web'
+      procurementUrl: process.env.NUXT_PUBLIC_PROCUREMENT_URL,
+      appCode: process.env.NUXT_PUBLIC_APP_CODE || 'procurement',
+      ssoProcurementClientId: process.env.SSO_PROCUREMENT_CLIENT_ID || 'procurement-web'
     }
   },
 

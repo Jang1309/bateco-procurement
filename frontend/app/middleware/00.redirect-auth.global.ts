@@ -1,6 +1,6 @@
 import { resolveLoginRedirectUrl } from '~/composables/useAuth'
 
-const AUTH_PATHS = ['/login', '/forgot-password', '/reset-password', '/account-settings']
+const AUTH_PATHS = ['/login', '/forgot-password', '/reset-password']
 
 export default defineNuxtRouteMiddleware((to) => {
   if (!AUTH_PATHS.some(path => to.path === path || to.path.startsWith(`${path}/`))) {

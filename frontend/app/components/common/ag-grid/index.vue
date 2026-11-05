@@ -476,19 +476,18 @@ const defaultTheme = themeQuartz.withParams({
   backgroundColor: 'var(--ui-bg)',
   foregroundColor: 'var(--ui-text)',
   headerBackgroundColor: 'var(--ui-bg-elevated)',
-  headerTextColor: 'var(--ui-text)',
-  headerFontWeight: 600,
+  headerTextColor: 'var(--ui-text-muted)',
+  headerFontWeight: 500,
   headerFontSize: 13,
-  headerHeight: 48,
+  headerHeight: 42,
   borderColor: 'var(--ui-border)',
-  borderRadius: 10,
+  borderRadius: 6,
   wrapperBorderRadius: 0,
-  rowHeight: 44,
+  rowHeight: 42,
   fontSize: 13,
-  cellHorizontalPadding: 14,
-  oddRowBackgroundColor: 'color-mix(in oklab, var(--ui-primary) 2.5%, var(--ui-bg))',
-  rowHoverColor: 'color-mix(in oklab, var(--ui-primary) 6%, var(--ui-bg-elevated))',
-  selectedRowBackgroundColor: 'color-mix(in oklab, var(--ui-primary) 11%, var(--ui-bg-elevated))',
+  cellHorizontalPadding: 12,
+  rowHoverColor: 'var(--ui-bg-elevated)',
+  selectedRowBackgroundColor: 'color-mix(in oklab, var(--ui-primary) 8%, var(--ui-bg))',
   columnBorder: false,
   rowBorder: true,
   headerColumnBorder: false,
@@ -1624,6 +1623,7 @@ defineExpose({
     <UAlert
       v-if="infiniteListLoadError"
       color="error"
+      variant="subtle"
       icon="i-lucide-circle-alert"
       :title="infiniteListLoadErrorTitle"
       :description="infiniteListLoadError"

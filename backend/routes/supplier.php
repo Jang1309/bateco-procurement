@@ -38,7 +38,7 @@ Route::prefix('lookup')->group(function () {
     Route::get('quotation-review-criteria', [LookupController::class, 'quotationReviewCriteria']);
 });
 
-Route::middleware(['supplier', 'app.bound:supplier'])->group(function () {
+Route::middleware(['supplier', 'app.bound:procurement'])->group(function () {
     Route::get('supplier/quotations', [QuoteManagementController::class, 'supplierList']);
     Route::get('supplier/quotations/{id}', [QuoteManagementController::class, 'supplierShow'])->whereNumber('id');
     Route::get('supplier/quotations/{id}/items', [QuoteManagementController::class, 'supplierQuotationItemsForReply'])->whereNumber('id');
@@ -47,7 +47,7 @@ Route::middleware(['supplier', 'app.bound:supplier'])->group(function () {
 });
 
 Route::middleware(['internal'])->group(function () {
-    Route::middleware(['app.bound:supplier'])->group(function () {
+    Route::middleware(['app.bound:procurement'])->group(function () {
         Route::middleware('internal.fn:PURCHASE_GOODS_PRICE,VIEW')->get('/purchase-goods-prices/list', [GoodsPurchaseValueStatementController::class, 'list']);
         Route::middleware('internal.fn:PURCHASE_GOODS_PRICE,IMPORT')->post('/imports/purchase-goods-prices', [GoodsPurchaseValueStatementController::class, 'store']);
         Route::middleware('internal.fn:PURCHASE_GOODS_PRICE,VIEW_IMPORT_STATUS')->get('/imports/{uuid}', [GoodsPurchaseValueStatementController::class, 'show']);

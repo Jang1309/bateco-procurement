@@ -6,20 +6,44 @@
       "fullName": "Họ tên",
       "genderPlaceholder": "Chọn giới tính",
       "lastLogin": "Đăng nhập lần cuối",
-      "role": "Vai trò"
+      "role": "Vai trò",
+      "title": "Thông tin tài khoản",
+      "editTitle": "Thông tin liên hệ",
+      "editSubtitle": "Cập nhật họ tên và thông tin liên hệ của bạn.",
+      "username": "Tên đăng nhập",
+      "email": "Email",
+      "phone": "Điện thoại",
+      "address": "Địa chỉ",
+      "department": "Phòng ban",
+      "jobPosition": "Chức danh",
+      "accountType": "Loại tài khoản",
+      "typeInternal": "Nội bộ",
+      "typeSupplier": "Nhà cung cấp",
+      "typeOther": "Khác",
+      "fullNameRequired": "Vui lòng nhập họ tên.",
+      "saved": "Đã cập nhật thông tin."
     },
     "security": {
       "password": {
         "confirm": "Xác nhận mật khẩu mới",
         "current": "Mật khẩu hiện tại",
         "submit": "Cập nhật mật khẩu",
-        "title": "Đổi mật khẩu"
+        "title": "Đổi mật khẩu",
+        "subtitle": "Nên dùng mật khẩu mạnh, tối thiểu 8 ký tự và không dùng lại ở nơi khác.",
+        "currentRequired": "Vui lòng nhập mật khẩu hiện tại.",
+        "saved": "Đã đổi mật khẩu."
       },
       "sessions": {
         "current": "Hiện tại",
         "revokeAll": "Đăng xuất tất cả",
         "revokeAria": "Thu hồi phiên",
-        "title": "Phiên đăng nhập"
+        "title": "Phiên đăng nhập",
+        "subtitle": "Các thiết bị đang đăng nhập vào tài khoản của bạn.",
+        "empty": "Không có phiên đăng nhập nào.",
+        "unknownDevice": "Thiết bị không xác định",
+        "lastUsed": "Hoạt động lần cuối",
+        "revokeAllConfirm": "Đăng xuất khỏi tất cả thiết bị, kể cả thiết bị này? Bạn sẽ cần đăng nhập lại.",
+        "revoked": "Đã thu hồi phiên đăng nhập."
       },
       "twoFactor": {
         "badgeOff": "Chưa bật",
@@ -34,11 +58,18 @@
         "intro": "Bảo vệ tài khoản bằng ứng dụng xác thực (Google Authenticator, Authy...).",
         "manualPrefix": "Hoặc nhập thủ công:",
         "scanIntro": "Quét mã QR bên dưới bằng ứng dụng xác thực, sau đó nhập mã 6 số để xác nhận.",
-        "title": "Xác thực hai bước (2FA)"
+        "title": "Xác thực hai bước (2FA)",
+        "copy": "Sao chép",
+        "copied": "Đã sao chép",
+        "codeInvalid": "Mã gồm 6 chữ số.",
+        "enabledToast": "Đã bật xác thực hai bước.",
+        "disabledToast": "Đã tắt xác thực hai bước.",
+        "setupFailed": "Không tạo được mã thiết lập 2FA."
       }
     },
     "tabProfile": "Thông tin cá nhân",
-    "tabSecurity": "Bảo mật"
+    "tabSecurity": "Bảo mật",
+    "pageSubtitle": "Quản lý thông tin cá nhân và bảo mật tài khoản"
   },
   "agGrid": {
     "columns": {
@@ -289,6 +320,9 @@
   },
   "requestInquiry": {
     "cardPlanInfo": "Thông tin đầu phiếu yêu cầu hỏi hàng",
+    "requestType": "Loại yêu cầu",
+    "docNo": "Số phiếu",
+    "docDate": "Ngày lập",
     "pageTitle": "Yêu cầu hỏi hàng",
     "viewTitle": "Chi tiết yêu cầu hỏi hàng",
     "createTitle": "Tạo yêu cầu hỏi hàng",

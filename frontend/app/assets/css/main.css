@@ -4,17 +4,18 @@
 @import "./auth/index.css";
 
 @theme static {
-  --font-sans: 'Public Sans', sans-serif;
+  --font-sans: 'Be Vietnam Pro', sans-serif;
 
-  --color-green-50: #EFFDF5;
-  --color-green-100: #D9FBE8;
-  --color-green-200: #B3F5D1;
-  --color-green-300: #75EDAE;
-  --color-green-400: #00DC82;
-  --color-green-500: #00C16A;
-  --color-green-600: #00A155;
-  --color-green-700: #007F45;
-  --color-green-800: #016538;
-  --color-green-900: #0A5331;
-  --color-green-950: #052E16;
+  /* Xanh rêu / emerald đậm. Light mode dùng 500, dark mode dùng 400. */
+  --color-green-50: #ECF7F2;
+  --color-green-100: #D2EDE1;
+  --color-green-200: #A7DBC5;
+  --color-green-300: #6FC2A1;
+  --color-green-400: #34A07A;
+  --color-green-500: #065F46;
+  --color-green-600: #054F3A;
+  --color-green-700: #04402F;
+  --color-green-800: #033226;
+  --color-green-900: #0B2A22;
+  --color-green-950: #061A15;
 }

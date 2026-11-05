@@ -52,7 +52,7 @@ class EnsureAppBoundToken
     private function abilityForApp(string $appCode): ?string
     {
         return match (strtolower(trim($appCode))) {
-            SsoApplication::CODE_SUPPLIER => 'supplier:access',
+            SsoApplication::CODE_PROCUREMENT => 'procurement:access',
             SsoApplication::CODE_PORTAL => 'portal:access',
             SsoApplication::CODE_BOFFICE => 'boffice:access',
             SsoApplication::CODE_ADMIN => 'admin:access',

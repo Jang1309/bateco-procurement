@@ -1,3 +1,5 @@
+import { getApiPayload } from '~/utils/response'
+
 export interface SessionOrganization {
   department?: { id: number, name: string } | null
   job_position?: { id: number | string, name: string } | null
@@ -14,10 +16,10 @@ export interface SessionSupplier {
 
 type SsoAppCode = 'boffice' | 'portal' | 'admin' | 'hris'
 
-export type LoginSystemCode = 'supplier' | SsoAppCode
+export type LoginSystemCode = 'procurement' | SsoAppCode
 
 export interface LoginSystemAccess {
-  supplier: boolean
+  procurement: boolean
   boffice: boolean
   portal: boolean
   admin: boolean
@@ -47,7 +49,7 @@ function normalizeAccess(access: Partial<SessionAccess> | null | undefined): Ses
 
 function normalizeSystemAccess(access: Partial<LoginSystemAccess> | null | undefined): LoginSystemAccess {
   return {
-    supplier: Boolean(access?.supplier),
+    procurement: Boolean(access?.procurement),
     boffice: Boolean(access?.boffice),
     portal: Boolean(access?.portal),
     admin: Boolean(access?.admin),
@@ -297,8 +299,8 @@ function safeOrigin(url: string): string | null {
 function isDomainSplitEnabled(): boolean {
   const config = useRuntimeConfig()
   const loginOrigin = safeOrigin(config.public.loginUrl)
-  const supplierOrigin = safeOrigin(config.public.supplierUrl)
-  return !!loginOrigin && !!supplierOrigin && loginOrigin !== supplierOrigin
+  const procurementOrigin = safeOrigin(config.public.procurementUrl)
+  return !!loginOrigin && !!procurementOrigin && loginOrigin !== procurementOrigin
 }
 
 export function isLoginOriginInstance(): boolean {
@@ -308,24 +310,24 @@ export function isLoginOriginInstance(): boolean {
   return useRequestURL().origin === safeOrigin(config.public.loginUrl)
 }
 
-export function isSupplierOriginInstance(): boolean {
+export function isProcurementOriginInstance(): boolean {
   if (!isDomainSplitEnabled()) return false
   const config = useRuntimeConfig()
 
-  return useRequestURL().origin === safeOrigin(config.public.supplierUrl)
+  return useRequestURL().origin === safeOrigin(config.public.procurementUrl)
 }
 
 /** Which SSO app this frontend deployment represents. */
 export function resolveCurrentAppCode(): LoginSystemCode {
   const config = useRuntimeConfig()
   const configured = String((config.public as { appCode?: string }).appCode ?? '').trim().toLowerCase()
-  if (configured === 'boffice' || configured === 'portal' || configured === 'supplier') {
+  if (configured === 'boffice' || configured === 'portal' || configured === 'procurement') {
     return configured
   }
 
-  if (isSupplierOriginInstance()) return 'supplier'
+  if (isProcurementOriginInstance()) return 'procurement'
 
-  return 'supplier'
+  return 'procurement'
 }
 
 export function resolveLoginRedirectUrl(path: string): string | null {
@@ -335,11 +337,11 @@ export function resolveLoginRedirectUrl(path: string): string | null {
   return new URL(path, config.public.loginUrl).toString()
 }
 
-export function resolveSupplierRedirectUrl(path: string): string | null {
-  if (!isDomainSplitEnabled() || isSupplierOriginInstance()) return null
+export function resolveProcurementRedirectUrl(path: string): string | null {
+  if (!isDomainSplitEnabled() || isProcurementOriginInstance()) return null
   const config = useRuntimeConfig()
 
-  return new URL(path, config.public.supplierUrl).toString()
+  return new URL(path, config.public.procurementUrl).toString()
 }
 
 export const useAuth = () => {
@@ -664,7 +666,7 @@ export const useAuth = () => {
 
   const exchangeSsoCode = async (code: string) => {
     const clientId = String(
-      (config.public as { ssoSupplierClientId?: string }).ssoSupplierClientId || 'supplier-web'
+      (config.public as { ssoProcurementClientId?: string }).ssoProcurementClientId || 'procurement-web'
     ).trim()
 
     // Via Nuxt `/api` proxy so refresh Set-Cookie lands on the frontend origin.
@@ -821,16 +823,18 @@ export const useAuth = () => {
 
   const logoutAll = async () => {
     const token = accessToken.value
+    // HttpOnly: token null trên client — vẫn gọi API để BFF gắn Bearer từ cookie (giống logout).
+    const hadClientToken = Boolean(token)
     clearAuth()
-
-    if (!token) return null
 
     try {
       return await requestFetch<{ message: string }>('/auth/logout-all', {
         baseURL: config.public.apiBase,
         method: 'POST',
         credentials: 'include',
-        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` }
+        headers: hadClientToken
+          ? { Accept: 'application/json', Authorization: `Bearer ${token}` }
+          : { Accept: 'application/json' }
       })
     } catch {
       return null
@@ -936,6 +940,40 @@ export const useAuth = () => {
     })
   }
 
+  /** POST /auth/2fa/setup — tạo secret mới; 2FA chỉ bật sau khi confirm. */
+  const setupTwoFactor = async () => {
+    const { $api } = useNuxtApp()
+    const res = await $api<unknown>('/auth/2fa/setup', { method: 'POST', body: {} })
+    const data = (getApiPayload(res) ?? {}) as { secret?: unknown, otpauth_url?: unknown }
+    return {
+      secret: String(data.secret ?? ''),
+      otpauthUrl: String(data.otpauth_url ?? '')
+    }
+  }
+
+  const setTwoFactorEnabled = (enabled: boolean) => {
+    if (user.value) user.value = { ...user.value, is_two_factor_enabled: enabled }
+  }
+
+  /** POST /auth/2fa/confirm — body: { code } */
+  const confirmTwoFactor = async (code: string) => {
+    const { $api } = useNuxtApp()
+    const res = await $api<{ message?: string }>('/auth/2fa/confirm', { method: 'POST', body: { code } })
+    setTwoFactorEnabled(true)
+    return res
+  }
+
+  /** POST /auth/2fa/disable — body: { password, totp_code } */
+  const disableTwoFactor = async (password: string, totpCode: string) => {
+    const { $api } = useNuxtApp()
+    const res = await $api<{ message?: string }>('/auth/2fa/disable', {
+      method: 'POST',
+      body: { password, totp_code: totpCode }
+    })
+    setTwoFactorEnabled(false)
+    return res
+  }
+
   return {
     user,
     accessToken,
@@ -973,6 +1011,9 @@ export const useAuth = () => {
     changePassword,
     fetchSessions,
     destroySession,
+    setupTwoFactor,
+    confirmTwoFactor,
+    disableTwoFactor,
     clearAuth
   }
 }

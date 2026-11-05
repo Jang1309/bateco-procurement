@@ -467,7 +467,7 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     return raw == null ? '' : String(raw)
   }
   
-  type PlanHeaderFieldFormat = 'text' | 'date' | 'money' | 'rate' | 'flag'
+  type PlanHeaderFieldFormat = 'text' | 'date' | 'money' | 'rate' | 'flag' | 'flags'
   
   type PlanHeaderInfoField = {
     key: string
@@ -475,7 +475,7 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     format: PlanHeaderFieldFormat
     mono?: boolean
     emphasis?: boolean
-    wide?: boolean
+    className?: string
   }
 
   type PlanHeaderRow = {
@@ -562,33 +562,29 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
   card: 'bp-accent-card--default'
 }
   
+  // Mỗi field là một ô trong lưới 4 cột (.bp-form-grid); className chỉ định độ rộng.
   const planHeaderRows: PlanHeaderRow[] = [
     {
-      className: 'bp-info-grid',
+      className: 'bp-form-grid',
       fields: [
-    { key: 'customer_name', format: 'text' },
-        { key: 'description', format: 'text' },
+        { key: 'customer_name', format: 'text', className: 'sm:col-span-2' },
         { key: 'dept_name', labelKey: 'division_name', format: 'text' },
-        { key: 'purchase_officer_name', labelKey: 'purchase_officer', format: 'text' }
-      ]
-    },
-    {
-      className: 'bp-info-row--purchase',
-      fields: [
+        { key: 'purchase_officer_name', labelKey: 'purchase_officer', format: 'text' },
         { key: 'employee_name', labelKey: 'request_creator', format: 'text' },
-        { key: 'pur_hh', format: 'flag' },
-        { key: 'pur_tt', format: 'flag' },
-        { key: 'pur_nl', format: 'flag' }
+        { key: 'request_flags', format: 'flags', className: 'sm:col-span-2 lg:col-span-3' }
       ]
     },
     {
-      className: 'bp-info-grid',
+      className: 'bp-form-grid',
       fields: [
-        { key: 'address', format: 'text', wide: true },
-        { key: 'port_of_loading', format: 'text', wide: true }
+        { key: 'description', format: 'text', className: 'sm:col-span-2 lg:col-span-4' },
+        { key: 'address', format: 'text', className: 'sm:col-span-2' },
+        { key: 'port_of_loading', format: 'text', className: 'sm:col-span-2' }
       ]
     }
   ]
+
+  const PLAN_HEADER_FLAG_KEYS = ['pur_hh', 'pur_tt', 'pur_nl'] as const
   
   const planDocSubtitle = computed(() => {
     const row = viewDetail.value
@@ -1246,6 +1242,7 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
     onDetailFilterChanged,
     refreshDetailGrid,
     planHeaderRows,
+    PLAN_HEADER_FLAG_KEYS,
     planDocSubtitle,
     planStatusLabel,
     planHeaderFieldIcon,

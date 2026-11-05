@@ -18,7 +18,7 @@ class EnsureSupplierUser
             app()->setLocale(in_array($lang, ['en', 'english'], true) ? 'en' : 'vi');
         }
 
-        if (! $user || $user->type !== 'supplier' || ! $user->can_login_supplier) {
+        if (! $user || $user->type !== 'supplier' || ! $user->can_login_procurement) {
             return ApiJson::error(
                 $request,
                 403,

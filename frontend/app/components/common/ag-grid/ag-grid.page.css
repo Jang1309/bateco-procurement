@@ -12,13 +12,7 @@
 }
 
 .ag-grid-shell__toolbar {
-  @apply flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[var(--shell-radius-lg)] border border-primary/15 px-3.5 py-2.5;
-  background: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--shell-accent) 10%, var(--shell-surface-elevated)) 0%,
-    color-mix(in oklab, var(--shell-accent) 4%, var(--shell-surface)) 100%
-  );
-  box-shadow: var(--shell-shadow-sm);
+  @apply flex shrink-0 flex-wrap items-center justify-between gap-3;
 }
 
 .ag-grid-shell__toolbar-left,
@@ -30,22 +24,9 @@
   @apply justify-end;
 }
 
-.ag-grid-shell__btn-refresh {
-  @apply rounded-[var(--shell-radius)] border border-primary/20 bg-default/80 font-medium shadow-sm transition-all duration-200;
-}
-
-.ag-grid-shell__btn-refresh:hover:not(:disabled) {
-  @apply border-primary/35 bg-elevated shadow-md;
-}
-
+.ag-grid-shell__btn-refresh,
 .ag-grid-shell__btn-create {
-  @apply rounded-[var(--shell-radius)] font-semibold shadow-md transition-all duration-200;
-  box-shadow: 0 4px 14px color-mix(in oklab, var(--shell-accent) 24%, transparent);
-}
-
-.ag-grid-shell__btn-create:hover:not(:disabled) {
-  @apply -translate-y-px;
-  box-shadow: 0 6px 18px color-mix(in oklab, var(--shell-accent) 30%, transparent);
+  @apply rounded-[var(--shell-radius)] font-medium;
 }
 
 .ag-grid-shell__alert {
@@ -54,23 +35,12 @@
 
 /* ── Grid container ─────────────────────────────────────────── */
 .ag-grid-shell__grid {
-  @apply relative min-h-[12rem] overflow-hidden rounded-[var(--shell-radius-lg)] border border-primary/15 bg-default;
+  @apply relative min-h-[12rem] overflow-hidden rounded-[var(--shell-radius-lg)] border border-default bg-default;
   box-shadow: var(--shell-shadow-sm);
 }
 
-.ag-grid-shell__grid::before {
-  content: '';
-  @apply pointer-events-none absolute inset-x-0 top-0 z-[2] h-0.5;
-  background: linear-gradient(
-    90deg,
-    var(--shell-accent) 0%,
-    var(--shell-accent-cyan) 50%,
-    var(--shell-accent-emerald) 100%
-  );
-}
-
 .ag-grid-shell__skeleton {
-  @apply pointer-events-none absolute inset-0 z-10 space-y-3 p-4 backdrop-blur-[2px];
+  @apply pointer-events-none absolute inset-0 z-10 space-y-3 p-4;
   background: color-mix(in oklab, var(--shell-surface) 78%, transparent);
 }
 
@@ -80,20 +50,11 @@
 
 /* ── Row action pill ────────────────────────────────────────── */
 .ag-grid-row-actions {
-  @apply inline-flex items-center gap-0.5 rounded-lg border border-primary/20 p-0.5 shadow-sm;
-  background: linear-gradient(
-    135deg,
-    color-mix(in oklab, var(--shell-accent) 8%, var(--shell-surface-elevated)) 0%,
-    color-mix(in oklab, var(--shell-accent) 3%, transparent) 100%
-  );
+  @apply inline-flex items-center gap-0.5;
 }
 
 .ag-grid-row-actions :is(button, [role="button"]) {
-  @apply rounded-md transition-all duration-150;
-}
-
-.ag-grid-row-actions :is(button, [role="button"]):not(:disabled):hover {
-  @apply -translate-y-px shadow-sm;
+  @apply rounded-md;
 }
 
 .ag-grid-actions-header .ag-header-cell-label {
@@ -213,24 +174,16 @@
 }
 
 .ag-grid-shell .ag-header {
-  border-bottom: 1px solid color-mix(in oklab, var(--shell-accent) 18%, var(--ui-border));
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, var(--shell-accent) 7%, var(--ui-bg-elevated)) 0%,
-    var(--ui-bg-elevated) 100%
-  );
+  border-bottom: 1px solid var(--ui-border);
+  background: var(--ui-bg-elevated);
 }
 
 .ag-grid-shell .ag-header-cell {
-  @apply font-semibold;
-}
-
-.ag-grid-shell .ag-header-cell-label {
-  @apply tracking-wide;
+  @apply font-medium text-muted;
 }
 
 .ag-grid-shell .ag-header-cell-resize::after {
-  background-color: color-mix(in oklab, var(--shell-accent) 35%, var(--ui-border));
+  background-color: var(--ui-border-accented);
 }
 
 .ag-grid-shell .ag-row {
@@ -239,15 +192,15 @@
 }
 
 .ag-grid-shell .ag-row-hover {
-  background: color-mix(in oklab, var(--shell-accent) 6%, var(--ui-bg-elevated)) !important;
+  background: var(--ui-bg-elevated) !important;
 }
 
 .ag-grid-shell .ag-row-selected {
-  background: color-mix(in oklab, var(--shell-accent) 11%, var(--ui-bg-elevated)) !important;
+  background: color-mix(in oklab, var(--shell-accent) 8%, var(--ui-bg)) !important;
 }
 
 .ag-grid-shell .ag-row-selected.ag-row-hover {
-  background: color-mix(in oklab, var(--shell-accent) 14%, var(--ui-bg-elevated)) !important;
+  background: color-mix(in oklab, var(--shell-accent) 11%, var(--ui-bg)) !important;
 }
 
 .ag-grid-shell .ag-cell {
@@ -265,12 +218,12 @@
 
 .ag-grid-shell .ag-pinned-left-header,
 .ag-grid-shell .ag-pinned-left-cols-container {
-  box-shadow: 4px 0 12px color-mix(in oklab, var(--ui-text) 6%, transparent);
+  box-shadow: var(--shell-shadow-sm);
 }
 
 .ag-grid-shell .ag-pinned-right-header,
 .ag-grid-shell .ag-pinned-right-cols-container {
-  box-shadow: -4px 0 12px color-mix(in oklab, var(--ui-text) 6%, transparent);
+  box-shadow: var(--shell-shadow-sm);
 }
 
 .ag-grid-shell .ag-checkbox-input-wrapper {
@@ -283,21 +236,16 @@
 }
 
 .ag-grid-shell .ag-paging-panel {
-  @apply border-t border-primary/10 px-3;
-  min-height: 48px;
-  background: linear-gradient(
-    180deg,
-    transparent 0%,
-    color-mix(in oklab, var(--shell-accent) 5%, var(--ui-bg-elevated)) 100%
-  );
+  @apply border-t border-default px-3 text-muted;
+  min-height: 44px;
 }
 
 .ag-grid-shell .ag-paging-button {
-  @apply rounded-md border border-primary/15 transition-all duration-150;
+  @apply rounded-md transition-colors duration-150;
 }
 
 .ag-grid-shell .ag-paging-button:not(.ag-disabled):hover {
-  @apply border-primary/30 bg-elevated/60;
+  @apply bg-elevated;
 }
 
 .ag-grid-shell .ag-paging-number {
@@ -305,14 +253,12 @@
 }
 
 .ag-grid-shell .ag-paging-number.ag-paging-number-active {
-  background: color-mix(in oklab, var(--shell-accent) 14%, var(--ui-bg-elevated));
-  border: 1px solid color-mix(in oklab, var(--shell-accent) 28%, transparent);
+  background: color-mix(in oklab, var(--shell-accent) 10%, transparent);
   color: var(--ui-primary);
 }
 
 .ag-grid-shell .ag-overlay-loading-wrapper {
   background: color-mix(in oklab, var(--shell-surface) 72%, transparent);
-  backdrop-filter: blur(2px);
 }
 
 .ag-grid-shell .ag-overlay-no-rows-wrapper {
@@ -337,7 +283,7 @@
 /* Tree grouping (Community) */
 .ag-grid-shell .ag-grid-tree-group-row {
   font-weight: 600;
-  background: color-mix(in oklab, var(--shell-accent) 8%, var(--shell-surface-elevated)) !important;
+  background: var(--ui-bg-elevated) !important;
 }
 
 .ag-grid-shell .ag-grid-tree-leaf-row .ag-cell {

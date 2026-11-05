@@ -34,7 +34,7 @@ class MobileLifecycleRouteContractTest extends TestCase
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             AuthenticateViaAuth::class,
             EnsureSupplierUser::class,
-            EnsureAppBoundToken::class.':supplier',
+            EnsureAppBoundToken::class.':procurement',
         ], $stack);
     }
 

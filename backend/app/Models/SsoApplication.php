@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class SsoApplication extends Model
 {
-    public const CODE_SUPPLIER = 'supplier';
+    public const CODE_PROCUREMENT = 'procurement';
 
     public const CODE_BOFFICE = 'boffice';
 

@@ -89,7 +89,8 @@ const resolvedUi = computed(() => {
 const resolvedContent = computed(() => {
   const base = { ...(props.content ?? {}) } as Record<string, unknown>
   if (isFullscreen.value) {
-    return base
+    const existing = String(base.class ?? '').trim()
+    return { ...base, class: ['common-modal--fullscreen', existing].filter(Boolean).join(' ') }
   }
   const sizeClass = SIZE_CONTENT_CLASS[props.size]
   const existing = String(base.class ?? '').trim()

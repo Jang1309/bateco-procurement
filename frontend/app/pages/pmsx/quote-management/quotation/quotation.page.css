@@ -1,3 +1,61 @@
 /* Quotation page — reuse quotation-request presentation styles */
 @import "../../../../assets/css/main.css" reference;
 @import "../quotation-request/quotation-request.page.css";
+
+/* Header fields — label/value pairs without per-field boxes (same as request inquiry detail) */
+.qr-info-grid:has(> .qr-info-field--plain) {
+  @apply gap-x-6 gap-y-5;
+}
+
+.qr-info-field--plain {
+  @apply items-start rounded-none border-0 bg-transparent p-0;
+}
+
+.qr-info-field--plain .qr-info-field__label {
+  @apply text-xs text-muted;
+}
+
+.qr-info-field--plain .qr-info-field__value {
+  @apply mt-1 text-highlighted;
+}
+
+/* Totals — invoice-style summary aligned right; foreign currency shows 2 columns (ngoại tệ | VND) */
+.qr-totals {
+  @apply ml-auto grid w-full max-w-md grid-cols-1 overflow-hidden rounded-xl border border-default/60;
+}
+
+.qr-totals--foreign {
+  @apply max-w-3xl sm:grid-cols-2;
+}
+
+.qr-totals__item {
+  @apply flex items-baseline justify-between gap-4 border-t border-default/60 px-4 py-2.5 first:border-t-0;
+}
+
+.qr-totals--foreign .qr-totals__item:nth-child(2) {
+  @apply sm:border-t-0;
+}
+
+.qr-totals--foreign .qr-totals__item:nth-child(even) {
+  @apply sm:border-l;
+}
+
+.qr-totals__label {
+  @apply text-sm text-muted;
+}
+
+.qr-totals__value {
+  @apply font-mono text-sm font-medium tabular-nums text-highlighted;
+}
+
+.qr-totals__item--grand {
+  @apply bg-primary/[0.06] py-3;
+}
+
+.qr-totals__item--grand .qr-totals__label {
+  @apply font-medium text-highlighted;
+}
+
+.qr-totals__item--grand .qr-totals__value {
+  @apply text-base font-semibold text-primary;
+}

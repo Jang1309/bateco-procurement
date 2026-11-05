@@ -41,7 +41,7 @@ Browser ─▶ Procurement FE :3000 ─▶ Nitro BFF /api/**
 
 ## Yêu cầu
 
-- PHP >= 8.2 với extension `sqlsrv` và `pdo_sqlsrv`
+- PHP >= 8.2 với extension `sqlsrv`, `pdo_sqlsrv` và `intl` (thiếu `intl` thì `lookup/origins` và format số lỗi 500)
 - Composer, Node.js (bản Nuxt 4 hỗ trợ), npm
 - SQL Server truy cập được: Auth DB, Procurement DB, Bravo DB
 - Repo Auth đã setup và đang chạy

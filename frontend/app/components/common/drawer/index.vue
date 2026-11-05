@@ -1,85 +1,94 @@
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
-import './drawer.page.css'
+import { computed, useSlots } from "vue";
+import "./drawer.page.css";
 
-type DrawerDirection = 'top' | 'right' | 'bottom' | 'left'
+type DrawerDirection = "top" | "right" | "bottom" | "left";
 
-const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ closed: [] }>()
+const open = defineModel<boolean>("open", { required: true });
+const emit = defineEmits<{ closed: [] }>();
 
-const props = withDefaults(defineProps<{
-  title?: string
-  description?: string
-  direction?: DrawerDirection
-  stacked?: boolean
-  dismissible?: boolean
-  showClose?: boolean
-  handle?: boolean
-  inset?: boolean
-  overlay?: boolean
-  ui?: Record<string, string>
-}>(), {
-  title: '',
-  description: '',
-  stacked: false,
-  dismissible: true,
-  showClose: true,
-  handle: true,
-  inset: false,
-  overlay: true
-})
+const props = withDefaults(
+  defineProps<{
+    title?: string;
+    description?: string;
+    direction?: DrawerDirection;
+    stacked?: boolean;
+    dismissible?: boolean;
+    showClose?: boolean;
+    handle?: boolean;
+    inset?: boolean;
+    overlay?: boolean;
+    ui?: Record<string, string>;
+  }>(),
+  {
+    title: "",
+    description: "",
+    stacked: false,
+    dismissible: true,
+    showClose: true,
+    handle: true,
+    inset: false,
+    overlay: true,
+  },
+);
 
-const slots = useSlots()
+const slots = useSlots();
 
 const hasHeader = computed(() => {
-  return Boolean(props.title || props.description || slots.header)
-})
+  return Boolean(props.title || props.description || slots.header);
+});
 
 function mergeUiClass(base: string, extra?: string) {
-  return [base, extra].filter(Boolean).join(' ')
+  return [base, extra].filter(Boolean).join(" ");
 }
 
 const resolvedUi = computed(() => {
-  const custom = props.ui ?? {}
-  const stackedOverlay = props.stacked ? 'z-[55]' : ''
-  const stackedContent = props.stacked ? 'z-[55]' : ''
+  const custom = props.ui ?? {};
+  const stackedOverlay = props.stacked ? "z-[55]" : "";
+  const stackedContent = props.stacked ? "z-[55]" : "";
   return {
     ...custom,
-    overlay: mergeUiClass('common-drawer__overlay', mergeUiClass(stackedOverlay, custom.overlay)),
-    content: mergeUiClass('common-drawer__panel', mergeUiClass(stackedContent, custom.content)),
-    handle: mergeUiClass('common-drawer__handle', custom.handle)
-  }
-})
+    overlay: mergeUiClass(
+      "common-drawer__overlay",
+      mergeUiClass(stackedOverlay, custom.overlay),
+    ),
+    content: mergeUiClass(
+      "common-drawer__panel",
+      mergeUiClass(stackedContent, custom.content),
+    ),
+    handle: mergeUiClass("common-drawer__handle", custom.handle),
+  };
+});
 
 const drawerRootProps = computed(() => {
   const bindings: {
-    direction?: DrawerDirection
-    dismissible: boolean
-    handle: boolean
-    inset: boolean
-    overlay: boolean
-    ui: Record<string, string>
+    direction?: DrawerDirection;
+    dismissible: boolean;
+    handle: boolean;
+    inset: boolean;
+    overlay: boolean;
+    ui: Record<string, string>;
   } = {
     dismissible: props.dismissible,
     handle: props.handle,
     inset: props.inset,
     overlay: props.overlay,
-    ui: resolvedUi.value
-  }
+    ui: resolvedUi.value,
+  };
 
   if (props.direction !== undefined) {
-    bindings.direction = props.direction
+    bindings.direction = props.direction;
   }
 
-  return bindings
-})
+  return bindings;
+});
 
 function closeFromUser() {
-  open.value = false
+  open.value = false;
 }
 
 function onAfterLeave() {
-  emit('closed')
+  emit("closed");
 }
 </script>
 

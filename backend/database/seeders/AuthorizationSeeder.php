@@ -2,7 +2,9 @@
 
 namespace Database\Seeders;
 
-use App\Repositories\UserRepository;
+use App\Models\User;
+use App\Services\AuthIdentityClient;
+use App\Services\InternalAuthorizationService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -89,22 +91,21 @@ class AuthorizationSeeder extends Seeder
 
     private function seedInternalUserAccess($now): void
     {
-        /** @var UserRepository $userRepository */
-        $userRepository = app(UserRepository::class);
+        /** @var InternalAuthorizationService $authorization */
+        $authorization = app(InternalAuthorizationService::class);
 
-        $users = DB::table('users')
-            ->where('type', 'internal')
-            ->select(['id', 'username'])
-            ->get();
+        // Users live in the Auth app's DB, not necessarily this one.
+        $users = app(AuthIdentityClient::class)->users(['ids' => User::allIds(), 'types' => ['internal']]);
 
         foreach ($users as $user) {
             $username = (string) $user->username;
             $userId = (int) $user->id;
             $fullAccess = in_array($username, self::FULL_ACCESS_USERNAMES, true);
 
-            $profile = $userRepository->bravoInternalProfile($username);
-            $departmentId = (int) ($profile['dept_id'] ?? 0);
-            $jobPositionId = trim((string) ($profile['row_id_job_position'] ?? ''));
+            // Same org source as runtime checks, else grants land on a job position the user never resolves to.
+            $org = $authorization->resolveOrganization($user);
+            $departmentId = (int) ($org['department_id'] ?? 0);
+            $jobPositionId = trim((string) ($org['job_position_id'] ?? ''));
 
             if ($departmentId < 1 || $jobPositionId === '') {
                 Log::warning('authorization_seeder_org_missing', [

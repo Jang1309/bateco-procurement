@@ -191,7 +191,7 @@ return [
         'val_position_invalid' => 'Chức vụ không hợp lệ.',
         'val_module_invalid' => 'Một hoặc nhiều module không hợp lệ.',
         'val_function_invalid' => 'Một hoặc nhiều chức năng không hợp lệ.',
-        'val_function_outside_module' => 'Chức năng nằm ngoài module đã cấp cho tổ chức của người dùng.',
+        'val_function_outside_module' => 'Chức năng nằm ngoài module đã cấp cho tổ chức của người dùng: :modules. Bỏ tick các chức năng này hoặc cấp module cho phòng ban + chức vụ.',
     ],
 
     'image_position' => [

@@ -191,7 +191,7 @@ return [
         'val_position_invalid' => 'The job position is invalid.',
         'val_module_invalid' => 'One or more modules are invalid.',
         'val_function_invalid' => 'One or more functions are invalid.',
-        'val_function_outside_module' => 'This function is outside the modules granted to the user organization.',
+        'val_function_outside_module' => 'Functions outside the modules granted to the user organization: :modules. Untick them or grant the modules to the department + position.',
     ],
 
     'image_position' => [

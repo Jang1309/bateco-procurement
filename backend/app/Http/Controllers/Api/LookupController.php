@@ -147,6 +147,23 @@ class LookupController extends Controller
         ], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
+    /** Read from this app's Bravo: access-control validates org against it, not Auth's Bravo. */
+    public function positions(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => $this->lookupService->positions(),
+        ], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    public function departments(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => $this->lookupService->departments(),
+        ], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
     public function docStatuses(Request $request): JsonResponse
     {
         $language = (string) ($request->user()?->language ?? app()->getLocale() ?? 'vi');

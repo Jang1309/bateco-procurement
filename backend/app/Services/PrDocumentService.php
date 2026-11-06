@@ -1049,26 +1049,16 @@ class PrDocumentService
             return 0;
         }
 
-        $allEmployeeIds = array_values(array_unique(array_merge([$creatorEmployeeId], $purEmployeeIds)));
-        $employeeLookup = $this->repository->usernameAndNameByEmployeeIds($allEmployeeIds);
-
-        $usernames = array_values(array_filter(array_map(
-            static fn (string $id): string => trim((string) ($employeeLookup[$id]['username'] ?? '')),
-            $allEmployeeIds
-        ), static fn (string $u): bool => $u !== ''));
-
-        $userIdsByUsername = app(UserRepository::class)->internalUserIdsByUsernames($usernames);
-
-        $creatorUsername = trim((string) ($employeeLookup[$creatorEmployeeId]['username'] ?? ''));
-        $creatorUserId = $creatorUsername !== '' ? ($userIdsByUsername[$creatorUsername] ?? null) : null;
+        // users live in Auth; resolve Bravo EmployeeId -> app user id there.
+        $userRepository = app(UserRepository::class);
+        $creatorUserId = $userRepository->findAppUserIdByBravoEmployeeId((int) $creatorEmployeeId);
         if ($creatorUserId === null) {
             return 0;
         }
 
         $assigneeUserIds = [];
         foreach ($purEmployeeIds as $employeeId) {
-            $username = trim((string) ($employeeLookup[$employeeId]['username'] ?? ''));
-            $userId = $username !== '' ? ($userIdsByUsername[$username] ?? null) : null;
+            $userId = $userRepository->findAppUserIdByBravoEmployeeId((int) $employeeId);
             if ($userId === null) {
                 continue;
             }

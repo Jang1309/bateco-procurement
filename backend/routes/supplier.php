@@ -31,6 +31,8 @@ Route::prefix('lookup')->group(function () {
     Route::get('supplier-companies', [LookupController::class, 'supplierCompanies']);
     Route::get('suppliers', [LookupController::class, 'suppliers']);
     Route::get('doc-statuses', [LookupController::class, 'docStatuses']);
+    Route::get('positions', [LookupController::class, 'positions']);
+    Route::get('departments', [LookupController::class, 'departments']);
     Route::get('origins', [LookupController::class, 'origins']);
     Route::get('currencies', [LookupController::class, 'currencies']);
     Route::get('taxes', [LookupController::class, 'taxes']);

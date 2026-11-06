@@ -3,6 +3,7 @@
 namespace App\Http\Requests\QuoteManagement;
 
 use App\Http\Requests\ApiFormRequest;
+use App\Models\QuotationReviewCriterion;
 use Illuminate\Validation\Rule;
 
 class UpdateQuotationReviewCriterionRequest extends ApiFormRequest
@@ -21,7 +22,7 @@ class UpdateQuotationReviewCriterionRequest extends ApiFormRequest
                 'sometimes',
                 'string',
                 'max:255',
-                Rule::unique('quotation_review_criteria', 'name')->ignore($criterionId),
+                Rule::unique(QuotationReviewCriterion::class, 'name')->ignore($criterionId),
             ],
             'prompt' => ['sometimes', 'string', 'max:10000'],
         ];

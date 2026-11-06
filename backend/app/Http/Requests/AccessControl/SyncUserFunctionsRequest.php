@@ -3,6 +3,7 @@
 namespace App\Http\Requests\AccessControl;
 
 use App\Http\Requests\ApiFormRequest;
+use App\Rules\AuthUserExistsRule;
 
 class SyncUserFunctionsRequest extends ApiFormRequest
 {
@@ -14,7 +15,7 @@ class SyncUserFunctionsRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            'user_id' => ['required', 'integer', 'min:1', 'exists:users,id'],
+            'user_id' => ['required', 'integer', 'min:1', new AuthUserExistsRule],
             'function_ids' => ['present', 'array'],
             'function_ids.*' => ['integer', 'min:1'],
         ];

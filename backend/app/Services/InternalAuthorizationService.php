@@ -141,9 +141,32 @@ class InternalAuthorizationService
             return $this->orgCache[$userId];
         }
 
-        $org = app(\App\Services\AuthIdentityClient::class)->call('organization', ['id' => $userId]);
+        // Read org from this app's Bravo (BRAVO_DB_*) so RBAC follows the same ERP as PMSX; Auth may point elsewhere.
+        $org = $this->resolveOrganizationFromBravo($user)
+            ?? app(\App\Services\AuthIdentityClient::class)->call('organization', ['id' => $userId]);
 
         return $this->orgCache[$userId] = is_array($org) ? $org : null;
+    }
+
+    /**
+     * @return array{department_id: int, job_position_id: string, department_name: string, job_position_name: string}|null
+     */
+    private function resolveOrganizationFromBravo(User $user): ?array
+    {
+        $username = trim((string) $user->username);
+        $profile = $username === '' ? null : $this->userRepository->bravoInternalProfile($username);
+        $departmentId = (int) ($profile['dept_id'] ?? 0);
+        $jobPositionId = trim((string) ($profile['row_id_job_position'] ?? ''));
+        if ($departmentId < 1 || $jobPositionId === '') {
+            return null;
+        }
+
+        return [
+            'department_id' => $departmentId,
+            'job_position_id' => $jobPositionId,
+            'department_name' => trim((string) ($profile['dept_name'] ?? '')),
+            'job_position_name' => trim((string) ($profile['job_position_name'] ?? '')),
+        ];
     }
 
     /**

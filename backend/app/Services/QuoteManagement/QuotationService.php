@@ -279,7 +279,7 @@ class QuotationService
         $bizDocIds = $this->quotationRepository->bizDocIdsForCustomerId($customerId);
         abort_if($bizDocIds === [], 403, __('api.supplier_portal.no_customer_id'));
 
-        $becamePendingEvaluation = false;
+        $becameResponded = false;
 
         DB::connection('procurement')->transaction(function () use (
             $quotationId,
@@ -289,7 +289,7 @@ class QuotationService
             $currencyCode,
             $currencyRate,
             $header,
-            &$becamePendingEvaluation,
+            &$becameResponded,
         ): void {
             // Lock order chuẩn: RFQ → quotation (tránh deadlock với process-expired / extend).
             $requestIdForLock = (int) (DB::connection('procurement')->table('quotations')
@@ -354,6 +354,7 @@ class QuotationService
                     'quotation_requests.expired_date AS rfq_expired_date',
                 ])
                 ->first();
+            $statusBefore = $quotation === null ? null : QuotationStatus::slugOf((int) $quotation->status_id);
             abort_if($quotation === null, 403, __('api.supplier_portal.no_customer_id'));
             $quotation->status = QuotationStatus::slugOf((int) $quotation->status_id);
 
@@ -462,11 +463,13 @@ class QuotationService
             $this->requestService->recalculateRfqStatus($requestId);
 
             $statusId = DB::connection('procurement')->table('quotations')->where('id', $quotationId)->value('status_id');
-            $becamePendingEvaluation = $statusId !== null
-                && QuotationStatus::slugOf((int) $statusId) === QuotationStatus::SLUG_PENDING_EVALUATION;
+            // recalcQuotation() ends a fully answered quotation at "responded"; mail only on that transition.
+            $becameResponded = $statusId !== null
+                && $statusBefore !== QuotationStatus::SLUG_RESPONDED
+                && QuotationStatus::slugOf((int) $statusId) === QuotationStatus::SLUG_RESPONDED;
         });
 
-        if ($becamePendingEvaluation) {
+        if ($becameResponded) {
             $this->notifyInternalPersonInChargeOnRespond($quotationId, $actorUserId);
         }
     }

@@ -27,6 +27,10 @@ class MailService
 {
     private const GRAPH_TOKEN_CACHE_KEY = 'mail:msgraph_access_token';
 
+    public const LOGO_PATH = 'images/email/logo-bateco-white.png';
+
+    private const LOGO_CID = 'bateco-logo';
+
     public function __construct(
         private readonly UserRepository $userRepository,
     ) {}
@@ -60,7 +64,17 @@ class MailService
             return null;
         }
 
-        return app(\App\Services\AuthIdentityClient::class)->call('recipient_email', ['user_id' => $userId]);
+        $client = app(\App\Services\AuthIdentityClient::class);
+        $email = trim((string) ($client->call('recipient_email', ['user_id' => $userId]) ?? ''));
+        if ($email !== '') {
+            return $email;
+        }
+
+        // Auth may lack the email (or read another Bravo); fall back to this app's Bravo like RBAC does.
+        $username = trim((string) ($client->call('username_by_id', ['id' => $userId]) ?? ''));
+        $email = $username === '' ? '' : trim((string) ($this->userRepository->bravoInternalProfile($username)['email'] ?? ''));
+
+        return $email !== '' ? $email : null;
     }
 
     /**
@@ -209,6 +223,18 @@ class MailService
             ),
         ];
 
+        if ($content['logo_path'] !== null) {
+            // Inline CID attachment: Outlook desktop/Gmail block data: URI images.
+            $graphMessage['attachments'] = [[
+                '@odata.type' => '#microsoft.graph.fileAttachment',
+                'name' => basename($content['logo_path']),
+                'contentType' => 'image/png',
+                'contentBytes' => base64_encode((string) file_get_contents($content['logo_path'])),
+                'contentId' => self::LOGO_CID,
+                'isInline' => true,
+            ]];
+        }
+
         if ($cc !== []) {
             $graphMessage['ccRecipients'] = array_map(
                 static fn (string $email): array => ['emailAddress' => ['address' => $email]],
@@ -281,7 +307,7 @@ class MailService
     }
 
     /**
-     * @return array{subject: string, html: string, text: string, logo_mode: string}
+     * @return array{subject: string, html: string, text: string, logo_path: string|null}
      */
     private function resolveMailContent(Notification $notification, string $email): array
     {
@@ -294,11 +320,10 @@ class MailService
 
         $subject = (string) ($message->subject ?? '');
         $data = $message->data();
-        $logoMode = 'none';
-
-        if (($inline = $this->inlineLogoDataUri()) !== null) {
-            $data['logoSrcInline'] = $inline;
-            $logoMode = 'data_uri';
+        $logoPath = public_path(self::LOGO_PATH);
+        $logoPath = is_file($logoPath) ? $logoPath : null;
+        if ($logoPath !== null) {
+            $data['logoCid'] = self::LOGO_CID;
         }
 
         if (is_array($message->view)) {
@@ -318,17 +343,7 @@ class MailService
             'subject' => $subject,
             'html' => $html,
             'text' => $text,
-            'logo_mode' => $logoMode,
+            'logo_path' => $logoPath,
         ];
-    }
-
-    private function inlineLogoDataUri(): ?string
-    {
-        $path = public_path('images/email/logo-circle.png');
-        if (! is_file($path)) {
-            return null;
-        }
-
-        return 'data:image/png;base64,'.base64_encode((string) file_get_contents($path));
     }
 }

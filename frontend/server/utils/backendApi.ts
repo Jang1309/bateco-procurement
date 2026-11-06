@@ -35,8 +35,6 @@ export function getBackendBaseUrlFor(subPath: string): string {
     || subPath === 'lookup/internal-users'
     || subPath === 'lookup/supplier-users'
     || subPath === 'lookup/employees'
-    || subPath === 'lookup/positions'
-    || subPath === 'lookup/departments'
   ) {
     return auth
   }

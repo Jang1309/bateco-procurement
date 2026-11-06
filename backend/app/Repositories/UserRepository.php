@@ -694,6 +694,20 @@ class UserRepository
      */
     public function internalManagerUserIdsFor(int $userId): array
     {
+        // Read QLTT/QLGT from this app's Bravo (BRAVO_DB_*) like RBAC does; Auth may point at another Bravo.
+        $client = app(\App\Services\AuthIdentityClient::class);
+        $username = $userId > 0 ? trim((string) ($client->call('username_by_id', ['id' => $userId]) ?? '')) : '';
+        $managerIds = [];
+        foreach ($username === '' ? [] : array_filter($this->bravoManagerEmployeeIds($username)) as $employeeId) {
+            $managerId = $this->findAppUserIdByBravoEmployeeId((int) $employeeId);
+            if ($managerId !== null && $managerId !== $userId) {
+                $managerIds[$managerId] = $managerId;
+            }
+        }
+        if ($managerIds !== []) {
+            return array_values($managerIds);
+        }
+
         return app(\App\Services\AuthIdentityClient::class)->intList(
             app(\App\Services\AuthIdentityClient::class)->call('internalManagerUserIdsFor', ['id' => $userId])
         );
@@ -1104,51 +1118,6 @@ class UserRepository
             ])->all(),
             'total' => $total,
         ];
-    }
-
-    /** @return array<string, array{id: int, locked_until: ?string}> username (lowercase) => local lock info */
-    public function internalUserLockInfoByUsernames(array $usernames): array
-    {
-        $usernames = array_values(array_unique(array_filter(array_map(
-            static fn (mixed $value): string => trim((string) $value),
-            $usernames
-        ))));
-
-        if ($usernames === []) {
-            return [];
-        }
-
-        $map = [];
-        $rows = DB::table('users')
-            ->where('type', 'internal')
-            ->whereIn('username', $usernames)
-            ->get(['id', 'username', 'locked_until']);
-
-        foreach ($rows as $row) {
-            $key = strtolower(trim((string) ($row->username ?? '')));
-            if ($key === '') {
-                continue;
-            }
-            $lockedUntil = $row->locked_until ?? null;
-            $map[$key] = [
-                'id' => (int) $row->id,
-                'locked_until' => $lockedUntil !== null ? (string) $lockedUntil : null,
-            ];
-        }
-
-        return $map;
-    }
-
-    /** @return array<string, int> username (lowercase) => users.id */
-    public function internalUserIdsByUsernames(array $usernames): array
-    {
-        $info = $this->internalUserLockInfoByUsernames($usernames);
-        $map = [];
-        foreach ($info as $key => $row) {
-            $map[$key] = $row['id'];
-        }
-
-        return $map;
     }
 
     /**

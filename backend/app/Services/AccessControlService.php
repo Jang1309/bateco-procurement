@@ -339,7 +339,7 @@ class AccessControlService
         $functions = DB::connection('procurement')->table('module_functions as f')
             ->join('modules as m', 'm.id', '=', 'f.module_id')
             ->whereIn('f.id', $functionIds)
-            ->select(['f.id', 'f.module_id'])
+            ->select(['f.id', 'f.module_id', 'm.code as module_code'])
             ->get();
 
         if ($functions->count() !== count($functionIds)) {
@@ -348,12 +348,14 @@ class AccessControlService
             ]);
         }
 
-        foreach ($functions as $fn) {
-            if (! in_array((int) $fn->module_id, $allowedModuleIds, true)) {
-                throw ValidationException::withMessages([
-                    'function_ids' => [__('api.access_control.val_function_outside_module')],
-                ]);
-            }
+        $outside = $functions
+            ->reject(fn ($fn) => in_array((int) $fn->module_id, $allowedModuleIds, true))
+            ->pluck('module_code')
+            ->unique();
+        if ($outside->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'function_ids' => [__('api.access_control.val_function_outside_module', ['modules' => $outside->implode(', ')])],
+            ]);
         }
     }
 

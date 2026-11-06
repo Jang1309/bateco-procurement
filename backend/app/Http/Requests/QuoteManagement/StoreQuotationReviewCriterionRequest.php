@@ -3,6 +3,7 @@
 namespace App\Http\Requests\QuoteManagement;
 
 use App\Http\Requests\ApiFormRequest;
+use App\Models\QuotationReviewCriterion;
 use Illuminate\Validation\Rule;
 
 class StoreQuotationReviewCriterionRequest extends ApiFormRequest
@@ -19,7 +20,7 @@ class StoreQuotationReviewCriterionRequest extends ApiFormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('quotation_review_criteria', 'name'),
+                Rule::unique(QuotationReviewCriterion::class, 'name'),
             ],
             'prompt' => ['required', 'string', 'max:10000'],
         ];

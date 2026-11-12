@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Events\MailNotificationSent;
 use App\Listeners\MarkPrDocumentMailSent;
+use Dedoc\Scramble\Scramble;
+use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -26,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen(MailNotificationSent::class, MarkPrDocumentMailSent::class);
+
+        Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi) {
+            $openApi->secure(SecurityScheme::http('bearer'));
+        });
 
         RateLimiter::for('auth-login', function (Request $request) {
             $login = mb_strtolower((string) $request->input('username', ''));

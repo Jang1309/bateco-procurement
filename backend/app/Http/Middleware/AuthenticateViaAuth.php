@@ -42,12 +42,19 @@ class AuthenticateViaAuth
             return ApiJson::error($request, 503, 'AUTH_UNAVAILABLE', __('api.exceptions.unauthenticated'));
         }
 
+        $payload = $response->json();
+        if ($response->status() === 401 && $this->allowsMeFallback($request)) {
+            $me = $this->introspectViaMe($base, $token);
+            if ($me !== null) {
+                [$response, $payload] = $me;
+            }
+        }
+
         if (! $response->successful()) {
             return response($response->body(), $response->status())
                 ->header('Content-Type', $response->header('Content-Type') ?: 'application/json');
         }
 
-        $payload = $response->json();
         if (! is_array($payload)) {
             return ApiJson::error($request, 503, 'AUTH_UNAVAILABLE', __('api.exceptions.unauthenticated'));
         }
@@ -58,5 +65,36 @@ class AuthenticateViaAuth
         Auth::setUser($user);
 
         return $next($request);
+    }
+
+    /**
+     * Admin app tokens fail introspect (bound to procurement) but pass /me, which B-Office uses.
+     * Limited to the routes Admin calls; authorization still runs via internal.fn.
+     */
+    private function allowsMeFallback(Request $request): bool
+    {
+        return $request->is('api/system/access-control/*', 'api/lookup/departments', 'api/lookup/positions');
+    }
+
+    /** @return array{0: \Illuminate\Http\Client\Response, 1: array<string, mixed>}|null */
+    private function introspectViaMe(string $base, string $token): ?array
+    {
+        try {
+            $response = Http::timeout(15)->withToken($token)->acceptJson()->get($base.'/api/auth/me');
+        } catch (ConnectionException) {
+            return null;
+        }
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $json = $response->json();
+        $data = is_array($json['data'] ?? null) ? $json['data'] : $json;
+        if (! is_array($data)) {
+            return null;
+        }
+
+        // /me has no token_abilities, so app.bound treats this like a legacy token.
+        return [$response, is_array($data['user'] ?? null) ? $data : ['user' => $data]];
     }
 }

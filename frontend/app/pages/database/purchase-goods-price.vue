@@ -337,6 +337,7 @@ async function submitImport(close?: () => void) {
         <div class="flex flex-col gap-2">
           <UFileUpload
             v-model="selectedFile"
+            layout="list"
             accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             :label="t('purchaseGoodsPrice.fileLabel')"
             :description="importFileUploadDescription"

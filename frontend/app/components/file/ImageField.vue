@@ -1,79 +1,89 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { useTranslation } from 'i18next-vue'
-import { readFileAsDataUri } from '~/utils/image'
+import { computed, ref, watch } from "vue";
+import { useTranslation } from "i18next-vue";
+import { readFileAsDataUri } from "~/utils/image";
 
-type AvatarSize = 'sm' | 'md' | 'lg'
+type AvatarSize = "sm" | "md" | "lg";
 
-const props = withDefaults(defineProps<{
-  previewSrc?: string | null
-  name?: string
-  label?: string
-  description?: string
-  accept?: string
-  disabled?: boolean
-  required?: boolean
-  error?: string
-  avatarSize?: AvatarSize
-  placeholderIcon?: string
-}>(), {
-  previewSrc: null,
-  name: 'image',
-  accept: 'image/*',
-  disabled: false,
-  required: false,
-  avatarSize: 'md',
-  placeholderIcon: 'i-lucide-user'
-})
+const props = withDefaults(
+  defineProps<{
+    previewSrc?: string | null;
+    name?: string;
+    label?: string;
+    description?: string;
+    accept?: string;
+    disabled?: boolean;
+    required?: boolean;
+    error?: string;
+    avatarSize?: AvatarSize;
+    placeholderIcon?: string;
+  }>(),
+  {
+    previewSrc: null,
+    name: "image",
+    accept: "image/*",
+    disabled: false,
+    required: false,
+    avatarSize: "md",
+    placeholderIcon: "i-lucide-user",
+  },
+);
 
 const emit = defineEmits<{
-  clearError: []
-}>()
+  clearError: [];
+}>();
 
-const modelValue = defineModel<string | null>({ default: null })
+const modelValue = defineModel<string | null>({ default: null });
 
-const { t } = useTranslation()
+const { t } = useTranslation();
 
-const uploadFile = ref<File | null>(null)
-const isProcessing = ref(false)
+const uploadFile = ref<File | null>(null);
+const isProcessing = ref(false);
 
-const resolvedLabel = computed(() => props.label ?? t('profileImage.chooseFile'))
-const resolvedDescription = computed(() => props.description ?? t('profileImage.hint'))
-const previewImage = computed(() => props.previewSrc?.trim() || null)
+const resolvedLabel = computed(
+  () => props.label ?? t("profileImage.chooseFile"),
+);
+const resolvedDescription = computed(
+  () => props.description ?? t("profileImage.hint"),
+);
+const previewImage = computed(() => props.previewSrc?.trim() || null);
 
-const avatarSizeClass = computed(() => ({
-  sm: 'size-16',
-  md: 'size-20',
-  lg: 'size-24'
-}[props.avatarSize]))
+const avatarSizeClass = computed(
+  () =>
+    ({
+      sm: "size-16",
+      md: "size-20",
+      lg: "size-24",
+    })[props.avatarSize],
+);
 
 watch(uploadFile, async (file) => {
-  emit('clearError')
+  emit("clearError");
 
   if (!file) {
     if (!modelValue.value) {
-      return
+      return;
     }
-    modelValue.value = null
-    return
+    modelValue.value = null;
+    return;
   }
 
-  isProcessing.value = true
+  isProcessing.value = true;
   try {
-    modelValue.value = await readFileAsDataUri(file)
+    modelValue.value = await readFileAsDataUri(file);
   } catch {
-    modelValue.value = null
-    uploadFile.value = null
+    modelValue.value = null;
+    uploadFile.value = null;
   } finally {
-    isProcessing.value = false
+    isProcessing.value = false;
   }
-})
+});
 
 watch(modelValue, (value) => {
   if (!value) {
-    uploadFile.value = null
+    uploadFile.value = null;
   }
-})
+});
 </script>
 
 <template>
@@ -101,7 +111,9 @@ watch(modelValue, (value) => {
           class="flex flex-col items-center justify-center gap-1 px-1 text-center text-dimmed"
         >
           <UIcon :name="placeholderIcon" class="size-5 shrink-0" />
-          <span class="text-[10px] leading-tight">{{ t('profileImage.noImage') }}</span>
+          <span class="text-[10px] leading-tight">{{
+            t("profileImage.noImage")
+          }}</span>
         </div>
       </div>
       <UFileUpload

@@ -114,7 +114,8 @@ export default defineEventHandler(async (event) => {
   // Prefer FE HttpOnly refresh cookie when Laravel body omits it.
   let body: Buffer | string | undefined
   if (method !== 'GET' && method !== 'HEAD') {
-    const raw = await readRawBody(event)
+    // false = Buffer; default 'utf8' corrupts binary multipart uploads (xls/xlsx/images)
+    const raw = await readRawBody(event, false)
     if (raw) {
       if (
         (subPath === 'auth/refresh' || subPath.endsWith('/auth/refresh'))

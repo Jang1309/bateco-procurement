@@ -1,0 +1,25 @@
+---
+description: Convention backend cho module kiểm kê. Dùng khi sửa controller, service, repository, job, model, request, hoặc migration kiểm kê.
+globs: backend/**/Inventory/**,backend/app/Models/Inventory*.php,backend/app/Jobs/*Inventory*.php,backend/database/migrations/*inventory*
+alwaysApply: false
+---
+
+# Inventory backend
+
+Bám Laravel hiện có. Route nghiệp vụ thêm trong `backend/routes/supplier.php`, prefix `inventory`, middleware `auth.proxy` (từ `api.php`), `internal`, `app.bound:procurement`, `internal.fn:MODULE,FUNCTION`.
+
+Lớp: `App\Http\Controllers\Api\Inventory`, `App\Http\Requests\Inventory`, `App\Http\Resources\Inventory`, `App\Services\Inventory`, `App\Repositories\Inventory`, `App\Support\Inventory`. Model connection `procurement`. Transaction trên connection đó.
+
+Response `{ success, message, data }`, `JSON_UNESCAPED_UNICODE`. List có `items` và `pagination`, `per_page` tối đa 200. Sort và filter theo allowlist. Message qua `__()`.
+
+`book_quantity` chỉ xuất hiện khi actor là thành viên, có function sổ tương ứng, và không có `INVENTORY_SESSION.COUNT`. Actor có `COUNT` bị 403 trên mọi API sổ dù được gán thêm function sổ. Không dựa vào frontend để che. Không ghi số sổ vào `inventory_activity_logs.metadata`, `raw_data`, hay `import_batch_errors.value` của import danh sách.
+
+`counted_by_user_id` và `supervised_by_user_id` lấy từ user đăng nhập. `APPROVE` từ chối nếu actor là người đã đếm dòng đó. Update dòng dùng cột `version`, lệch thì 409.
+
+Import: `import_type` `inventory_items` hoặc `inventory_book_quantities`. Job riêng trên queue `imports`. Không sửa `ProcessPurchaseGoodsPriceImportJob`. Không ghi `goods_purchase_value_statements`. Cột mới trên `import_batches` chỉ được nullable.
+
+Ảnh: disk `local`, path `inventory/{year}/{session_id}/{chemical|equipment}/{item_id}/{uuid}.{ext}`. Bảng `inventory_attachments` chỉ giữ metadata. Download qua controller đã xác thực, không public path.
+
+Module kiểm kê phải bị loại khỏi cấp quyền hàng loạt trong `AuthorizationSeeder::seedInternalUserAccess`, cả user thường và `hieudm` / `tuandh`. Không hardcode id module hoặc function.
+
+Không tự tính và không lưu cột chênh lệch. Bốn công thức hóa chất O, P, R, S tính khi đọc hoặc khi xuất, theo `EXCEL_MAPPING.md`.

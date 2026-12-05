@@ -4,10 +4,13 @@ namespace App\Providers;
 
 use App\Events\MailNotificationSent;
 use App\Listeners\MarkPrDocumentMailSent;
+use App\Models\InventoryChemicalItem;
+use App\Models\InventoryEquipmentItem;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
@@ -28,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Relation::enforceMorphMap([
+            'chemical' => InventoryChemicalItem::class,
+            'equipment' => InventoryEquipmentItem::class,
+        ]);
+
         Event::listen(MailNotificationSent::class, MarkPrDocumentMailSent::class);
 
         Scramble::configure()->withDocumentTransformers(function (OpenApi $openApi) {

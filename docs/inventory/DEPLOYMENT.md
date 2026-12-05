@@ -1,0 +1,98 @@
+# Triển khai kiểm kê
+
+Ngày khảo sát: 2026-12-05. Chưa triển khai production. Chưa chạy migrate trên production. Chưa chạy seeder trên production.
+
+## Những gì giữ nguyên
+
+- IIS và `backend/public/web.config` hiện có, khi server đã cài IIS.
+- Laravel trong `backend`.
+- Nuxt đang được reverse proxy tới `http://127.0.0.1:3000` theo `web.config`.
+- Database connection `procurement`.
+- Queue `mail`, `imports`, `qrv`.
+- Bateco Auth và Login Gateway.
+- Không tạo Windows service mới trong phase này.
+
+## Sự thật đã đo trên máy đang chứa source
+
+Máy này không phải bằng chứng của server production.
+
+| Hạng mục | Kết quả trên máy này |
+| --- | --- |
+| Ổ đĩa | C còn 85,4 GB / 310,1 GB. F còn 159,1 GB / 166,0 GB. Source đang ở `F:\bateco-procurement` |
+| IIS | Service `W3SVC` không được cài. `appcmd.exe` không có. `Get-Website` không có |
+| PHP CLI | `upload_max_filesize=2048M`, `post_max_size=2100M`, `memory_limit=3072M`, `max_execution_time=0` |
+| `web.config` | `maxAllowedContentLength` = 2147483648. Proxy sang `127.0.0.1:3000`. Không thấy thuộc tính timeout của proxy |
+| Nitro | BFF đọc multipart bằng `readRawBody(event, false)`. Không thấy giới hạn body riêng |
+| Queue | `retry_after` mặc định 90 giây. Job import `timeout` 7200, `tries` 1 |
+| Git | `HEAD` là `c791b34`. Phần kiểm kê đang nằm ở working tree, chưa commit |
+
+Không điền tên site, tên service hay ổ đĩa production vào các lệnh dưới. Người vận hành gán biến sau khi tự kiểm tra trên server.
+
+```powershell
+$Repo = '<đường dẫn checkout trên server>'
+$Php = '<đường dẫn php.exe mà site đang dùng>'
+$BackupDir = '<thư mục backup nằm ngoài repo>'
+$SqlInstance = '<tên instance SQL Server>'
+```
+
+PHP của site IIS có thể khác PHP CLI vừa đo. Trước khi deploy, chạy `"$Php" -i` và đọc `upload_max_filesize`, `post_max_size`, `memory_limit`. Đối chiếu request filtering của site với file 20 MB của import và 10 MB của ảnh.
+
+## Chưa được chạy cho đến khi có phê duyệt
+
+```powershell
+& $Php artisan migrate --database=procurement --force
+& $Php artisan db:seed --class=AuthorizationSeeder
+& $Php artisan db:seed --class=InventoryLookupSeeder
+```
+
+`migrate --force` chỉ dùng sau khi đã xem `migrate:status`, đúng connection `procurement`, và người vận hành đồng ý. Cấm `migrate:fresh`, `migrate:reset`, `db:wipe`.
+
+`AuthorizationSeeder` không cấp function kiểm kê, kể cả cho user full access. Seeder vẫn gán các module khác theo logic sẵn có. Không mô tả lệnh này là "chỉ seed kiểm kê". `InventoryLookupSeeder` thêm nhóm lookup nếu chưa có và không xóa giá trị đã dùng.
+
+## Thứ tự khi đã được duyệt
+
+Chạy trong `$Repo`.
+
+1. Backup database `procurement` bằng công cụ SQL Server đang dùng trên server, ghi vào `$BackupDir`. Giữ file backup trước khi migrate.
+2. Backup disk private. Ảnh và file import nằm ở `backend\storage\app`, không nằm ở `storage\app\public`. Copy phần inventory và import đang dùng.
+3. `git status`. Ghi lại commit hiện tại.
+4. `git pull --ff-only`. Lệnh này không đưa module kiểm kê lên server chừng nào phần đó chưa được commit và push. `HEAD` máy dev tại thời điểm khảo sát là `c791b34`, chưa chứa module.
+5. Cài backend theo lockfile: `composer install --no-dev --no-interaction --prefer-dist`.
+6. `& $Php artisan migrate:status --database=procurement`.
+7. Chỉ sau khi duyệt: `& $Php artisan migrate --database=procurement --force`.
+8. Chỉ sau khi duyệt seeder: hai lệnh `db:seed` ở trên.
+9. Xóa cache theo cách repo đang dùng khi đổi config: `& $Php artisan config:clear`. Không commit `.env`.
+10. Frontend dùng npm vì có `package-lock.json`. Runtime đã kiểm là Node 24.23.0, npm 11.21.3 đi kèm bản zip chính thức. `package.json` khai báo `engines.node` là `^24.15.0`. Không dùng Node 25. `npm ci` rồi `npm run build`. Lockfile không còn override `tar`. `@mapbox/node-pre-gyp` giữ `tar@7.5.24` vì `tar@8.1.3` không gọi callback của `tar.create` và không còn `tar.extract` kiểu stream. `@modelcontextprotocol/server` 2.4.0 nằm trong dải `^2.0.0` của `devframe`. Production audit còn 1 high từ `tar`.
+11. Khởi động lại đúng process Nuxt mà site đang proxy. Trên máy khảo sát không có service Nuxt để ghi tên.
+12. Khởi động lại worker bằng lệnh README, sau khi dừng process worker cũ:
+
+```powershell
+& $Php artisan queue:work database --queue=mail,imports,qrv --tries=1
+```
+
+Worker này không có `--timeout`. `retry_after` 90 giây là rủi ro với job 7200 giây. Không đổi mặc định toàn cục nếu chưa có quyết định riêng, vì giá mua dùng cùng hàng đợi. Job kiểm kê đặt `tries = 0`, `retryUntil` 8 giờ và `timeout` 7200. PHP CLI máy dev không có `pcntl_alarm`. Không tạo NSSM trong phase này.
+
+`PROCUREMENT_URL` là origin Nuxt dùng cho hyperlink ảnh. Ví dụ dev: `http://localhost:3000`. Không fallback sang `APP_URL`. Frontend public tương ứng là `NUXT_PUBLIC_PROCUREMENT_URL`.
+
+PHP CLI máy dev đo `memory_limit=3072M`. Export sau gallery, 10.000 dòng chia hai sheet, có hyperlink, đạt đỉnh process 322 MB và file 1.285.608 byte. Giữ 3072M. Không đổi `php.ini` production từ tài liệu này.
+
+Khi worker chết giữa import: lease 180 giây còn hạn thì worker khác nhận `busy` và nhả job sau 45 giây. Lease hết hạn thì worker mới claim lại. Confirm ghi trong một transaction. Nếu transaction chưa commit, không có dòng imported và batch xác nhận trở về `preview_ready` khi lease hết hạn. Nếu đã commit hết dòng hợp lệ, batch là `completed` và lần chạy lại không ghi trùng. Nếu còn dòng `valid` cạnh dòng `imported`, batch trở về `preview_ready`, không đóng `completed`. Process treo trong `IOFactory::load` không tự chết. Bảng `jobs` trống thì không có worker nào đang giữ job. Log: `backend/storage/logs/laravel.log`. Batch kẹt ở `processing` hoặc `confirming` sau khi lease hết hạn được job `failed()` hoặc lần claim kế tiếp xử lý. Không sửa status bằng SQL khi lease đã hết.
+
+13. Smoke test: mở login SSO, một API kiểm kê không token phải 401, một trang danh mục phải về login khi chưa đăng nhập.
+14. Đọc `backend\storage\logs\laravel.log` và log của worker.
+
+## Rollback
+
+Giữ commit trước `git pull`, file backup database và bản copy `storage\app`.
+
+- Code: checkout lại commit đã ghi ở bước 3, cài lại dependency theo lockfile, build lại Nuxt, khởi động lại process Nuxt và worker.
+- Database: hai migration kiểm kê chỉ thêm bảng và một cột nullable. Nếu đã phát sinh dữ liệu kiểm kê, không drop các bảng đó. Sửa tiếp bằng migration cộng thêm.
+- Nếu migrate chưa ghi dữ liệu và người vận hành chấp nhận mất phần schema vừa thêm, restore từ backup. Không dùng `migrate:fresh`.
+
+## Việc phase này không làm
+
+Không backup production, không pull trên server, không migrate production, không seed production, không restart service.
+
+## Cập nhật — Claude Code, 2026-12-05 chiều
+
+Artifact đã kiểm: `F:	mpateco-fe-tar7\.output`. Build bằng Node 24.23.0 sau hai bản sửa frontend (D23, D24): exit 0, 59 s (`F:	mp\claude-06build-final.log`). Smoke trên cổng 3478 PASS; process đã dừng. Build này chỉ để kiểm tra, không phải artifact phát hành. Khi được duyệt deploy, build lại từ source đã commit. Vẫn chưa deploy, vì còn SECURITY_BLOCKED và UAT_BLOCKED.

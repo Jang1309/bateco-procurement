@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             QuotationStatusSeeder::class,
             QuotationReviewCriterionSeeder::class,
             AuthorizationSeeder::class,
+            InventoryLookupSeeder::class,
         ]);
     }
 }

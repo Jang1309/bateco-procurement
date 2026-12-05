@@ -1,0 +1,939 @@
+{
+    "info": {
+        "name": "Bateco Inventory",
+        "description": "API kiểm kê PMSX. Biến token để trống. Không chứa mật khẩu, token thật hoặc secret. Cùng đường dẫn còn được mount tại /mobile/api.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://127.0.0.1:8000/api"
+        },
+        {
+            "key": "token",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "DELETE /inventory/attachments/{id}",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/attachments/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/attachments/{id}/download",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/attachments/{id}/download",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/chemicals/{id}",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "PUT /inventory/chemicals/{id}",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "DELETE /inventory/chemicals/{id}",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/chemicals/{id}/approve",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}/approve",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/chemicals/{id}/attachments",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}/attachments",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "PATCH /inventory/chemicals/{id}/book-quantity",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}/book-quantity",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/chemicals/{id}/count",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}/count",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/chemicals/{id}/reject",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}/reject",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/chemicals/{id}/request-recount",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}/request-recount",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/chemicals/{id}/submit",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/chemicals/{id}/submit",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/dashboard/summary",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/dashboard/summary",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/equipment/{id}",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "PUT /inventory/equipment/{id}",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "DELETE /inventory/equipment/{id}",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/equipment/{id}/approve",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}/approve",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/equipment/{id}/attachments",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}/attachments",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "PATCH /inventory/equipment/{id}/book-quantity",
+            "request": {
+                "method": "PATCH",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}/book-quantity",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/equipment/{id}/count",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}/count",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/equipment/{id}/reject",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}/reject",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/equipment/{id}/request-recount",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}/request-recount",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/equipment/{id}/submit",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/equipment/{id}/submit",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/imports/{uuid}",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/imports/{uuid}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/imports/{uuid}/errors",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/imports/{uuid}/errors",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/imports/{uuid}/original",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/imports/{uuid}/original",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/lookup-types",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/lookup-types",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/lookup-values",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/lookup-values",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/lookup-values/{id}",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/lookup-values/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "PUT /inventory/lookup-values/{id}",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/lookup-values/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "DELETE /inventory/lookup-values/{id}",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/lookup-values/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/lookups/{typeCode}",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/lookups/{typeCode}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/reports",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/reports",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/reports/export",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/reports/export",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "PUT /inventory/sessions/{id}",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "DELETE /inventory/sessions/{id}",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/activity",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/activity",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/activity-logs",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/activity-logs",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/book-quantities",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/book-quantities",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/book-quantities/import/confirm",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/book-quantities/import/confirm",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/book-quantities/import/preview",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/book-quantities/import/preview",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/cancel",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/cancel",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/chemicals",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/chemicals",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/chemicals",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/chemicals",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/complete",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/complete",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/equipment",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/equipment",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/equipment",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/equipment",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/export",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/export",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/export/chemicals",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/export/chemicals",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/export/equipment",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/export/equipment",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/import/confirm",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/import/confirm",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/import/preview",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/import/preview",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/members",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/members",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "PUT /inventory/sessions/{id}/members",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/members",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/start",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/start",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/sessions/{id}/statistics",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/statistics",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/sessions/{id}/submit",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/sessions/{id}/submit",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/warehouses",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/warehouses",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "POST /inventory/warehouses",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/warehouses",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "GET /inventory/warehouses/{id}",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/warehouses/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "PUT /inventory/warehouses/{id}",
+            "request": {
+                "method": "PUT",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/warehouses/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        },
+        {
+            "name": "DELETE /inventory/warehouses/{id}",
+            "request": {
+                "method": "DELETE",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/inventory/warehouses/{id}",
+                "description": "Gọi qua Laravel. Không ghi token vào collection. Dán token cục bộ vào biến token khi chạy."
+            }
+        }
+    ]
+}

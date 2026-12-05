@@ -7,6 +7,11 @@
 
 use App\Http\Controllers\Api\CurrencyController;
 use App\Http\Controllers\Api\GoodsPurchaseValueStatementController;
+use App\Http\Controllers\Api\Inventory\InventoryCatalogController;
+use App\Http\Controllers\Api\Inventory\InventoryInsightController;
+use App\Http\Controllers\Api\Inventory\InventoryLineController;
+use App\Http\Controllers\Api\Inventory\InventorySessionController;
+use App\Http\Controllers\Api\Inventory\InventoryTransferController;
 use App\Http\Controllers\Api\LookupController;
 use App\Http\Controllers\Api\QuotationDocController;
 use App\Http\Controllers\Api\QuotationReviewController;
@@ -144,6 +149,83 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:QUOTATION_REVIEW,APPROVE')->post('{id}/approve', [QuotationReviewController::class, 'approve'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION_REVIEW,REJECT')->post('{id}/reject', [QuotationReviewController::class, 'reject'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION_REVIEW,CANCEL')->post('{id}/cancel', [QuotationReviewController::class, 'cancel'])->whereNumber('id');
+        });
+
+        Route::prefix('inventory')->group(function () {
+            Route::get('warehouses', [InventoryCatalogController::class, 'warehouses']);
+            Route::get('warehouses/{id}', [InventoryCatalogController::class, 'showWarehouse'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_CATALOG,CREATE')->post('warehouses', [InventoryCatalogController::class, 'storeWarehouse']);
+            Route::middleware('internal.fn:INVENTORY_CATALOG,UPDATE')->put('warehouses/{id}', [InventoryCatalogController::class, 'updateWarehouse'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_CATALOG,DELETE')->delete('warehouses/{id}', [InventoryCatalogController::class, 'destroyWarehouse'])->whereNumber('id');
+
+            Route::get('lookup-types', [InventoryCatalogController::class, 'lookupTypes']);
+            Route::get('lookups/{typeCode}', [InventoryCatalogController::class, 'lookupValues']);
+            Route::get('lookup-values/{id}', [InventoryCatalogController::class, 'showLookupValue'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_CATALOG,CREATE')->post('lookup-values', [InventoryCatalogController::class, 'storeLookupValue']);
+            Route::middleware('internal.fn:INVENTORY_CATALOG,UPDATE')->put('lookup-values/{id}', [InventoryCatalogController::class, 'updateLookupValue'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_CATALOG,DELETE')->delete('lookup-values/{id}', [InventoryCatalogController::class, 'destroyLookupValue'])->whereNumber('id');
+
+            Route::middleware('internal.fn:INVENTORY_DASHBOARD,VIEW')->get('dashboard/summary', [InventoryInsightController::class, 'summary']);
+            Route::middleware('internal.fn:INVENTORY_REPORT,VIEW')->get('reports', [InventoryInsightController::class, 'index']);
+            Route::middleware('internal.fn:INVENTORY_REPORT,EXPORT')->get('reports/export', [InventoryInsightController::class, 'export']);
+
+            Route::middleware('internal.fn:INVENTORY_SESSION,IMPORT')->post('sessions/{id}/import/preview', [InventoryTransferController::class, 'previewItems'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,IMPORT')->post('sessions/{id}/import/confirm', [InventoryTransferController::class, 'confirmItems'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,IMPORT_BOOK_QUANTITY')->post('sessions/{id}/book-quantities/import/preview', [InventoryTransferController::class, 'previewBook'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,IMPORT_BOOK_QUANTITY')->post('sessions/{id}/book-quantities/import/confirm', [InventoryTransferController::class, 'confirmBook'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW_IMPORT_STATUS')->get('imports/{uuid}', [InventoryTransferController::class, 'show'])->whereUuid('uuid');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW_IMPORT_ERRORS')->get('imports/{uuid}/errors', [InventoryTransferController::class, 'errors'])->whereUuid('uuid');
+            Route::middleware('internal.fn:INVENTORY_SESSION,DOWNLOAD_ORIGINAL')->get('imports/{uuid}/original', [InventoryTransferController::class, 'original'])->whereUuid('uuid');
+            Route::get('sessions/{id}/export/chemicals', [InventoryTransferController::class, 'exportChemicals'])->whereNumber('id');
+            Route::get('sessions/{id}/export/equipment', [InventoryTransferController::class, 'exportEquipment'])->whereNumber('id');
+            Route::get('sessions/{id}/export', [InventoryTransferController::class, 'export'])->whereNumber('id');
+
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions', [InventorySessionController::class, 'index']);
+            Route::middleware('internal.fn:INVENTORY_SESSION,CREATE')->post('sessions', [InventorySessionController::class, 'store']);
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{id}/members', [InventorySessionController::class, 'members'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,MANAGE_MEMBERS')->put('sessions/{id}/members', [InventorySessionController::class, 'syncMembers'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{id}/activity', [InventorySessionController::class, 'activity'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{id}/activity-logs', [InventorySessionController::class, 'activityLogs'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{id}/statistics', [InventoryInsightController::class, 'statistics'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,START')->post('sessions/{id}/start', [InventorySessionController::class, 'start'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,SUBMIT')->post('sessions/{id}/submit', [InventorySessionController::class, 'submit'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,COMPLETE')->post('sessions/{id}/complete', [InventorySessionController::class, 'complete'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,CANCEL')->post('sessions/{id}/cancel', [InventorySessionController::class, 'cancel'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{id}/chemicals', [InventorySessionController::class, 'chemicals'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,ADD_LINE')->post('sessions/{id}/chemicals', [InventorySessionController::class, 'storeChemical'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{id}/equipment', [InventorySessionController::class, 'equipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,ADD_LINE')->post('sessions/{id}/equipment', [InventorySessionController::class, 'storeEquipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW_BOOK_QUANTITY')->get('sessions/{id}/book-quantities', [InventorySessionController::class, 'bookQuantities'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{session}/images/{kind}/{item}/attachments/{attachment}', [InventoryTransferController::class, 'galleryFile'])->whereNumber('session')->whereNumber('item')->whereNumber('attachment')->where('kind', 'chemical|equipment');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{session}/images/{kind}/{item}', [InventoryTransferController::class, 'gallery'])->whereNumber('session')->whereNumber('item')->where('kind', 'chemical|equipment');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('sessions/{id}', [InventorySessionController::class, 'show'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,UPDATE')->put('sessions/{id}', [InventorySessionController::class, 'update'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,DELETE')->delete('sessions/{id}', [InventorySessionController::class, 'destroy'])->whereNumber('id');
+
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('chemicals/{id}', [InventoryLineController::class, 'showChemical'])->whereNumber('id');
+            Route::put('chemicals/{id}', [InventoryLineController::class, 'updateChemical'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,DELETE_LINE')->delete('chemicals/{id}', [InventoryLineController::class, 'destroyChemical'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,COUNT')->post('chemicals/{id}/count', [InventoryLineController::class, 'countChemical'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,SUBMIT')->post('chemicals/{id}/submit', [InventoryLineController::class, 'submitChemical'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,APPROVE')->post('chemicals/{id}/approve', [InventoryLineController::class, 'approveChemical'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,REJECT')->post('chemicals/{id}/reject', [InventoryLineController::class, 'rejectChemical'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,REJECT')->post('chemicals/{id}/request-recount', [InventoryLineController::class, 'requestRecountChemical'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,UPDATE_BOOK_QUANTITY')->patch('chemicals/{id}/book-quantity', [InventoryLineController::class, 'updateChemicalBook'])->whereNumber('id');
+
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('equipment/{id}', [InventoryLineController::class, 'showEquipment'])->whereNumber('id');
+            Route::put('equipment/{id}', [InventoryLineController::class, 'updateEquipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,DELETE_LINE')->delete('equipment/{id}', [InventoryLineController::class, 'destroyEquipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,COUNT')->post('equipment/{id}/count', [InventoryLineController::class, 'countEquipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,SUBMIT')->post('equipment/{id}/submit', [InventoryLineController::class, 'submitEquipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,APPROVE')->post('equipment/{id}/approve', [InventoryLineController::class, 'approveEquipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,REJECT')->post('equipment/{id}/reject', [InventoryLineController::class, 'rejectEquipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,REJECT')->post('equipment/{id}/request-recount', [InventoryLineController::class, 'requestRecountEquipment'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,UPDATE_BOOK_QUANTITY')->patch('equipment/{id}/book-quantity', [InventoryLineController::class, 'updateEquipmentBook'])->whereNumber('id');
+
+            Route::middleware('internal.fn:INVENTORY_SESSION,COUNT')->post('chemicals/{id}/attachments', [InventoryTransferController::class, 'storeChemicalPhoto'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,COUNT')->post('equipment/{id}/attachments', [InventoryTransferController::class, 'storeEquipmentPhoto'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('attachments/{id}/download', [InventoryTransferController::class, 'downloadPhoto'])->whereNumber('id');
+            Route::middleware('internal.fn:INVENTORY_SESSION,COUNT')->delete('attachments/{id}', [InventoryTransferController::class, 'deletePhoto'])->whereNumber('id');
         });
     });
 });

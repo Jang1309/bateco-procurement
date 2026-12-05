@@ -8,6 +8,8 @@
  */
 import {
   appendResponseHeader,
+  deleteCookie,
+  getCookie,
   getQuery,
   getRequestURL,
   sendRedirect,
@@ -88,13 +90,30 @@ function loginFailedUrl(): string {
 function resolveAppTheme(): AppTheme {
   const config = useRuntimeConfig()
   const code = String(config.public.appCode || 'procurement').trim().toLowerCase()
-  return APP_THEMES[code] || APP_THEMES.procurement
+  return APP_THEMES[code] ?? APP_THEMES.procurement!
 }
 
 function resolvePostLoginPath(userType: string | undefined): string {
   if (userType === 'supplier') return '/supplier'
   if (userType === 'internal' || userType === 'other') return '/'
   return '/login?error=sso_failed'
+}
+
+function safeReturnPath(value: string | undefined): string | null {
+  if (!value || value.length > 512) return null
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(value)
+    if (decodeURIComponent(decoded) !== decoded) return null
+  } catch {
+    return null
+  }
+  if (!decoded.startsWith('/') || decoded.startsWith('//') || decoded.includes('\\') || decoded.includes('://') || decoded.includes('..')) return null
+  if (decoded.includes('%') || /\s/.test(decoded)) return null
+  for (let index = 0; index < decoded.length; index += 1) {
+    if (decoded.charCodeAt(index) < 32) return null
+  }
+  return decoded
 }
 
 function escapeHtml(value: string): string {
@@ -242,7 +261,7 @@ export default defineEventHandler(async (event) => {
     const upstream = await $fetch.raw(`${backendBase}/auth/sso/verify-code`, {
       method: 'POST',
       headers: {
-        Accept: 'application/json',
+        'Accept': 'application/json',
         'Content-Type': 'application/json'
       },
       body: {
@@ -287,7 +306,9 @@ export default defineEventHandler(async (event) => {
       refreshMaxAge: maxAgeFromExpiresAt(data.refresh_expires_at)
     })
 
-    const destination = resolvePostLoginPath(userType)
+    const remembered = userType === 'supplier' ? null : safeReturnPath(getCookie(event, 'procurement_return'))
+    deleteCookie(event, 'procurement_return', { path: '/' })
+    const destination = remembered ?? resolvePostLoginPath(userType)
     setHeader(event, 'content-type', 'text/html; charset=utf-8')
     setHeader(event, 'cache-control', 'no-store')
     return renderOverlayHtml(destination, theme)

@@ -380,6 +380,7 @@ export function useQuotationRequestPage() {
     const id = getRowId(row)
     if (id == null) return
     editRequestId.value = id
+    editItemsAssignedTab.value = 'all'
     editModalOpen.value = true
   }
 
@@ -1064,6 +1065,7 @@ export function useQuotationRequestPage() {
   const supplierPickerProductLabelById = ref<Record<number, string>>({})
   const supplierPickerTaxNoToProductLabels = ref<Record<string, string[]>>({})
   const editItemsSelectedCount = ref(0)
+  const editItemsAssignedTab = ref<'all' | 'no' | 'yes'>('all')
   const editItemsSelectedCancellableCount = ref(0)
   const editItemsSelectedDeletableCount = ref(0)
   const addItemsDrawerOpen = ref(false)
@@ -1253,7 +1255,8 @@ export function useQuotationRequestPage() {
     if (!canSendRfq.value) return false
     const { activeItemIds, supplierAssignments } = editBaseline.value
     if (activeItemIds.length === 0) return false
-    return activeItemIds.every(itemId =>
+    // Partial send: at least one line with a supplier; the rest can be assigned + sent later.
+    return activeItemIds.some(itemId =>
       normalizeSupplierTaxNoList(supplierAssignments[itemId]).length > 0
     )
   })
@@ -3883,10 +3886,24 @@ export function useQuotationRequestPage() {
     }
   }
 
+  // Closing (X / Hủy / click outside) discards the draft; only Xác nhận applies it.
+  function confirmSupplierPicker() {
+    const count = supplierPickerEditingItemIds.value.length
+    applySupplierPickerToRow()
+    onSupplierPickerUpdateOpen(false)
+    if (count > 0) {
+      toast.add({
+        title: t('quotation.supplierAssignApplied', { count }),
+        description: t('quotation.supplierAssignSaveHint'),
+        color: 'success',
+        icon: 'i-lucide-circle-check'
+      })
+    }
+  }
+
   function onSupplierPickerUpdateOpen(next: boolean) {
     supplierPickerOpen.value = next
     if (!next) {
-      applySupplierPickerToRow()
       supplierPickerEditingItemIds.value = []
       supplierPickerBulkMode.value = false
       clearBulkMultiProductContext()
@@ -4540,7 +4557,10 @@ export function useQuotationRequestPage() {
         const filterModel = (request.filterModel ?? {}) as Record<string, unknown>
         return {
           ...payload,
-          filters: Object.keys(filterModel).length > 0 ? filterModel : undefined
+          filters: Object.keys(filterModel).length > 0 ? filterModel : undefined,
+          assigned: editItemsAssignedTab.value === 'all' ? undefined : editItemsAssignedTab.value,
+          // include unsaved (draft) assignments so the tabs match what the user sees
+          assigned_item_ids: editItemsAssignedTab.value === 'all' ? undefined : editItemsAssignedIdsCsv.value
         }
       },
       async (payload) => {
@@ -4552,6 +4572,23 @@ export function useQuotationRequestPage() {
       }
     )
   }
+
+  const editItemsAssignedIdsCsv = computed(() =>
+    Object.entries(currentSupplierAssignments.value)
+      .filter(([, taxNos]) => normalizeSupplierTaxNoList(taxNos).length > 0)
+      .map(([itemId]) => itemId)
+      .join(',')
+  )
+
+  watch(editItemsAssignedTab, () => {
+    clearEditItemsSelection()
+    editGridApi.value?.purgeInfiniteCache()
+  })
+
+  // Move rows between tabs right after assigning (Xác nhận) without saving first.
+  watch(editItemsAssignedIdsCsv, () => {
+    if (editItemsAssignedTab.value !== 'all') editGridApi.value?.purgeInfiniteCache()
+  })
 
   function onEditGridReady(params: GridReadyEvent) {
     editGridApi.value = params.api
@@ -5479,6 +5516,7 @@ export function useQuotationRequestPage() {
     supplierPickerRows,
     supplierPickerLoading,
     supplierPickerDraftTaxNos,
+    confirmSupplierPicker,
     supplierPickerPage,
     supplierPickerLastPage,
     supplierPickerPageSize,
@@ -5487,6 +5525,7 @@ export function useQuotationRequestPage() {
     supplierPickerBulkMode,
     supplierPickerShowProductTooltips,
     editItemsSelectedCount,
+    editItemsAssignedTab,
     editItemsSelectedCancellableCount,
     editItemsSelectedDeletableCount,
     editItemsRowSelection,

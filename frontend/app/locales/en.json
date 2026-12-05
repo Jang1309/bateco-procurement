@@ -361,6 +361,7 @@
     "goTo": "Go to"
   },
   "common": {
+    "confirm": "Confirm",
     "agree": "Agree",
     "cancel": "Cancel",
     "createNew": "Create new",
@@ -418,11 +419,6 @@
     "createdAt": "Created at",
     "personInCharge": "Person in charge",
     "requestedSpecification": "Requested specification"
-  },
-  "cookie": {
-    "accept": "Accept",
-    "optOut": "Opt out",
-    "title": "We use first-party cookies to enhance your experience on our website."
   },
   "format": {
     "intlLocale": "en-US"
@@ -1017,14 +1013,19 @@
     "supplierStatusWaitingBuyer": "Submitted — awaiting buyer",
     "tabDescQuotationItems": "Compare line-level responses. Return to supplier when price or reasons need correction.",
     "tabDescQuotationItemsFocus": "Product lines in this supplier quotation (price, MOQ, no-quote and return reasons).",
-    "tabDescRequestItems": "Assign suppliers per product (required before Send). Cancel lines while RFQ is awaiting response or evaluation.",
+    "tabDescRequestItems": "Assign suppliers per product. You can send the assigned products first and assign/send the rest later. Cancel lines while RFQ is awaiting response or evaluation.",
     "tabEvaluation": "Review & close",
     "tabProductsAndSuppliers": "Products & suppliers",
     "tabQuotationItemsFocus": "Quotation product items",
     "tabRelatedQuotations": "Related quotations",
     "tabRequestItemsShort": "Quotation request products",
     "update": "Save",
-    "updateSuccess": "Updated successfully"
+    "updateSuccess": "Updated successfully",
+    "itemsTabAll": "All",
+    "itemsTabUnassigned": "No supplier",
+    "itemsTabAssigned": "Supplier assigned",
+    "supplierAssignApplied": "Supplier assigned to {{count}} product(s)",
+    "supplierAssignSaveHint": "Click Save to keep the changes."
   },
   "quotationReview": {
     "actionApprove": "Approve",

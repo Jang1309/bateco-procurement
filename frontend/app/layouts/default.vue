@@ -15,7 +15,6 @@ import {
 } from '~/utils/sidebarItems'
 import { useTranslation } from 'i18next-vue'
 
-const toast = useToast()
 const route = useRoute()
 const router = useRouter()
 const open = ref(false)
@@ -203,27 +202,6 @@ function buildCommandItems(items: NavigationMenuItem[]): CommandPaletteItem[] {
 const groups = computed<CommandPaletteGroup[]>(() => [
   { id: 'links', label: t('commandPalette.goTo'), items: buildCommandItems(currentLinks.value) }
 ])
-
-const cookieConsent = useCookie('cookie-consent')
-onMounted(() => {
-  if (cookieConsent.value === 'accepted') return
-  toast.add({
-    title: t('cookie.title'),
-    icon: 'i-lucide-cookie',
-    duration: 0,
-    close: false,
-    actions: [{
-      label: t('cookie.accept'),
-      color: 'neutral',
-      variant: 'outline',
-      onClick: () => { cookieConsent.value = 'accepted' }
-    }, {
-      label: t('cookie.optOut'),
-      color: 'neutral',
-      variant: 'ghost'
-    }]
-  })
-})
 </script>
 
 <template>

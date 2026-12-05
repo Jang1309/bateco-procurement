@@ -334,7 +334,6 @@ return [
         'val_update_status' => 'The quotation request can only be updated when it is in draft or pending response status.',
         'val_send_status' => 'The quotation request can only be sent when it is in draft status.',
         'val_send_no_suppliers' => 'The quotation request has no suppliers assigned. Please assign at least one supplier before sending.',
-        'val_send_items_unassigned' => ':count product line(s) still have no supplier assigned. Assign a supplier to every line before sending.',
         'val_send_estimated_date_out_of_range' => ':count product line(s) have an estimated quotation date outside the allowed range (:min – :max). Update those dates before sending.',
         'complete_ok' => 'Quotation request completed.',
         'extend_ok' => 'Quotation request deadline extended.',

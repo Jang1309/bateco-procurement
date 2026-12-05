@@ -415,6 +415,22 @@ class QuotationRequestService
         $items = $this->applyHydratedItemFilters($items, $filters, self::EDIT_ITEMS_SORTABLE_COLUMNS);
         $items = $this->applyHydratedItemSort($items, $sort, $order, self::EDIT_ITEMS_SORTABLE_COLUMNS);
 
+        // Tab "Chưa gán NCC" / "Đã gán NCC": a line is assigned once it has any quotation_item.
+        // The draft UI keeps unsaved assignments client-side and sends them as assigned_item_ids.
+        $assigned = (string) ($params['assigned'] ?? '');
+        if (in_array($assigned, ['yes', 'no'], true) && $items !== []) {
+            $assignedIds = array_fill_keys(
+                array_key_exists('assigned_item_ids', $params)
+                    ? array_map('intval', array_filter(explode(',', (string) $params['assigned_item_ids'])))
+                    : $this->quotationRepository->itemIdsWithQuotationItemsForRequest($id),
+                true
+            );
+            $items = array_values(array_filter(
+                $items,
+                static fn (array $item): bool => isset($assignedIds[(int) $item['id']]) === ($assigned === 'yes')
+            ));
+        }
+
         $paginated = $this->paginateHydratedItems($items, $page, $perPage);
         $items = $paginated['items'];
         $total = $paginated['total'];
@@ -879,12 +895,8 @@ class QuotationRequestService
             throw ValidationException::withMessages(['id' => [__('api.quotation_request.val_send_no_suppliers')]]);
         }
 
-        $missingLines = $this->quotationRequestRepository->findItemIdsWithoutQuotationItems($id);
-        if ($missingLines !== []) {
-            throw ValidationException::withMessages(['id' => [
-                __('api.quotation_request.val_send_items_unassigned', ['count' => count($missingLines)]),
-            ]]);
-        }
+        // Partial send allowed: unassigned lines stay on the RFQ and can be assigned + sent later
+        // (addSuppliersToRequest works while pending_response / pending_evaluation).
 
         $today = Carbon::today()->toDateString();
         $expiredDate = trim((string) ($request->expired_date ?? ''));

@@ -408,33 +408,7 @@ class QuotationRequestRepository
     }
 
     /**
-     * @return list<int> quotation_request_item ids missing any quotation_item
-     */
-    public function findItemIdsWithoutQuotationItems(int $requestId): array
-    {
-        $allItemIds = DB::connection('procurement')->table('quotation_request_items')
-            ->where('quotation_request_id', $requestId)
-            ->where('status_id', '!=', QuotationStatus::idOf(QuotationStatus::SLUG_CANCELLED))
-            ->pluck('id')
-            ->map(static fn ($id) => (int) $id)
-            ->all();
-
-        if ($allItemIds === []) {
-            return [];
-        }
-
-        $covered = DB::connection('procurement')->table('quotation_items')
-            ->whereIn('quotation_request_item_id', $allItemIds)
-            ->distinct()
-            ->pluck('quotation_request_item_id')
-            ->map(static fn ($id) => (int) $id)
-            ->all();
-
-        return array_values(array_diff($allItemIds, $covered));
-    }
-
-    /**
-     * RFQ sẵn sàng gửi: có ≥1 dòng active, mọi dòng active đã gán NCC, và có ≥1 quotation nháp.
+     * RFQ sẵn sàng gửi: có ≥1 dòng active đã gán NCC và có ≥1 quotation nháp (cho phép gửi một phần).
      *
      * @param  list<int>  $requestIds
      * @return list<int>
@@ -484,7 +458,7 @@ class QuotationRequestRepository
         foreach ($requestIds as $requestId) {
             $active = $activeItemCounts[$requestId] ?? 0;
             $assigned = $assignedItemCounts[$requestId] ?? 0;
-            if ($active > 0 && $assigned === $active && isset($withDraftSet[$requestId])) {
+            if ($active > 0 && $assigned > 0 && isset($withDraftSet[$requestId])) {
                 $ready[] = $requestId;
             }
         }

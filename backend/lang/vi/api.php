@@ -334,7 +334,6 @@ return [
         'val_update_status' => 'Chỉ được cập nhật khi trạng thái là nháp hoặc đang chờ phản hồi.',
         'val_send_status' => 'Chỉ được gửi khi trạng thái là nháp.',
         'val_send_no_suppliers' => 'Yêu cầu báo giá chưa được gán nhà cung cấp nào. Vui lòng chọn nhà cung cấp trước khi gửi.',
-        'val_send_items_unassigned' => 'Còn :count dòng sản phẩm chưa gán nhà cung cấp. Vui lòng gán NCC cho tất cả dòng trước khi gửi.',
         'val_send_estimated_date_out_of_range' => 'Có :count dòng sản phẩm có ngày cần báo giá nằm ngoài khoảng cho phép (:min – :max). Vui lòng cập nhật trước khi gửi.',
         'complete_ok' => 'Đã hoàn thành yêu cầu báo giá.',
         'extend_ok' => 'Đã gia hạn yêu cầu báo giá.',

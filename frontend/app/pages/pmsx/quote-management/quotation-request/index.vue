@@ -99,6 +99,7 @@ const {
   supplierPickerRows,
   supplierPickerLoading,
   supplierPickerDraftTaxNos,
+  confirmSupplierPicker,
   supplierPickerPage,
   supplierPickerLastPage,
   supplierPickerPageSize,
@@ -107,6 +108,7 @@ const {
   supplierPickerBulkMode,
   supplierPickerShowProductTooltips,
   editItemsSelectedCount,
+  editItemsAssignedTab,
   editItemsSelectedDeletableCount,
   editItemsRowSelection,
   supplierTaxNosByItemId,
@@ -811,10 +813,26 @@ watch(relatedQuotationsDrawerOpen, (open) => {
             size="md"
             :title="t('quotation.addSupplierTooltip')"
             :show-close="true"
-            :dismissible="false"
+            :dismissible="true"
             :ui="{ body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-4 sm:p-6' }"
             @update:open="onSupplierPickerUpdateOpen"
           >
+            <template #footer>
+              <div class="flex w-full justify-end gap-2">
+                <UButton
+                  :label="t('common.cancel')"
+                  color="neutral"
+                  variant="ghost"
+                  @click="onSupplierPickerUpdateOpen(false)"
+                />
+                <UButton
+                  :label="t('common.confirm')"
+                  icon="i-lucide-check"
+                  color="primary"
+                  @click="confirmSupplierPicker"
+                />
+              </div>
+            </template>
             <template #body>
               <div ref="supplierPickerMountRef" class="supplier-picker-shell">
                 <CommonCommandPalette
@@ -849,6 +867,18 @@ watch(relatedQuotationsDrawerOpen, (open) => {
               </div>
             </template>
           </CommonModal>
+
+          <UTabs
+            v-model="editItemsAssignedTab"
+            :items="[
+              { label: t('quotation.itemsTabAll'), value: 'all' },
+              { label: t('quotation.itemsTabUnassigned'), value: 'no' },
+              { label: t('quotation.itemsTabAssigned'), value: 'yes' }
+            ]"
+            :content="false"
+            variant="link"
+            size="sm"
+          />
 
           <CommonAgGrid
             :pagination="true"

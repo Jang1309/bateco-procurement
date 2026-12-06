@@ -86,6 +86,7 @@ class QuotationDocService
             $quotation = $bizDocId !== '' ? ($quotationByBizDocId[$bizDocId] ?? null) : null;
             if ($quotation !== null) {
                 $item['id'] = (int) $quotation['id'];
+                $item['quotation_request_code'] = $quotation['quotation_request_code'];
                 if ($quotation['expired_date'] !== null) {
                     $item['expired_date'] = $quotation['expired_date'];
                 }
@@ -106,7 +107,7 @@ class QuotationDocService
 
     /**
      * @param  list<string>  $bizDocIds
-     * @return array<string, array{id: int, expired_date: ?string}>
+     * @return array<string, array{id: int, expired_date: ?string, quotation_request_code: ?string}>
      */
     private function mapQuotationsByBizDocIds(array $bizDocIds): array
     {
@@ -115,8 +116,14 @@ class QuotationDocService
         }
 
         $rows = DB::connection('procurement')->table('quotations')
-            ->whereIn('biz_doc_id_qr', $bizDocIds)
-            ->get(['id', 'biz_doc_id_qr', 'expired_date']);
+            ->leftJoin('quotation_requests', 'quotation_requests.id', '=', 'quotations.quotation_request_id')
+            ->whereIn('quotations.biz_doc_id_qr', $bizDocIds)
+            ->get([
+                'quotations.id',
+                'quotations.biz_doc_id_qr',
+                'quotations.expired_date',
+                'quotation_requests.code as quotation_request_code',
+            ]);
 
         $map = [];
         foreach ($rows as $row) {
@@ -128,6 +135,7 @@ class QuotationDocService
             $map[$bizDocId] = [
                 'id' => (int) $row->id,
                 'expired_date' => $row->expired_date !== null ? (string) $row->expired_date : null,
+                'quotation_request_code' => $row->quotation_request_code !== null ? (string) $row->quotation_request_code : null,
             ];
         }
 

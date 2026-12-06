@@ -119,7 +119,8 @@
       "unit_price_after_tax": "Unit price (incl. VAT)",
       "unit_price_before_tax": "Unit price (excl. VAT)",
       "updated_at": "Last updated",
-      "username": "Username"
+      "username": "Username",
+      "request_description": "Description"
     },
     "locale": {
       "after": "After",
@@ -1025,7 +1026,8 @@
     "itemsTabUnassigned": "No supplier",
     "itemsTabAssigned": "Supplier assigned",
     "supplierAssignApplied": "Supplier assigned to {{count}} product(s)",
-    "supplierAssignSaveHint": "Click Save to keep the changes."
+    "supplierAssignSaveHint": "Click Save to keep the changes.",
+    "sendPartialConfirm": "{{count}} product(s) have no supplier yet. They won't be sent now and stay on this RFQ to assign and send later. Continue?"
   },
   "quotationReview": {
     "actionApprove": "Approve",

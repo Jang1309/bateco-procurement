@@ -1261,6 +1261,13 @@ export function useQuotationRequestPage() {
     )
   })
 
+  const sendRfqUnassignedCount = computed(() => {
+    const { activeItemIds, supplierAssignments } = editBaseline.value
+    return activeItemIds.filter(itemId =>
+      normalizeSupplierTaxNoList(supplierAssignments[itemId]).length === 0
+    ).length
+  })
+
   const canShowSendRfq = computed(() =>
     canSendRfq.value && rfqReadyToSend.value && !hasUnsavedEditableChanges.value
   )
@@ -3986,6 +3993,18 @@ export function useQuotationRequestPage() {
         tooltipValueGetter: ({ value }) => String(value ?? '')
       },
       {
+        field: 'customer_name',
+        headerName: colLabel('customer_name'),
+        headerTooltip: colLabel('customer_name'),
+        tooltipValueGetter: ({ value }) => String(value ?? '')
+      },
+      {
+        field: 'request_description',
+        headerName: colLabel('request_description'),
+        headerTooltip: colLabel('request_description'),
+        tooltipValueGetter: ({ value }) => String(value ?? '')
+      },
+      {
         field: 'current_quantity',
         headerName: colLabel('current_quantity'),
         headerTooltip: colLabel('current_quantity'),
@@ -4579,6 +4598,15 @@ export function useQuotationRequestPage() {
       .map(([itemId]) => itemId)
       .join(',')
   )
+
+  // shortcut: counts cover active (non-cancelled) lines only, so "Tất cả" can differ from the grid total when lines were cancelled.
+  const editItemsTabCounts = computed(() => {
+    const ids = editBaseline.value.activeItemIds
+    const assigned = ids.filter(id =>
+      normalizeSupplierTaxNoList(currentSupplierAssignments.value[id]).length > 0
+    ).length
+    return { all: ids.length, no: ids.length - assigned, yes: assigned }
+  })
 
   watch(editItemsAssignedTab, () => {
     clearEditItemsSelection()
@@ -5517,6 +5545,7 @@ export function useQuotationRequestPage() {
     supplierPickerLoading,
     supplierPickerDraftTaxNos,
     confirmSupplierPicker,
+    sendRfqUnassignedCount,
     supplierPickerPage,
     supplierPickerLastPage,
     supplierPickerPageSize,
@@ -5526,6 +5555,7 @@ export function useQuotationRequestPage() {
     supplierPickerShowProductTooltips,
     editItemsSelectedCount,
     editItemsAssignedTab,
+    editItemsTabCounts,
     editItemsSelectedCancellableCount,
     editItemsSelectedDeletableCount,
     editItemsRowSelection,

@@ -234,6 +234,15 @@ export function useQuotationPage() {
         tooltipValueGetter: ({ value }) => String(value ?? '')
       },
       {
+        // joined after paging from local quotations (list itself comes from Bravo), so no server sort/filter
+        field: 'quotation_request_code',
+        headerName: colLabel('quotation_request_code'),
+        headerTooltip: colLabel('quotation_request_code'),
+        sortable: false,
+        filter: false,
+        tooltipValueGetter: ({ value }) => String(value ?? '')
+      },
+      {
         field: 'supplier_name',
         headerName: colLabel('company_name'),
         headerTooltip: colLabel('company_name'),

@@ -22,6 +22,8 @@ class ListRequest extends ApiFormRequest
             'status' => ['sometimes', 'nullable', 'in:all,draft,pending_response,pending_evaluation,returned,completed,cancelled,pending_approval,approved,rejected'],
             'quotation_request_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'filters' => ['sometimes', 'array'],
+            'assigned' => ['sometimes', 'nullable', 'in:all,yes,no'],
+            'assigned_item_ids' => ['sometimes', 'nullable', 'string', 'max:20000', 'regex:/^[0-9,]*$/'],
         ];
     }
 }

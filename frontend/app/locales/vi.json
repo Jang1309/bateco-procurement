@@ -119,7 +119,8 @@
       "unit_price_after_tax": "Đơn giá (sau thuế)",
       "unit_price_before_tax": "Đơn giá (trước thuế)",
       "updated_at": "Cập nhật lần cuối",
-      "username": "Tài khoản"
+      "username": "Tài khoản",
+      "request_description": "Diễn giải"
     },
     "locale": {
       "after": "Sau",
@@ -361,6 +362,7 @@
     "goTo": "Đi tới"
   },
   "common": {
+    "confirm": "Xác nhận",
     "agree": "Đồng ý",
     "cancel": "Hủy",
     "createNew": "Tạo mới",
@@ -418,11 +420,6 @@
     "createdAt": "Ngày tạo",
     "personInCharge": "Người phụ trách",
     "requestedSpecification": "Thông số kỹ thuật yêu cầu"
-  },
-  "cookie": {
-    "accept": "Chấp nhận",
-    "optOut": "Từ chối",
-    "title": "Chúng tôi dùng cookie để cải thiện trải nghiệm trên website."
   },
   "format": {
     "intlLocale": "vi-VN"
@@ -1017,14 +1014,20 @@
     "supplierStatusWaitingBuyer": "Đã gửi, chờ bên mua",
     "tabDescQuotationItems": "So sánh phản hồi từng dòng. Trả lại NCC khi cần chỉnh sửa giá hoặc lý do.",
     "tabDescQuotationItemsFocus": "Chi tiết từng dòng sản phẩm trong báo giá NCC (giá, MOQ, lý do không báo giá / trả lại).",
-    "tabDescRequestItems": "Gán NCC cho từng sản phẩm (bắt buộc trước khi Gửi). Có thể hủy dòng khi RFQ đang chờ NCC hoặc chờ đánh giá.",
+    "tabDescRequestItems": "Gán NCC cho từng sản phẩm. Có thể gửi trước các sản phẩm đã gán NCC, phần còn lại gán và gửi bổ sung sau. Có thể hủy dòng khi RFQ đang chờ NCC hoặc chờ đánh giá.",
     "tabEvaluation": "Xử lý / Tổng hợp",
     "tabProductsAndSuppliers": "Sản phẩm & NCC",
     "tabQuotationItemsFocus": "Báo giá sản phẩm",
     "tabRelatedQuotations": "Báo giá liên quan",
     "tabRequestItemsShort": "Sản phẩm yêu cầu báo giá",
     "update": "Cập nhật",
-    "updateSuccess": "Cập nhật thành công"
+    "updateSuccess": "Cập nhật thành công",
+    "itemsTabAll": "Tất cả",
+    "itemsTabUnassigned": "Chưa gán NCC",
+    "itemsTabAssigned": "Đã gán NCC",
+    "supplierAssignApplied": "Đã gán NCC cho {{count}} sản phẩm",
+    "supplierAssignSaveHint": "Bấm Cập nhật để lưu thay đổi.",
+    "sendPartialConfirm": "Còn {{count}} mục chưa gán NCC. Các mục này sẽ chưa được gửi và vẫn nằm trong yêu cầu báo giá để gán, gửi bổ sung sau. Tiếp tục gửi?"
   },
   "quotationReview": {
     "actionApprove": "Phê duyệt",

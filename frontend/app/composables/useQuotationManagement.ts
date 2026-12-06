@@ -73,6 +73,8 @@ export interface QuotationRequestItemRow {
   estimated_time_delivery?: string | null
   project_name?: string | null
   current_quantity?: number | string | null
+  customer_name?: string | null
+  request_description?: string | null
   remark?: string | null
   arr_row_id_pr?: string[] | string
   arr_company_code?: string[] | string

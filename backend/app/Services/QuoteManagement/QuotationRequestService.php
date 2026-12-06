@@ -64,7 +64,7 @@ class QuotationRequestService
     ];
 
     private const EDIT_ITEMS_SORTABLE_COLUMNS = [
-        'project_code', 'item_code', 'item_name',
+        'project_code', 'item_code', 'item_name', 'project_name', 'customer_name', 'request_description',
         'specifications', 'unit', 'quantity', 'original_amount', 'estimated_quotation_date',
         'created_at', 'updated_at',
     ];
@@ -414,6 +414,22 @@ class QuotationRequestService
         $items = $this->applyHydratedItemSearch($items, $search, $searchableFields);
         $items = $this->applyHydratedItemFilters($items, $filters, self::EDIT_ITEMS_SORTABLE_COLUMNS);
         $items = $this->applyHydratedItemSort($items, $sort, $order, self::EDIT_ITEMS_SORTABLE_COLUMNS);
+
+        // Tab "Chưa gán NCC" / "Đã gán NCC": a line is assigned once it has any quotation_item.
+        // The draft UI keeps unsaved assignments client-side and sends them as assigned_item_ids.
+        $assigned = (string) ($params['assigned'] ?? '');
+        if (in_array($assigned, ['yes', 'no'], true) && $items !== []) {
+            $assignedIds = array_fill_keys(
+                array_key_exists('assigned_item_ids', $params)
+                    ? array_map('intval', array_filter(explode(',', (string) $params['assigned_item_ids'])))
+                    : $this->quotationRepository->itemIdsWithQuotationItemsForRequest($id),
+                true
+            );
+            $items = array_values(array_filter(
+                $items,
+                static fn (array $item): bool => isset($assignedIds[(int) $item['id']]) === ($assigned === 'yes')
+            ));
+        }
 
         $paginated = $this->paginateHydratedItems($items, $page, $perPage);
         $items = $paginated['items'];
@@ -879,12 +895,8 @@ class QuotationRequestService
             throw ValidationException::withMessages(['id' => [__('api.quotation_request.val_send_no_suppliers')]]);
         }
 
-        $missingLines = $this->quotationRequestRepository->findItemIdsWithoutQuotationItems($id);
-        if ($missingLines !== []) {
-            throw ValidationException::withMessages(['id' => [
-                __('api.quotation_request.val_send_items_unassigned', ['count' => count($missingLines)]),
-            ]]);
-        }
+        // Partial send allowed: unassigned lines stay on the RFQ and can be assigned + sent later
+        // (addSuppliersToRequest works while pending_response / pending_evaluation).
 
         $today = Carbon::today()->toDateString();
         $expiredDate = trim((string) ($request->expired_date ?? ''));
@@ -900,7 +912,7 @@ class QuotationRequestService
 
         $updated = DB::connection('procurement')->transaction(function () use ($id, $today, $expiredDate): int {
             $updated = $this->quotationRequestRepository->bulkSendRequests([$id], $today, $expiredDate);
-            $this->quotationRequestRepository->bulkUpdateItemStatusByRequestIds(
+            $this->quotationRequestRepository->bulkUpdateAssignedItemStatusByRequestIds(
                 [$id],
                 QuotationStatus::SLUG_PENDING_RESPONSE
             );
@@ -3702,6 +3714,8 @@ class QuotationRequestService
      *   remark: ?string,
      *   project_name: string,
      *   current_quantity: ?float,
+     *   request_description: string,
+     *   customer_name: string,
      * }
      */
     public function resolveRequestItemFieldsFromRowIds(mixed $arrRowId): array
@@ -4529,6 +4543,8 @@ class QuotationRequestService
      *   remark: ?string,
      *   project_name: string,
      *   current_quantity: ?float,
+     *   request_description: string,
+     *   customer_name: string,
      * }
      */
     private function emptyRequestItemFields(): array
@@ -4548,6 +4564,8 @@ class QuotationRequestService
             'remark' => null,
             'project_name' => '',
             'current_quantity' => null,
+            'request_description' => '',
+            'customer_name' => '',
         ];
     }
 
@@ -5115,6 +5133,7 @@ class QuotationRequestService
             ->leftJoin(DB::raw('B20Item WITH (NOLOCK)'), 'B30BizDocDetail.ItemId', '=', 'B20Item.Id')
             ->leftJoin(DB::raw('B20ItemGroup WITH (NOLOCK)'), 'B20Item.itemGroupCode', '=', 'B20ItemGroup.code')
             ->leftJoin(DB::raw('B20Product WITH (NOLOCK)'), 'B30BizDocDetail.ProductId', '=', 'B20Product.Id')
+            ->leftJoin(DB::raw('B20Customer WITH (NOLOCK)'), 'B30BizDoc.CustomerId', '=', 'B20Customer.Id')
             ->where('B30BizDocDetail.IsGroup', 0)
             ->where('B30BizDocDetail.IsActive', 1)
             ->where('B30BizDoc.DocCode', '=', self::BRAVO_REQUEST_INQUIRY_DOC_CODE)
@@ -5139,7 +5158,9 @@ class QuotationRequestService
                 B30BizDocDetail.EstimatedTimeDelivery        AS estimated_time_delivery,
                 B30BizDocDetail.Remark                       AS remark,
                 B20Product.Name                              AS project_name,
-                B30BizDocDetail.CurrentQuantity               AS current_quantity
+                B30BizDocDetail.CurrentQuantity               AS current_quantity,
+                B30BizDoc.Description                        AS request_description,
+                B20Customer.Name                             AS customer_name
             ')
             ->get()
             ->map(static function ($row): array {
@@ -5175,6 +5196,8 @@ class QuotationRequestService
                     'remark' => $row->remark !== null ? trim((string) $row->remark) : null,
                     'project_name' => trim((string) ($row->project_name ?? '')),
                     'current_quantity' => $row->current_quantity !== null ? (float) $row->current_quantity : null,
+                    'request_description' => trim((string) ($row->request_description ?? '')),
+                    'customer_name' => trim((string) ($row->customer_name ?? '')),
                 ];
             })
             ->all();
@@ -5224,6 +5247,8 @@ class QuotationRequestService
             'remark' => $first['remark'] ?? null,
             'project_name' => $first['project_name'] ?? '',
             'current_quantity' => $first['current_quantity'] ?? null,
+            'request_description' => $first['request_description'] ?? '',
+            'customer_name' => $first['customer_name'] ?? '',
         ];
     }
 

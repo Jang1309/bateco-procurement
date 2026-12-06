@@ -99,6 +99,8 @@ const {
   supplierPickerRows,
   supplierPickerLoading,
   supplierPickerDraftTaxNos,
+  confirmSupplierPicker,
+  sendRfqUnassignedCount,
   supplierPickerPage,
   supplierPickerLastPage,
   supplierPickerPageSize,
@@ -107,6 +109,8 @@ const {
   supplierPickerBulkMode,
   supplierPickerShowProductTooltips,
   editItemsSelectedCount,
+  editItemsAssignedTab,
+  editItemsTabCounts,
   editItemsSelectedDeletableCount,
   editItemsRowSelection,
   supplierTaxNosByItemId,
@@ -811,10 +815,26 @@ watch(relatedQuotationsDrawerOpen, (open) => {
             size="md"
             :title="t('quotation.addSupplierTooltip')"
             :show-close="true"
-            :dismissible="false"
+            :dismissible="true"
             :ui="{ body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-4 sm:p-6' }"
             @update:open="onSupplierPickerUpdateOpen"
           >
+            <template #footer>
+              <div class="flex w-full justify-end gap-2">
+                <UButton
+                  :label="t('common.cancel')"
+                  color="neutral"
+                  variant="ghost"
+                  @click="onSupplierPickerUpdateOpen(false)"
+                />
+                <UButton
+                  :label="t('common.confirm')"
+                  icon="i-lucide-check"
+                  color="primary"
+                  @click="confirmSupplierPicker"
+                />
+              </div>
+            </template>
             <template #body>
               <div ref="supplierPickerMountRef" class="supplier-picker-shell">
                 <CommonCommandPalette
@@ -849,6 +869,18 @@ watch(relatedQuotationsDrawerOpen, (open) => {
               </div>
             </template>
           </CommonModal>
+
+          <UTabs
+            v-model="editItemsAssignedTab"
+            :items="[
+              { label: t('quotation.itemsTabAll'), value: 'all', badge: editItemsTabCounts.all },
+              { label: t('quotation.itemsTabUnassigned'), value: 'no', badge: editItemsTabCounts.no },
+              { label: t('quotation.itemsTabAssigned'), value: 'yes', badge: editItemsTabCounts.yes }
+            ]"
+            :content="false"
+            variant="link"
+            size="sm"
+          />
 
           <CommonAgGrid
             :pagination="true"
@@ -967,8 +999,44 @@ watch(relatedQuotationsDrawerOpen, (open) => {
             :disabled="savingRequest || sendingRfq"
             @click="updateQuotationRequestInfo"
           />
+          <UPopover
+            v-if="canShowSendRfq && sendRfqUnassignedCount > 0"
+            arrow
+            :content="{ side: 'top', align: 'end' }"
+          >
+            <UButton
+              :label="t('quotation.actionSendFromModal')"
+              icon="i-lucide-send"
+              color="neutral"
+              variant="soft"
+              :loading="sendingRfq"
+              :disabled="sendingRfq || savingRequest"
+            />
+            <template #content="{ close }">
+              <div class="w-72 space-y-3 p-3">
+                <p class="text-sm text-muted">
+                  {{ t('quotation.sendPartialConfirm', { count: sendRfqUnassignedCount }) }}
+                </p>
+                <div class="flex justify-end gap-2">
+                  <UButton
+                    size="xs"
+                    color="neutral"
+                    variant="ghost"
+                    :label="t('common.cancel')"
+                    @click="close()"
+                  />
+                  <UButton
+                    size="xs"
+                    icon="i-lucide-send"
+                    :label="t('quotation.actionSendFromModal')"
+                    @click="() => { close(); sendRfqFromModal() }"
+                  />
+                </div>
+              </div>
+            </template>
+          </UPopover>
           <UButton
-            v-if="canShowSendRfq"
+            v-else-if="canShowSendRfq"
             :label="t('quotation.actionSendFromModal')"
             icon="i-lucide-send"
             color="neutral"

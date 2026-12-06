@@ -19,12 +19,12 @@ export default defineNuxtPlugin(() => {
     const { language } = useAppLanguage()
     headers.set('Accept-Language', language.value === 'en' ? 'en' : 'vi')
 
-    return requestFetch<T>(url, {
+    return requestFetch(url, {
       ...options,
       baseURL: config.public.apiBase,
       credentials: config.public.authRefreshHttpOnly ? 'include' : 'same-origin',
       headers
-    })
+    }) as Promise<T>
   }
 
   function isLoginRoute() {

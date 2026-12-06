@@ -1,4 +1,4 @@
-import { getRequestHeader } from 'h3'
+import { getRequestHeader, setCookie } from 'h3'
 import { getApiStatus } from '~/utils/response'
 import { isLoginOriginInstance, resolveLoginRedirectUrl } from '~/composables/useAuth'
 import { requiredModuleForPath } from '~/utils/routeAccess'
@@ -32,7 +32,20 @@ export default defineNuxtRouteMiddleware(async (to) => {
    * Query redirect chặn auto-SSO last_app (tránh vòng login ↔ procurement khi /me hoặc SSO callback fail).
    */
   function goToLoginGateway() {
-    const bounce = `/login?redirect=${encodeURIComponent(to.fullPath || '/')}`
+    const path = to.fullPath || '/'
+    if (import.meta.server && path.startsWith('/') && !path.startsWith('//') && !path.includes('://')) {
+      const event = useRequestEvent()
+      if (event) {
+        setCookie(event, 'procurement_return', path, {
+          httpOnly: true,
+          secure: Boolean(useRuntimeConfig().authCookieSecure),
+          sameSite: 'lax',
+          path: '/',
+          maxAge: 600
+        })
+      }
+    }
+    const bounce = `/login?redirect=${encodeURIComponent(path)}`
     const external = resolveLoginRedirectUrl(bounce)
     if (external) {
       return navigateTo(external, { external: true, replace: true })

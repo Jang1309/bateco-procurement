@@ -1,0 +1,21 @@
+---
+description: Quy tắc nghiệp vụ kiểm kê đã chốt. Dùng khi triển khai đợt, dòng hàng, sổ sách, thành viên, hoặc xuất Excel kiểm kê.
+globs: docs/inventory/**,backend/**/Inventory/**,frontend/app/pages/pmsx/inventory/**
+alwaysApply: false
+---
+
+# Inventory business
+
+Một đợt gắn một kho và nhiều thành viên. Thành viên không có vai trò trên bảng `inventory_session_members`.
+
+Đếm online. Không làm offline. Status đợt: `draft`, `in_progress`, `pending_review`, `completed`, `cancelled`. Status dòng: `pending`, `counted`, `pending_review`, `approved`, `recount_required`. `COUNT` lưu số thực tế. `SUBMIT` nộp dòng. `APPROVE` xác nhận và không được xác nhận dòng mình đã đếm. `REJECT` yêu cầu đếm lại. `COMPLETE` chỉ từ `pending_review`. `CANCEL` khóa đợt.
+
+Được thêm dòng tay và dòng phát sinh (`is_unlisted`). Không gộp dòng trùng mã Bravo. Không gộp batch hoặc serial khác nhau. Kho chỉ nằm trên đợt.
+
+`book_quantity` null là chưa có số kế toán. 0 là kế toán xác nhận bằng không. User có `COUNT` không được xem sổ sách dù có thêm function sổ. Che trên API, import, file gốc, export, báo cáo, audit, search, filter và sort. Kết xuất đủ số sổ chỉ với `EXPORT_BOOK_QUANTITY` và actor không có `COUNT`. File đó không thêm cột chênh lệch.
+
+Ảnh upload và xóa bằng `COUNT`, đúng trạng thái dòng và đợt. Không đồng bộ Bravo. Không điều chỉnh tồn kho.
+
+List lookup giữ nguyên chuỗi trong `EXCEL_MAPPING.md`, gồm hai câu "cách ly" khác nhau của hóa chất và thiết bị.
+
+Nếu prompt mới mâu thuẫn rule này hoặc `docs/inventory/DECISIONS.md`, dừng và nêu bằng chứng. Không tự đổi nghiệp vụ đã chốt.

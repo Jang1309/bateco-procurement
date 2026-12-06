@@ -249,6 +249,44 @@ export function createTeamLinksMap(
     })
   }
 
+  const inventoryChildren: NavigationMenuItem[] = []
+  if (hasAccessCode(modules, 'INVENTORY_DASHBOARD')) {
+    inventoryChildren.push({
+      label: t('nav.pmsxInventoryDashboard'),
+      to: '/pmsx/inventory/dashboard',
+      onSelect: closeMenu
+    })
+  }
+  if (hasAccessCode(modules, 'INVENTORY_SESSION')) {
+    inventoryChildren.push({
+      label: t('nav.pmsxInventorySessions'),
+      to: '/pmsx/inventory/sessions',
+      onSelect: closeMenu
+    })
+  }
+  if (hasAccessCode(modules, 'INVENTORY_REPORT')) {
+    inventoryChildren.push({
+      label: t('nav.pmsxInventoryReports'),
+      to: '/pmsx/inventory/reports',
+      onSelect: closeMenu
+    })
+  }
+  if (hasAccessCode(modules, 'INVENTORY_CATALOG')) {
+    inventoryChildren.push({
+      label: t('nav.pmsxInventoryCatalog'),
+      to: '/pmsx/inventory/catalog',
+      onSelect: closeMenu
+    })
+  }
+  if (inventoryChildren.length) {
+    pmsxLinks.push({
+      label: t('nav.pmsxInventorySection'),
+      icon: 'i-lucide-clipboard-check',
+      value: 'quan-ly-kiem-ke',
+      children: inventoryChildren
+    })
+  }
+
   const databaseLinks: NavigationMenuItem[] = []
   if (hasAccessCode(modules, 'PURCHASE_GOODS_PRICE')) {
     databaseLinks.push({

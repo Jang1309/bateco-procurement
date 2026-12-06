@@ -30,6 +30,7 @@ class ImportBatch extends Model
         'queued_at',
         'started_at',
         'finished_at',
+        'inventory_session_id',
     ];
 
     protected $casts = [
@@ -61,7 +62,7 @@ class ImportBatch extends Model
     {
         return $this->hasMany(ImportBatchError::class);
     }
-    
+
     public function goodsPurchaseValueStatements()
     {
         return $this->hasMany(GoodsPurchaseValueStatement::class, 'import_batch_id');

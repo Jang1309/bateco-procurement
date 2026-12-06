@@ -57,6 +57,13 @@ function shouldClearOnLogout(path: string): boolean {
   )
 }
 
+function toFetchBody(value: Buffer | string | undefined): BodyInit | undefined {
+  if (typeof value === 'string' || value === undefined) return value
+  const copy = new ArrayBuffer(value.byteLength)
+  new Uint8Array(copy).set(value)
+  return new Uint8Array(copy)
+}
+
 /** Full logout ends the shared gateway cookie. leave-app must keep it. */
 function shouldClearGateway(path: string): boolean {
   return (
@@ -158,7 +165,7 @@ export default defineEventHandler(async (event) => {
   const upstream = await fetch(target.toString(), {
     method,
     headers,
-    body,
+    body: toFetchBody(body),
     redirect: 'manual'
   })
 
@@ -185,6 +192,25 @@ export default defineEventHandler(async (event) => {
   const responseType = upstream.headers.get('content-type') || ''
   if (responseType) {
     setResponseHeader(event, 'content-type', responseType)
+  }
+  const disposition = upstream.headers.get('content-disposition')
+  if (disposition) {
+    setResponseHeader(event, 'content-disposition', disposition)
+  }
+  // Only for streamed (non-JSON) bodies passed through unchanged. JSON is re-serialized
+  // below, fetch() decodes gzip, and a missing header must not become `content-length: 0`.
+  const rawLength = upstream.headers.get('content-length')
+  if (
+    rawLength !== null
+    && /^\d+$/.test(rawLength.trim())
+    && !responseType.includes('application/json')
+    && !upstream.headers.get('content-encoding')
+  ) {
+    setResponseHeader(event, 'content-length', Number(rawLength))
+  }
+  const cacheControl = upstream.headers.get('cache-control')
+  if (cacheControl) {
+    setResponseHeader(event, 'cache-control', cacheControl)
   }
 
   if (shouldClearOnLogout(subPath) && upstream.ok) {

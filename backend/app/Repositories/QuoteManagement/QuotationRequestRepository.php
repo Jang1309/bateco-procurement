@@ -375,15 +375,21 @@ class QuotationRequestRepository
     /**
      * @param  array<int, int>  $requestIds
      */
-    public function bulkUpdateItemStatusByRequestIds(array $requestIds, string $status): void
+    public function bulkUpdateAssignedItemStatusByRequestIds(array $requestIds, string $status): void
     {
         if ($requestIds === []) {
             return;
         }
 
+        // Partial send: lines without any supplier stay draft until assigned later.
         DB::connection('procurement')->table('quotation_request_items')
             ->whereIn('quotation_request_id', $requestIds)
             ->where('status_id', '!=', QuotationStatus::idOf(QuotationStatus::SLUG_CANCELLED))
+            ->whereExists(static function ($q): void {
+                $q->selectRaw('1')
+                    ->from('quotation_items')
+                    ->whereColumn('quotation_items.quotation_request_item_id', 'quotation_request_items.id');
+            })
             ->update([
                 'status_id' => QuotationStatus::idOf($status),
                 'updated_at' => now(),
@@ -408,33 +414,8 @@ class QuotationRequestRepository
     }
 
     /**
-     * @return list<int> quotation_request_item ids missing any quotation_item
-     */
-    public function findItemIdsWithoutQuotationItems(int $requestId): array
-    {
-        $allItemIds = DB::connection('procurement')->table('quotation_request_items')
-            ->where('quotation_request_id', $requestId)
-            ->where('status_id', '!=', QuotationStatus::idOf(QuotationStatus::SLUG_CANCELLED))
-            ->pluck('id')
-            ->map(static fn ($id) => (int) $id)
-            ->all();
-
-        if ($allItemIds === []) {
-            return [];
-        }
-
-        $covered = DB::connection('procurement')->table('quotation_items')
-            ->whereIn('quotation_request_item_id', $allItemIds)
-            ->distinct()
-            ->pluck('quotation_request_item_id')
-            ->map(static fn ($id) => (int) $id)
-            ->all();
-
-        return array_values(array_diff($allItemIds, $covered));
-    }
-
-    /**
-     * RFQ sẵn sàng gửi: có ≥1 dòng active, mọi dòng active đã gán NCC, và có ≥1 quotation nháp.
+     * RFQ sẵn sàng gửi nhanh từ danh sách: mọi dòng active đã gán NCC và có ≥1 quotation nháp.
+     * Gửi một phần (còn dòng chưa gán) chỉ qua modal chi tiết, nơi người dùng xác nhận.
      *
      * @param  list<int>  $requestIds
      * @return list<int>

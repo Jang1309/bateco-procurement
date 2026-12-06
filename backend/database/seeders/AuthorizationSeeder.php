@@ -116,17 +116,26 @@ class AuthorizationSeeder extends Seeder
                 continue;
             }
 
-            $moduleCodes = $fullAccess
-                ? array_column($this->modules(), 'code')
-                : array_values(array_filter(
-                    array_column($this->modules(), 'code'),
-                    static fn (string $code) => ! in_array($code, [
-                        config('auth.authz.MODULE_INTERNAL_USER'),
-                        config('auth.authz.MODULE_OTHER_USER'),
-                        config('auth.authz.MODULE_ACCESS_CONTROL'),
-                        config('auth.authz.MODULE_IMAGE_POSITION'),
-                    ], true)
-                ));
+            $excluded = [
+                config('auth.authz.MODULE_INVENTORY_DASHBOARD'),
+                config('auth.authz.MODULE_INVENTORY_SESSION'),
+                config('auth.authz.MODULE_INVENTORY_REPORT'),
+                config('auth.authz.MODULE_INVENTORY_CATALOG'),
+            ];
+            if (! $fullAccess) {
+                $excluded = [
+                    ...$excluded,
+                    config('auth.authz.MODULE_INTERNAL_USER'),
+                    config('auth.authz.MODULE_OTHER_USER'),
+                    config('auth.authz.MODULE_ACCESS_CONTROL'),
+                    config('auth.authz.MODULE_IMAGE_POSITION'),
+                ];
+            }
+
+            $moduleCodes = array_values(array_filter(
+                array_column($this->modules(), 'code'),
+                static fn (string $code) => ! in_array($code, $excluded, true)
+            ));
 
             $this->grantModules($departmentId, $jobPositionId, $moduleCodes, $now);
             $this->grantFunctions($userId, $moduleCodes, $now, $fullAccess);
@@ -260,6 +269,30 @@ class AuthorizationSeeder extends Seeder
                 'name_en' => 'Image position',
                 'route' => '/image-position',
             ],
+            [
+                'code' => config('auth.authz.MODULE_INVENTORY_DASHBOARD'),
+                'name_vi' => 'Tổng quan kiểm kê',
+                'name_en' => 'Inventory dashboard',
+                'route' => '/inventory/dashboard',
+            ],
+            [
+                'code' => config('auth.authz.MODULE_INVENTORY_SESSION'),
+                'name_vi' => 'Đợt kiểm kê',
+                'name_en' => 'Inventory sessions',
+                'route' => '/inventory/sessions',
+            ],
+            [
+                'code' => config('auth.authz.MODULE_INVENTORY_REPORT'),
+                'name_vi' => 'Báo cáo kiểm kê',
+                'name_en' => 'Inventory reports',
+                'route' => '/inventory/reports',
+            ],
+            [
+                'code' => config('auth.authz.MODULE_INVENTORY_CATALOG'),
+                'name_vi' => 'Danh mục kiểm kê',
+                'name_en' => 'Inventory catalog',
+                'route' => '/inventory/catalog',
+            ],
         ];
     }
 
@@ -355,6 +388,44 @@ class AuthorizationSeeder extends Seeder
             config('auth.authz.MODULE_IMAGE_POSITION') => [
                 ['code' => config('auth.authz.FN_VIEW'), 'name_vi' => 'Xem', 'name_en' => 'View'],
                 ['code' => config('auth.authz.FN_UPDATE'), 'name_vi' => 'Cập nhật', 'name_en' => 'Update'],
+            ],
+            config('auth.authz.MODULE_INVENTORY_DASHBOARD') => [
+                ['code' => config('auth.authz.FN_VIEW'), 'name_vi' => 'Xem', 'name_en' => 'View'],
+            ],
+            config('auth.authz.MODULE_INVENTORY_SESSION') => [
+                ['code' => config('auth.authz.FN_VIEW'), 'name_vi' => 'Xem', 'name_en' => 'View'],
+                ['code' => config('auth.authz.FN_CREATE'), 'name_vi' => 'Tạo', 'name_en' => 'Create'],
+                ['code' => config('auth.authz.FN_UPDATE'), 'name_vi' => 'Sửa', 'name_en' => 'Update'],
+                ['code' => config('auth.authz.FN_DELETE'), 'name_vi' => 'Xóa', 'name_en' => 'Delete'],
+                ['code' => config('auth.authz.FN_IMPORT'), 'name_vi' => 'Import', 'name_en' => 'Import'],
+                ['code' => config('auth.authz.FN_EXPORT'), 'name_vi' => 'Xuất', 'name_en' => 'Export'],
+                ['code' => config('auth.authz.FN_MANAGE_MEMBERS'), 'name_vi' => 'Quản lý thành viên', 'name_en' => 'Manage members'],
+                ['code' => config('auth.authz.FN_START'), 'name_vi' => 'Bắt đầu', 'name_en' => 'Start'],
+                ['code' => config('auth.authz.FN_ADD_LINE'), 'name_vi' => 'Thêm dòng', 'name_en' => 'Add line'],
+                ['code' => config('auth.authz.FN_DELETE_LINE'), 'name_vi' => 'Xóa dòng', 'name_en' => 'Delete line'],
+                ['code' => config('auth.authz.FN_COUNT'), 'name_vi' => 'Kiểm đếm', 'name_en' => 'Count'],
+                ['code' => config('auth.authz.FN_SUBMIT'), 'name_vi' => 'Gửi duyệt', 'name_en' => 'Submit'],
+                ['code' => config('auth.authz.FN_APPROVE'), 'name_vi' => 'Phê duyệt', 'name_en' => 'Approve'],
+                ['code' => config('auth.authz.FN_REJECT'), 'name_vi' => 'Yêu cầu đếm lại', 'name_en' => 'Reject'],
+                ['code' => config('auth.authz.FN_COMPLETE'), 'name_vi' => 'Hoàn thành', 'name_en' => 'Complete'],
+                ['code' => config('auth.authz.FN_CANCEL'), 'name_vi' => 'Hủy', 'name_en' => 'Cancel'],
+                ['code' => config('auth.authz.FN_VIEW_IMPORT_STATUS'), 'name_vi' => 'Xem trạng thái import', 'name_en' => 'View import status'],
+                ['code' => config('auth.authz.FN_VIEW_IMPORT_ERRORS'), 'name_vi' => 'Xem lỗi import', 'name_en' => 'View import errors'],
+                ['code' => config('auth.authz.FN_DOWNLOAD_ORIGINAL'), 'name_vi' => 'Tải file gốc', 'name_en' => 'Download original'],
+                ['code' => config('auth.authz.FN_VIEW_BOOK_QUANTITY'), 'name_vi' => 'Xem số lượng sổ sách', 'name_en' => 'View book quantity'],
+                ['code' => config('auth.authz.FN_UPDATE_BOOK_QUANTITY'), 'name_vi' => 'Sửa số lượng sổ sách', 'name_en' => 'Update book quantity'],
+                ['code' => config('auth.authz.FN_IMPORT_BOOK_QUANTITY'), 'name_vi' => 'Import số lượng sổ sách', 'name_en' => 'Import book quantity'],
+                ['code' => config('auth.authz.FN_EXPORT_BOOK_QUANTITY'), 'name_vi' => 'Xuất số lượng sổ sách', 'name_en' => 'Export book quantity'],
+            ],
+            config('auth.authz.MODULE_INVENTORY_REPORT') => [
+                ['code' => config('auth.authz.FN_VIEW'), 'name_vi' => 'Xem', 'name_en' => 'View'],
+                ['code' => config('auth.authz.FN_EXPORT'), 'name_vi' => 'Xuất', 'name_en' => 'Export'],
+            ],
+            config('auth.authz.MODULE_INVENTORY_CATALOG') => [
+                ['code' => config('auth.authz.FN_VIEW'), 'name_vi' => 'Xem', 'name_en' => 'View'],
+                ['code' => config('auth.authz.FN_CREATE'), 'name_vi' => 'Tạo', 'name_en' => 'Create'],
+                ['code' => config('auth.authz.FN_UPDATE'), 'name_vi' => 'Sửa', 'name_en' => 'Update'],
+                ['code' => config('auth.authz.FN_DELETE'), 'name_vi' => 'Xóa hoặc ngừng dùng', 'name_en' => 'Delete or deactivate'],
             ],
         ];
     }

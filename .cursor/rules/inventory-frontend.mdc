@@ -1,0 +1,26 @@
+---
+description: Convention frontend cho các trang kiểm kê PMSX. Dùng khi sửa page, composable, menu, hoặc i18n của /pmsx/inventory.
+globs: frontend/app/pages/pmsx/inventory/**,frontend/app/composables/useInventory*.ts,frontend/app/utils/routeAccess.ts,frontend/app/utils/sidebarItems.ts
+alwaysApply: false
+---
+
+# Inventory frontend
+
+Các trang nằm dưới `frontend/app/pages/pmsx/inventory/`. Route:
+
+- `/pmsx/inventory/dashboard` module `INVENTORY_DASHBOARD`
+- `/pmsx/inventory/sessions` module `INVENTORY_SESSION`
+- `/pmsx/inventory/reports` module `INVENTORY_REPORT`
+- `/pmsx/inventory/catalog` module `INVENTORY_CATALOG`
+
+Đăng ký trong `routeAccess.ts`. Prefix dài hơn đứng trước prefix ngắn. `sidebarItems.ts` chỉ hiện mục khi user có mã module. `definePageMeta` dùng layout `default` và middleware `auth`.
+
+Gọi API bằng `$api` từ plugin hiện tại. Không thêm axios. Không gọi thẳng Laravel từ browser. Không lưu access token vào localStorage.
+
+Bảng dùng `CommonAgGrid`. Modal dùng `CommonModal`. Drawer dùng `CommonDrawer`. Toast dùng `useToast`. Lỗi API qua `getApiMessage` và `getApiFieldErrors`. Form dùng Zod. Chuỗi qua `t()`, thêm cả `vi.json` và `en.json`. Theme green và stone sẵn có. Không tô màu từng field.
+
+Nút và cột dựa trên `useAuth().hasFunction`. Không có `VIEW_BOOK_QUANTITY` thì không render cột sổ sách. Đây chỉ là lớp hiển thị. API vẫn phải bỏ field.
+
+Không tự tính cột chênh lệch trên lưới. Số 0 và ô trống phải khác nhau. Mã Bravo, batch, serial hiển thị dạng chuỗi.
+
+Menu nhóm "Quản lý kiểm kê" trong team PMSX. Không tạo app frontend mới.

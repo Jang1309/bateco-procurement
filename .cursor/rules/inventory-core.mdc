@@ -1,0 +1,21 @@
+---
+description: Phạm vi module kiểm kê Bateco. Dùng khi đọc hoặc sửa docs/inventory, schema, quyền, hoặc bất kỳ việc kiểm kê nào.
+globs: docs/inventory/**
+alwaysApply: false
+---
+
+# Inventory core
+
+Áp dụng cho module kiểm kê hóa chất, vật tư và thiết bị. Không ghi đè rule chung của repository.
+
+Nguồn cột duy nhất là `docs/inventory/references/Biểu mẫu kiểm kê 2026(2).xlsx`. Mapping nằm ở `docs/inventory/EXCEL_MAPPING.md`. Không dùng file Excel cũ.
+
+Phase đang chạy được ghi trong `docs/inventory/IMPLEMENTATION_STATUS.md`. Không tự nhảy phase. Không chạy migrate trừ khi phase được yêu cầu nói rõ.
+
+Được dùng lại: `modules`, `module_functions`, `job_position_module_access`, `user_function_access`, `import_batches`, `import_batch_rows`, `import_batch_errors`.
+
+Không tạo bảng users, roles, permissions, inventory_roles, inventory_permissions, inventory_import_*. Không dùng `goods_purchase_value_statements` làm dòng kiểm kê. Không lưu ảnh hàng vào `profiles.image`. Không dùng module `IMAGE_POSITION`. Không đoán tên bảng kho Bravo. Kho là `inventory_warehouses` trên connection `procurement`.
+
+PK `$table->id()`. FK nội bộ `unsignedBigInteger`. User Auth là `unsignedBigInteger` không FK. Mã Bravo, batch, serial là chuỗi. Không unique theo mã Bravo. `book_quantity` nullable, không default 0.
+
+Cấm `migrate:fresh`, `migrate:reset`, `db:wipe`. Cấm đồng bộ Bravo và cấm tự tính cột chênh lệch sổ sách với thực tế.

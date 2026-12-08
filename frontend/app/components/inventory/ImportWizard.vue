@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useTranslation } from 'i18next-vue'
-import { getApiErrorDisplay, getApiMessage } from '~/utils/response'
+import { getApiErrorDisplay, getApiFieldErrors, getApiMessage } from '~/utils/response'
 
 const props = defineProps<{
   sessionId: number
@@ -43,6 +43,8 @@ const config = useRuntimeConfig()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const file = ref<File | null>(null)
+/** Lỗi chọn file, hiện ngay dưới ô chọn file. */
+const fileError = ref('')
 const includeCount = ref(false)
 const progress = ref(0)
 const busy = ref(false)
@@ -88,6 +90,7 @@ function pickFile() {
 function onFile(event: Event) {
   const input = event.target as HTMLInputElement
   file.value = input.files?.[0] ?? null
+  fileError.value = file.value && !file.value.name.toLowerCase().endsWith('.xlsx') ? t('inventory.validationFileType') : ''
   summary.value = null
   errors.value = []
   step.value = 'choose'
@@ -95,6 +98,7 @@ function onFile(event: Event) {
 
 function restart() {
   file.value = null
+  fileError.value = ''
   summary.value = null
   errors.value = []
   step.value = 'choose'
@@ -103,7 +107,16 @@ function restart() {
 }
 
 async function upload() {
-  if (!file.value || busy.value) return
+  if (busy.value) return
+  if (!file.value) {
+    fileError.value = t('inventory.validationFileRequired')
+    return
+  }
+  if (!file.value.name.toLowerCase().endsWith('.xlsx')) {
+    fileError.value = t('inventory.validationFileType')
+    return
+  }
+  fileError.value = ''
   busy.value = true
   progress.value = 0
   try {
@@ -120,7 +133,9 @@ async function upload() {
     await settle()
     step.value = 'preview'
   } catch (error) {
-    toast.add({ title: messageOf(error), color: 'error', icon: 'i-lucide-circle-alert' })
+    const fieldError = getApiFieldErrors(error).find(item => item.name === 'file')
+    if (fieldError) fileError.value = fieldError.message
+    else toast.add({ title: messageOf(error), color: 'error', icon: 'i-lucide-circle-alert' })
   } finally {
     busy.value = false
     progress.value = 0
@@ -274,8 +289,10 @@ function messageOf(error: unknown) {
       >
       <button
         type="button"
-        class="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-accented px-4 py-6 text-center transition hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
+        class="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-6 text-center transition hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"
+        :class="fileError ? 'border-error' : 'border-accented'"
         :disabled="busy"
+        :aria-invalid="fileError ? 'true' : undefined"
         @click="pickFile"
       >
         <UIcon
@@ -287,6 +304,13 @@ function messageOf(error: unknown) {
         </span>
         <span class="text-xs text-muted">{{ t('inventory.importFileRule') }}</span>
       </button>
+      <p
+        v-if="fileError"
+        class="text-sm text-error"
+        role="alert"
+      >
+        {{ fileError }}
+      </p>
       <UCheckbox
         v-if="mode === 'items' && allowCount"
         v-model="includeCount"
@@ -299,7 +323,6 @@ function messageOf(error: unknown) {
       <div class="flex justify-end">
         <UButton
           :loading="busy"
-          :disabled="!file"
           icon="i-lucide-scan-search"
           @click="upload"
         >

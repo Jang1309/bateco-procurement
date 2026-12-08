@@ -12,6 +12,7 @@ import {
   useAgGridInfiniteList
 } from '~/composables/useAgGrid'
 import { getApiErrorDisplay, getApiFieldErrors, getApiMessage } from '~/utils/response'
+import { hasErrors, requiredMessage, serverFieldErrors } from '~/utils/inventoryValidation'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -71,6 +72,13 @@ const form = reactive({
   is_active: true
 })
 
+/** Footer (nút Lưu) chỉ hiện khi người dùng đã nhập/sửa so với lúc mở form, giống các modal khác. */
+const formSnapshot = ref('')
+const formDirty = computed(() => JSON.stringify(form) !== formSnapshot.value)
+function markFormClean() {
+  formSnapshot.value = JSON.stringify(form)
+}
+
 const lookupTypeOptions = computed(() => lookupTypes.value.map(item => ({
   label: item.name,
   value: item.code
@@ -86,6 +94,7 @@ function resetForm() {
   form.name_en = ''
   form.sort_order = 0
   form.is_active = true
+  markFormClean()
 }
 
 function applyRow(data: unknown) {
@@ -97,6 +106,7 @@ function applyRow(data: unknown) {
     form.name = row.name ?? ''
     form.address = row.address ?? ''
     form.is_active = Boolean(row.is_active)
+    markFormClean()
     return
   }
   const row = data as LookupRow
@@ -106,11 +116,13 @@ function applyRow(data: unknown) {
   form.name_en = row.name_en ?? ''
   form.sort_order = Number(row.sort_order ?? 0)
   form.is_active = Boolean(row.is_active)
+  markFormClean()
 }
 
 const { refreshForm, formKey } = useAgGridForm({
   reset: resetForm,
-  onEditLoad: applyRow
+  onEditLoad: applyRow,
+  formModalFooterVisible: formDirty
 })
 
 /**
@@ -239,9 +251,41 @@ function setTab(next: CatalogTab) {
   refreshForm()
 }
 
+/** Báo cùng lúc mọi trường thiếu hoặc sai, kèm tên trường, trước khi gửi lên server (cùng quy tắc với backend). */
+function validateForm() {
+  const errors: Record<string, string> = {}
+  const code = form.code.trim()
+  if (!code) {
+    errors.code = requiredMessage(t, t('inventory.fieldCode'))
+  } else if (tab.value === 'warehouses' && code.length > 50) {
+    errors.code = t('inventory.validationTooLong', { field: t('inventory.fieldCode'), max: 50 })
+  } else if (tab.value === 'lookups' && !/^[a-z0-9_]+$/.test(code.toLowerCase())) {
+    errors.code = t('inventory.validationLookupCode')
+  }
+  if (tab.value === 'warehouses') {
+    if (!form.name.trim()) errors.name = requiredMessage(t, t('inventory.fieldName'))
+  } else {
+    if (!lookupType.value) errors.lookup_type_code = requiredMessage(t, t('inventory.lookupGroup'))
+    if (!form.name_vi.trim()) errors.name_vi = requiredMessage(t, t('inventory.fieldNameVi'))
+    const order = Number(form.sort_order)
+    if (!Number.isInteger(order) || order < 0 || order > 100000) {
+      errors.sort_order = t('inventory.validationSortOrder', { field: t('inventory.fieldSort') })
+    }
+  }
+  return errors
+}
+
+function clearFieldError(key: string) {
+  if (!fieldErrors.value[key]) return
+  const next = { ...fieldErrors.value }
+  Reflect.deleteProperty(next, key)
+  fieldErrors.value = next
+}
+
 async function submitForm() {
+  fieldErrors.value = validateForm()
+  if (hasErrors(fieldErrors.value)) return
   saving.value = true
-  fieldErrors.value = {}
   try {
     const isCreate = editingId.value == null
     if (tab.value === 'warehouses') {
@@ -277,12 +321,10 @@ async function submitForm() {
     }
     listGrid.reload()
     if (isCreate) refreshForm()
+    else markFormClean()
   } catch (error) {
-    const list = getApiFieldErrors(error)
-    if (list.length) {
-      const next: Record<string, string> = {}
-      for (const item of list) next[item.name] = item.message
-      fieldErrors.value = next
+    if (getApiFieldErrors(error).length) {
+      fieldErrors.value = serverFieldErrors(error)
     } else {
       toast.add({ title: getApiErrorDisplay(error), color: 'error', icon: 'i-lucide-circle-alert' })
     }
@@ -373,14 +415,28 @@ onMounted(() => {
             :key="formKey"
             class="grid gap-4 sm:grid-cols-2"
           >
+            <p class="text-xs text-muted sm:col-span-2">
+              {{ t('inventory.requiredHint') }}
+            </p>
+            <UAlert
+              v-if="fieldErrors.lookup_type_code"
+              class="sm:col-span-2"
+              color="error"
+              variant="soft"
+              icon="i-lucide-circle-alert"
+              :description="fieldErrors.lookup_type_code"
+            />
             <UFormField
               :label="t('inventory.fieldCode')"
               :error="fieldErrors.code"
+              :help="tab === 'lookups' ? t('inventory.lookupCodeHelp') : undefined"
               required
             >
               <UInput
                 v-model="form.code"
-                maxlength="100"
+                :maxlength="tab === 'warehouses' ? 50 : 100"
+                class="w-full"
+                @update:model-value="clearFieldError('code')"
               />
             </UFormField>
             <UFormField
@@ -392,6 +448,8 @@ onMounted(() => {
               <UInput
                 v-model="form.name"
                 maxlength="255"
+                class="w-full"
+                @update:model-value="clearFieldError('name')"
               />
             </UFormField>
             <UFormField
@@ -403,6 +461,8 @@ onMounted(() => {
               <UTextarea
                 v-model="form.address"
                 maxlength="500"
+                class="w-full"
+                @update:model-value="clearFieldError('address')"
               />
             </UFormField>
             <UFormField
@@ -414,6 +474,8 @@ onMounted(() => {
               <UInput
                 v-model="form.name_vi"
                 maxlength="255"
+                class="w-full"
+                @update:model-value="clearFieldError('name_vi')"
               />
             </UFormField>
             <UFormField
@@ -424,6 +486,8 @@ onMounted(() => {
               <UInput
                 v-model="form.name_en"
                 maxlength="255"
+                class="w-full"
+                @update:model-value="clearFieldError('name_en')"
               />
             </UFormField>
             <UFormField
@@ -435,6 +499,9 @@ onMounted(() => {
                 v-model.number="form.sort_order"
                 type="number"
                 min="0"
+                max="100000"
+                class="w-full"
+                @update:model-value="clearFieldError('sort_order')"
               />
             </UFormField>
             <UFormField :label="t('inventory.fieldActive')">

@@ -92,10 +92,11 @@ watch(() => props.photos.length, () => {
       </li>
     </ul>
 
-    <UModal
+    <CommonModal
       :open="current !== null"
       :title="current?.original_name"
-      :ui="{ content: 'sm:max-w-4xl' }"
+      size="full"
+      dismissible
       @update:open="(value: boolean) => { if (!value) active = null }"
     >
       <template #body>
@@ -164,6 +165,6 @@ watch(() => props.photos.length, () => {
           </div>
         </div>
       </template>
-    </UModal>
+    </CommonModal>
   </div>
 </template>

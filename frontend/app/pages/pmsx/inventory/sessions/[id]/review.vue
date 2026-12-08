@@ -176,23 +176,45 @@ async function load() {
 
 async function act(line: ReviewLine, action: 'submit' | 'approve' | 'request-recount') {
   const key = lineKey(line)
+  const path = line.kind === 'equipment' ? 'equipment' : 'chemicals'
   busyKey.value = key
+  let fresh: ReviewLine | null = null
   try {
-    const path = line.kind === 'equipment' ? 'equipment' : 'chemicals'
-    const response = await $api(`/inventory/${path}/${line.id}/${action}`, {
+    const response = await $api<{ message: string, data: ReviewLine }>(`/inventory/${path}/${line.id}/${action}`, {
       method: 'POST',
       body: action === 'request-recount'
         ? { version: line.version, reject_reason: reasons[key] ?? '' }
         : { version: line.version }
     })
+    fresh = response.data
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
     reasons[key] = ''
   } catch (error) {
     notifyError(error)
+    // Lỗi (vd. 409 do người khác vừa sửa): đọc lại riêng dòng này để nút và version khớp dữ liệu mới nhất.
+    fresh = await $api<{ data: ReviewLine }>(`/inventory/${path}/${line.id}`).then(result => result.data).catch(() => null)
   } finally {
     busyKey.value = ''
   }
-  await load()
+  // Chỉ cập nhật dòng vừa thao tác và trạng thái đợt; tải lại cả đợt sau mỗi lần bấm làm đợt lớn rất chậm.
+  replaceLine(line, fresh)
+  await $api<{ data: SessionState }>(`/inventory/sessions/${sessionId.value}`)
+    .then((response) => { session.value = response.data })
+    .catch(notifyError)
+}
+
+/** Màn này chỉ liệt kê dòng chờ xác nhận, và dòng đã đếm khi có quyền gửi; dòng ra khỏi các trạng thái đó thì bỏ đi. */
+function replaceLine(line: ReviewLine, fresh: ReviewLine | null) {
+  const index = lines.value.findIndex(item => item.kind === line.kind && item.id === line.id)
+  if (index < 0) return
+  const listed = fresh !== null && (fresh.status === 'pending_review' || (fresh.status === 'counted' && canSubmit.value))
+  if (!listed) {
+    lines.value.splice(index, 1)
+    return
+  }
+  const next = { ...fresh, kind: line.kind }
+  if (!canViewBook.value) stripBookFields(next)
+  lines.value.splice(index, 1, next)
 }
 
 async function submitSession() {

@@ -43,6 +43,12 @@ return [
     ],
 
     /*
+    | Giây lưu phòng ban, chức vụ và quyền của user giữa các request (InternalAuthorizationService).
+    | Đổi quyền trong app xóa cache ngay; đổi phòng ban/chức vụ trên Bravo trễ tối đa bằng giá trị này. 0 = tắt.
+    */
+    'authz_cache_seconds' => 300,
+
+    /*
     | Internal authorization codes (module / function)
     */
     'authz' => [

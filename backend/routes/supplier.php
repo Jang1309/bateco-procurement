@@ -159,6 +159,7 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:INVENTORY_CATALOG,DELETE')->delete('warehouses/{id}', [InventoryCatalogController::class, 'destroyWarehouse'])->whereNumber('id');
 
             Route::get('lookup-types', [InventoryCatalogController::class, 'lookupTypes']);
+            Route::get('lookups', [InventoryCatalogController::class, 'lookupBatch']);
             Route::get('lookups/{typeCode}', [InventoryCatalogController::class, 'lookupValues']);
             Route::get('lookup-values/{id}', [InventoryCatalogController::class, 'showLookupValue'])->whereNumber('id');
             Route::middleware('internal.fn:INVENTORY_CATALOG,CREATE')->post('lookup-values', [InventoryCatalogController::class, 'storeLookupValue']);

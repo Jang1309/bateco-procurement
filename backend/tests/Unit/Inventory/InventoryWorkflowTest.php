@@ -709,6 +709,62 @@ class InventoryWorkflowTest extends ApplicationTestCase
     /**
      * @param  list<string>  $functions
      */
+    public function test_line_row_numbers_follow_id_order_across_pages_filters_and_sorting(): void
+    {
+        $session = $this->sessions->create($this->clerk, [
+            'name' => 'Số thứ tự', 'warehouse_id' => $this->warehouseId, 'start_date' => '2026-12-03', 'end_date' => '2026-12-20',
+        ], null);
+        $this->sessions->syncMembers($this->clerk, $session['id'], [910011, 910012], null);
+        $ids = [];
+        foreach (['E', 'B', 'D', 'A', 'C'] as $name) {
+            $ids[$name] = $this->lines->create($this->clerk, $session['id'], 'chemical', ['item_name' => $name], null)['id'];
+        }
+        InventoryChemicalItem::query()->whereIn('id', [$ids['B'], $ids['A']])->update(['status' => 'counted']);
+        $numbers = fn (array $result) => array_combine(array_column($result['items'], 'item_name'), array_column($result['items'], 'row_number'));
+
+        $this->assertSame(['D' => 3, 'A' => 4], $numbers($this->lines->list($this->clerk, $session['id'], 'chemical', 2, 2, [])));
+        $this->assertSame(['B' => 2, 'A' => 4], $numbers($this->lines->list($this->clerk, $session['id'], 'chemical', 1, 50, ['status' => 'counted'])));
+        $this->assertSame(['E' => 1, 'D' => 3, 'C' => 5, 'B' => 2, 'A' => 4], $numbers($this->lines->list($this->clerk, $session['id'], 'chemical', 1, 50, ['sort' => 'item_name', 'order' => 'desc'])));
+        $this->assertSame(3, $this->lines->show($this->clerk, 'chemical', $ids['D'])['row_number']);
+        $this->assertSame([], $this->lines->list($this->clerk, $session['id'], 'chemical', 9, 50, [])['items']);
+    }
+
+    public function test_lookup_batch_returns_each_type_like_the_single_type_endpoint(): void
+    {
+        $codes = [];
+        foreach (['A', 'B'] as $suffix) {
+            $code = 'TB'.$suffix.random_int(10000, 99999);
+            $type = InventoryLookupType::query()->create(['code' => $code, 'name' => 'Nhóm '.$suffix]);
+            InventoryLookupValue::query()->create(['lookup_type_id' => $type->id, 'code' => 'on', 'name_vi' => 'Đang dùng '.$suffix, 'sort_order' => 1, 'is_active' => true]);
+            InventoryLookupValue::query()->create(['lookup_type_id' => $type->id, 'code' => 'off', 'name_vi' => 'Ngừng '.$suffix, 'sort_order' => 2, 'is_active' => false]);
+            $codes[] = $code;
+        }
+        $controller = $this->app->make(\App\Http\Controllers\Api\Inventory\InventoryCatalogController::class);
+        $call = function (User $user, string $types) use ($controller) {
+            \Illuminate\Support\Facades\Auth::setUser($user);
+
+            return $controller->lookupBatch(\Illuminate\Http\Request::create('/api/inventory/lookups', 'GET', ['types' => $types]))->getData(true)['data'];
+        };
+
+        $data = $call($this->clerk, $codes[0].', '.$codes[1]);
+        $this->assertSame([$codes[0], $codes[1]], array_keys($data));
+        $this->assertSame(['Đang dùng A'], array_column($data[$codes[0]], 'name'));
+        $this->assertSame(['Đang dùng B'], array_column($data[$codes[1]], 'name'));
+
+        try {
+            $call($this->person(910099), $codes[0]);
+            $this->fail('user không có quyền vẫn đọc được danh mục');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        try {
+            $call($this->clerk, ' , ');
+            $this->fail('danh sách rỗng vẫn được nhận');
+        } catch (HttpException $exception) {
+            $this->assertSame(422, $exception->getStatusCode());
+        }
+    }
+
     private function allow(User $user, string $module, array $functions): void
     {
         foreach ($functions as $function) {

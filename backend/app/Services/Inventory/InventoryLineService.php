@@ -396,16 +396,39 @@ class InventoryLineService
     }
 
     /**
+     * Số thứ tự của dòng trong đợt (theo id tăng dần), chỉ cho các dòng đang trả về.
+     * Trước đây mỗi trang đọc toàn bộ id của đợt về PHP, nên trang càng chậm khi đợt càng lớn.
+     *
+     * @param  list<Model>  $rows
+     * @return array<int, int>
+     */
+    private function rowNumbers(InventorySession $session, string $kind, array $rows): array
+    {
+        $ids = array_values(array_unique(array_map(static fn (Model $row): int => (int) $row->getAttribute('id'), $rows)));
+        if ($ids === []) {
+            return [];
+        }
+        $min = min($ids);
+        $max = max($ids);
+        $base = $this->query($kind)->where('inventory_session_id', $session->id);
+        // Số dòng đứng trước dòng nhỏ nhất của trang, rồi đánh số tiếp trong khoảng id của trang.
+        // Trang sắp theo id (mặc định) chỉ đọc đúng các id của trang; sắp theo cột khác thì khoảng rộng hơn.
+        $number = (clone $base)->where('id', '<', $min)->count();
+        $rank = [];
+        foreach ((clone $base)->whereBetween('id', [$min, $max])->orderBy('id')->pluck('id') as $id) {
+            $rank[(int) $id] = ++$number;
+        }
+
+        return $rank;
+    }
+
+    /**
      * @param  list<Model>  $rows
      * @return list<array<string, mixed>>
      */
     private function presentMany(InventorySession $session, string $kind, array $rows, bool $canBook): array
     {
-        $ids = $this->query($kind)->where('inventory_session_id', $session->id)->orderBy('id')->pluck('id');
-        $rank = [];
-        foreach ($ids as $index => $itemId) {
-            $rank[(int) $itemId] = $index + 1;
-        }
+        $rank = $this->rowNumbers($session, $kind, $rows);
         $lookupIds = [];
         foreach ($rows as $row) {
             foreach (array_keys($this->spec($kind)['lookups']) as $field) {

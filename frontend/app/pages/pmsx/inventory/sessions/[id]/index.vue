@@ -319,11 +319,9 @@ function lookupItems(field: LineField) {
 
 async function loadLookups() {
   const codes = ['UNIT', 'PACKAGING_STATUS', 'LABEL_STATUS', 'CHEMICAL_APPEARANCE', 'EQUIPMENT_APPEARANCE', 'USAGE_STATUS', 'COMPLETENESS_STATUS', 'PROPOSED_ACTION', 'EQUIPMENT_CATEGORY']
-  const entries = await Promise.all(codes.map(async (code) => {
-    const response = await $api<GridListResponse<LookupOption>>(`/inventory/lookups/${code}`, { params: { page: 1, per_page: 200 } })
-    return [code, response.data.items ?? []] as const
-  }))
-  lookups.value = Object.fromEntries(entries)
+  // Một request cho mọi nhóm: mỗi request đều phải qua xác thực và phân quyền.
+  const response = await $api<{ data: Record<string, LookupOption[]> }>('/inventory/lookups', { params: { types: codes.join(',') } })
+  lookups.value = Object.fromEntries(codes.map(code => [code, response.data?.[code] ?? []]))
 }
 
 async function loadSession() {
@@ -456,21 +454,39 @@ async function transition(row: LineRow & { kind: 'chemical' | 'equipment' }, act
   const path = row.kind === 'equipment' ? 'equipment' : 'chemicals'
   const key = `${row.kind}-${row.id}`
   confirmBusy.value = key
+  let fresh: LineRow | null = null
   try {
-    const response = await $api(`/inventory/${path}/${row.id}/${action === 'reject' ? 'request-recount' : action}`, {
+    const response = await $api<{ message: string, data: LineRow }>(`/inventory/${path}/${row.id}/${action === 'reject' ? 'request-recount' : action}`, {
       method: 'POST',
       body: action === 'reject'
         ? { version: row.version, reject_reason: rejectReason[key] ?? '' }
         : { version: row.version }
     })
+    fresh = response.data
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
   } catch (error) {
     notifyError(error)
+    // Lỗi (vd. 409 do người khác vừa sửa): đọc lại riêng dòng này để nút và version khớp dữ liệu mới nhất.
+    fresh = await $api<{ data: LineRow }>(`/inventory/${path}/${row.id}`).then(result => result.data).catch(() => null)
   } finally {
     confirmBusy.value = ''
   }
-  // Tải lại cả khi lỗi (vd. 409) để nút và version luôn khớp dữ liệu mới nhất.
-  await Promise.all([loadConfirmation(), loadSession()]).catch(notifyError)
+  // Chỉ thay dòng vừa thao tác: tải lại cả đợt sau mỗi lần bấm làm đợt lớn (hàng nghìn dòng) rất chậm.
+  replaceConfirmRow(row, fresh)
+  await loadSession().catch(notifyError)
+}
+
+function replaceConfirmRow(row: LineRow & { kind: 'chemical' | 'equipment' }, fresh: LineRow | null) {
+  const index = confirmRows.value.findIndex(item => item.kind === row.kind && item.id === row.id)
+  if (index < 0) return
+  if (!fresh) {
+    // Dòng không còn đọc được (đã bị xóa hoặc mất quyền): bỏ khỏi danh sách.
+    confirmRows.value.splice(index, 1)
+    return
+  }
+  const next = { ...fresh, kind: row.kind }
+  if (!canViewBook.value) stripBookFields(next)
+  confirmRows.value.splice(index, 1, next)
 }
 
 async function loadMembers() {

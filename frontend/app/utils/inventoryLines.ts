@@ -13,6 +13,10 @@ export interface LineField {
   lookup?: string
   excludeCodes?: string[]
   required?: boolean
+  /** Bắt buộc khi kiểm đếm (backend cần đủ các trường này để gửi xác nhận dòng). */
+  countRequired?: boolean
+  /** Độ dài tối đa, cùng giới hạn với backend (InventoryLineService::spec). */
+  max?: number
 }
 
 type Label = (key: string) => string
@@ -152,51 +156,51 @@ export function equipmentColumns(t: Label, canViewBook: boolean, warehouseName: 
 
 export function chemicalFormFields(): LineField[] {
   return [
-    { key: 'bravo_item_code', labelKey: 'inventory.colBravo', type: 'text' },
-    { key: 'item_name', labelKey: 'inventory.colItemName', type: 'text', required: true },
-    { key: 'manufacturer', labelKey: 'inventory.colManufacturer', type: 'text' },
-    { key: 'batch_no', labelKey: 'inventory.colBatch', type: 'text' },
+    { key: 'bravo_item_code', max: 100, labelKey: 'inventory.colBravo', type: 'text' },
+    { key: 'item_name', max: 500, labelKey: 'inventory.colItemName', type: 'text', required: true },
+    { key: 'manufacturer', max: 255, labelKey: 'inventory.colManufacturer', type: 'text' },
+    { key: 'batch_no', max: 100, labelKey: 'inventory.colBatch', type: 'text' },
     { key: 'manufacturing_date', labelKey: 'inventory.colManufacturingDate', type: 'date' },
     { key: 'expiry_date', labelKey: 'inventory.colExpiryDate', type: 'date' },
     { key: 'net_weight_per_unit', labelKey: 'inventory.colNetWeight', type: 'decimal' },
     { key: 'unit_id', labelKey: 'inventory.colUnit', type: 'lookup', lookup: 'UNIT' },
-    { key: 'counting_date', labelKey: 'inventory.colCountingDate', type: 'date' },
-    { key: 'full_package_quantity', labelKey: 'inventory.colFullPackage', type: 'decimal' },
-    { key: 'partial_package_quantity', labelKey: 'inventory.colPartialPackage', type: 'decimal' },
-    { key: 'partial_net_weight', labelKey: 'inventory.colPartialWeight', type: 'decimal' },
+    { key: 'counting_date', labelKey: 'inventory.colCountingDate', type: 'date', countRequired: true },
+    { key: 'full_package_quantity', labelKey: 'inventory.colFullPackage', type: 'decimal', countRequired: true },
+    { key: 'partial_package_quantity', labelKey: 'inventory.colPartialPackage', type: 'decimal', countRequired: true },
+    { key: 'partial_net_weight', labelKey: 'inventory.colPartialWeight', type: 'decimal', countRequired: true },
     { key: 'packaging_status_id', labelKey: 'inventory.colPackaging', type: 'lookup', lookup: 'PACKAGING_STATUS' },
     { key: 'label_status_id', labelKey: 'inventory.colLabel', type: 'lookup', lookup: 'LABEL_STATUS' },
     { key: 'appearance_status_id', labelKey: 'inventory.colAppearance', type: 'lookup', lookup: 'CHEMICAL_APPEARANCE' },
-    { key: 'branch', labelKey: 'inventory.colBranch', type: 'text' },
-    { key: 'sales_person', labelKey: 'inventory.colSales', type: 'text' },
-    { key: 'customer_project', labelKey: 'inventory.colCustomer', type: 'text' },
+    { key: 'branch', max: 255, labelKey: 'inventory.colBranch', type: 'text' },
+    { key: 'sales_person', max: 255, labelKey: 'inventory.colSales', type: 'text' },
+    { key: 'customer_project', max: 500, labelKey: 'inventory.colCustomer', type: 'text' },
     { key: 'proposed_action_id', labelKey: 'inventory.colProposed', type: 'lookup', lookup: 'PROPOSED_ACTION', excludeCodes: ['cach_ly_cho_danh_gia_khong_phay'] },
-    { key: 'remark', labelKey: 'inventory.colRemark', type: 'textarea' }
+    { key: 'remark', max: 4000, labelKey: 'inventory.colRemark', type: 'textarea' }
   ]
 }
 
 export function equipmentFormFields(): LineField[] {
   return [
     { key: 'category_id', labelKey: 'inventory.colCategory', type: 'lookup', lookup: 'EQUIPMENT_CATEGORY' },
-    { key: 'bravo_item_code', labelKey: 'inventory.colBravo', type: 'text' },
-    { key: 'item_name', labelKey: 'inventory.colItemName', type: 'text', required: true },
-    { key: 'model_no', labelKey: 'inventory.colModel', type: 'text' },
-    { key: 'serial_no', labelKey: 'inventory.colSerial', type: 'text' },
-    { key: 'manufacturer', labelKey: 'inventory.colManufacturer', type: 'text' },
-    { key: 'country_of_origin', labelKey: 'inventory.colOrigin', type: 'text' },
+    { key: 'bravo_item_code', max: 100, labelKey: 'inventory.colBravo', type: 'text' },
+    { key: 'item_name', max: 500, labelKey: 'inventory.colItemName', type: 'text', required: true },
+    { key: 'model_no', max: 100, labelKey: 'inventory.colModel', type: 'text' },
+    { key: 'serial_no', max: 100, labelKey: 'inventory.colSerial', type: 'text' },
+    { key: 'manufacturer', max: 255, labelKey: 'inventory.colManufacturer', type: 'text' },
+    { key: 'country_of_origin', max: 100, labelKey: 'inventory.colOrigin', type: 'text' },
     { key: 'manufacturing_year', labelKey: 'inventory.colYear', type: 'year' },
     { key: 'unit_id', labelKey: 'inventory.colUnit', type: 'lookup', lookup: 'UNIT' },
-    { key: 'counting_date', labelKey: 'inventory.colCountingDate', type: 'date' },
-    { key: 'actual_quantity', labelKey: 'inventory.colActualQuantity', type: 'decimal' },
+    { key: 'counting_date', labelKey: 'inventory.colCountingDate', type: 'date', countRequired: true },
+    { key: 'actual_quantity', labelKey: 'inventory.colActualQuantity', type: 'decimal', countRequired: true },
     { key: 'usage_status_id', labelKey: 'inventory.colUsage', type: 'lookup', lookup: 'USAGE_STATUS' },
     { key: 'packaging_status_id', labelKey: 'inventory.colPackaging', type: 'lookup', lookup: 'PACKAGING_STATUS' },
     { key: 'appearance_status_id', labelKey: 'inventory.colAppearance', type: 'lookup', lookup: 'EQUIPMENT_APPEARANCE' },
     { key: 'completeness_status_id', labelKey: 'inventory.colCompleteness', type: 'lookup', lookup: 'COMPLETENESS_STATUS' },
-    { key: 'department_branch', labelKey: 'inventory.colDepartment', type: 'text' },
-    { key: 'sales_person', labelKey: 'inventory.colSales', type: 'text' },
-    { key: 'customer_project', labelKey: 'inventory.colCustomer', type: 'text' },
+    { key: 'department_branch', max: 255, labelKey: 'inventory.colDepartment', type: 'text' },
+    { key: 'sales_person', max: 255, labelKey: 'inventory.colSales', type: 'text' },
+    { key: 'customer_project', max: 500, labelKey: 'inventory.colCustomer', type: 'text' },
     { key: 'proposed_action_id', labelKey: 'inventory.colProposed', type: 'lookup', lookup: 'PROPOSED_ACTION', excludeCodes: ['cach_ly_cho_danh_gia'] },
-    { key: 'remark', labelKey: 'inventory.colRemark', type: 'textarea' }
+    { key: 'remark', max: 4000, labelKey: 'inventory.colRemark', type: 'textarea' }
   ]
 }
 

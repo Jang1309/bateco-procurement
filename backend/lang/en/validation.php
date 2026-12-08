@@ -240,6 +240,18 @@ return [
     ],
 
     'attr' => [
+        'inventory' => [
+            'warehouse_code' => 'warehouse code',
+            'warehouse_name' => 'warehouse name',
+            'address' => 'address',
+            'lookup_type_code' => 'lookup group',
+            'lookup_code' => 'value code',
+            'name_vi' => 'Vietnamese name',
+            'name_en' => 'English name',
+            'sort_order' => 'sort order',
+            'is_active' => 'active status',
+            'lookup_code_format' => 'The value code may only contain lowercase letters without accents, digits and underscores (e.g. in_date).',
+        ],
         'profile' => [
             'name' => 'full name',
             'image' => 'profile image',

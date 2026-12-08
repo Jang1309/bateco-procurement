@@ -185,10 +185,11 @@ useHead(() => ({ title: gallery.value?.item_name || t('inventory.galleryTitle') 
       </li>
     </ul>
 
-    <UModal
-      :open="open"
+    <CommonModal
+      v-model:open="open"
       :title="current?.original_name"
-      @update:open="open = $event"
+      size="full"
+      dismissible
     >
       <template #content>
         <div
@@ -248,6 +249,6 @@ useHead(() => ({ title: gallery.value?.item_name || t('inventory.galleryTitle') 
           </div>
         </div>
       </template>
-    </UModal>
+    </CommonModal>
   </main>
 </template>

@@ -385,15 +385,17 @@ class InventorySessionService
     public function start(User $user, int $id, ?string $ip): array
     {
         $this->authorize($user, 'FN_START');
+        // Gọi Identity một lần, ngoài transaction, để không giữ khóa đợt trong lúc chờ mạng.
+        $people = $this->reviewTeamPeople($user, $id);
 
-        return DB::connection('procurement')->transaction(function () use ($user, $id, $ip) {
+        return DB::connection('procurement')->transaction(function () use ($user, $id, $ip, $people) {
             $session = $this->lockVisible($user, $id);
             if ($this->access->sessionIsLocked((string) $session->status)) {
                 $this->access->assertUnlocked($session);
             }
             $this->assertDraft($session);
             $this->activeWarehouse((int) $session->warehouse_id);
-            $this->assertReviewTeam($session);
+            $this->assertReviewTeam($session, $people);
             $session->status = InventorySession::STATUS_IN_PROGRESS;
             $session->save();
             $this->audit->write((int) $session->id, 'session', (int) $session->id, 'session_started', $user, [
@@ -656,19 +658,72 @@ class InventorySessionService
         return $session;
     }
 
-    private function assertReviewTeam(InventorySession $session): void
+    /**
+     * Tra Identity một lần cho toàn bộ thành viên đợt nháp.
+     * Đợt không còn nháp thì không gọi: transaction sẽ trả đúng lỗi trạng thái.
+     *
+     * @return array<int, User>
+     */
+    private function reviewTeamPeople(User $user, int $id): array
+    {
+        $session = $this->visibleSession($user, $id);
+        if ($session->status !== InventorySession::STATUS_DRAFT) {
+            return [];
+        }
+        $memberIds = $this->memberIds($session);
+        if ($memberIds === []) {
+            return [];
+        }
+        try {
+            $users = $this->identity->users(['ids' => $memberIds, 'types' => ['internal', 'other']]);
+        } catch (\Throwable $exception) {
+            report($exception);
+            abort(503, __('api.inventory.identity_unavailable'));
+        }
+        $people = [];
+        foreach ($users as $person) {
+            if ($person instanceof User && in_array((int) $person->id, $memberIds, true)) {
+                $people[(int) $person->id] = $person;
+            }
+        }
+
+        return $people;
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function memberIds(InventorySession $session): array
+    {
+        return $session->members()->pluck('user_id')
+            ->map(static fn ($id) => (int) $id)
+            ->filter(static fn (int $id) => $id > 0)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Quyền phụ thuộc type + username (resolve phòng ban/chức danh), nên chỉ đánh giá trên user thật từ Identity.
+     * Thành viên Identity không trả về (bị khóa/xóa, hoặc được thêm sau lúc tra) không được tính.
+     *
+     * @param  array<int, User>  $people
+     */
+    private function assertReviewTeam(InventorySession $session, array $people): void
     {
         $module = (string) config('auth.authz.MODULE_INVENTORY_SESSION');
         $counters = [];
         $approvers = [];
-        foreach ($session->members()->pluck('user_id') as $memberId) {
-            $person = new User;
-            $person->id = (int) $memberId;
+        foreach ($this->memberIds($session) as $memberId) {
+            $person = $people[$memberId] ?? null;
+            if ($person === null) {
+                continue;
+            }
             if ($this->authorization->can($person, $module, (string) config('auth.authz.FN_COUNT'))) {
-                $counters[] = (int) $memberId;
+                $counters[] = $memberId;
             }
             if ($this->authorization->can($person, $module, (string) config('auth.authz.FN_APPROVE'))) {
-                $approvers[] = (int) $memberId;
+                $approvers[] = $memberId;
             }
         }
         foreach ($counters as $counter) {

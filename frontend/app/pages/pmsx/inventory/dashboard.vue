@@ -82,7 +82,7 @@ const primaryCards = computed(() => {
   if (!data) return []
   return [
     { key: 'total', label: t('inventory.dashboardSessions'), value: data.total, icon: 'i-lucide-clipboard-list', color: 'neutral' as StatusColor, status: '' },
-    { key: 'in_progress', label: t('inventory.dashboardInProgress'), value: data.in_progress, icon: 'i-lucide-loader', color: 'info' as StatusColor, status: 'in_progress' },
+    { key: 'in_progress', label: t('inventory.dashboardInProgress'), value: data.in_progress, icon: 'i-lucide-clipboard-pen', color: 'info' as StatusColor, status: 'in_progress' },
     { key: 'pending_review', label: t('inventory.dashboardPendingReview'), value: data.pending_review, icon: 'i-lucide-hourglass', color: 'warning' as StatusColor, status: 'pending_review' },
     { key: 'completed', label: t('inventory.dashboardCompleted'), value: data.completed, icon: 'i-lucide-circle-check', color: 'success' as StatusColor, status: 'completed' }
   ]

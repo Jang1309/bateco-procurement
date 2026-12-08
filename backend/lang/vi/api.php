@@ -208,6 +208,7 @@ return [
         'session_started' => 'Đã bắt đầu kiểm kê.',
         'session_submitted' => 'Đã gửi đợt kiểm kê để xác nhận.',
         'review_team_required' => 'Đợt cần một người kiểm đếm và một người xác nhận khác nhau.',
+        'identity_unavailable' => 'Không kiểm tra được quyền thành viên do dịch vụ tài khoản không phản hồi. Vui lòng thử lại sau.',
         'submit_requires_lines' => 'Đợt chưa có dòng hàng hóa để gửi xác nhận.',
         'submit_requires_review' => 'Chỉ gửi đợt khi mọi dòng đã gửi xác nhận hoặc đã được xác nhận.',
         'import_in_progress' => 'Đang có file nhập ghi dữ liệu. Chưa thể hoàn thành đợt.',

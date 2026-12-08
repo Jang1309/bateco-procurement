@@ -95,6 +95,11 @@ class InventoryTransferTest extends ApplicationTestCase
         $this->grant($this->outsider, ['VIEW', 'EXPORT']);
         $authorization = \Mockery::mock(InternalAuthorizationService::class);
         $authorization->shouldReceive('can')->andReturnUsing(function ($user, string $module, string $function): bool {
+            // Giống InternalAuthorizationService thật: user không phải internal/other luôn bị từ chối.
+            if ($user === null || ! $user->isInternalLike()) {
+                return false;
+            }
+
             return in_array($module.'|'.$function, $this->grants[(int) $user->id] ?? [], true);
         });
         $authorization->shouldReceive('authorize')->andReturnUsing(function ($user, string $module, string $function): void {
@@ -104,11 +109,11 @@ class InventoryTransferTest extends ApplicationTestCase
         });
         $identity = \Mockery::mock(AuthIdentityClient::class);
         $identity->shouldReceive('users')->andReturnUsing(function (array $args) {
-            $known = [910011 => 'clerk', 910012 => 'counter', 910013 => 'outsider'];
+            $known = [910011 => 'clerk', 910012 => 'counter', 910013 => 'outsider', 910014 => 'full_a', 910015 => 'full_b', 910016 => 'supervisor'];
 
             return collect(array_map('intval', $args['ids'] ?? []))
                 ->filter(fn (int $id) => isset($known[$id]))
-                ->map(fn (int $id) => (object) ['id' => $id, 'username' => $known[$id], 'type' => 'internal'])
+                ->map(fn (int $id) => (new AuthIdentityClient)->userFromRow(['id' => $id, 'username' => $known[$id], 'type' => 'internal']))
                 ->values();
         });
         $this->app->instance(InternalAuthorizationService::class, $authorization);
@@ -273,6 +278,64 @@ class InventoryTransferTest extends ApplicationTestCase
         $this->assertStringContainsString('L506', (string) $sheet->getCell('O506')->getValue());
         $this->assertTrue($sheet->dataValidationExists('I506'));
         $loaded->disconnectWorksheets();
+    }
+
+    public function test_full_lifecycle_with_excel_import_and_two_full_permission_members(): void
+    {
+        $full = [
+            'VIEW', 'CREATE', 'UPDATE', 'DELETE', 'MANAGE_MEMBERS', 'START', 'SUBMIT', 'APPROVE', 'REJECT',
+            'COMPLETE', 'CANCEL', 'ADD_LINE', 'DELETE_LINE', 'COUNT', 'IMPORT', 'EXPORT', 'VIEW_IMPORT_STATUS',
+            'VIEW_IMPORT_ERRORS', 'DOWNLOAD_ORIGINAL', 'VIEW_BOOK_QUANTITY', 'UPDATE_BOOK_QUANTITY',
+            'IMPORT_BOOK_QUANTITY', 'EXPORT_BOOK_QUANTITY',
+        ];
+        $first = $this->person(910014, 'full_a');
+        $second = $this->person(910015, 'full_b');
+        $this->grant($first, $full);
+        $this->grant($second, $full);
+
+        // 1. Tạo đợt.
+        $session = $this->sessions->create($first, [
+            'name' => 'Vòng đời đầy đủ',
+            'warehouse_id' => $this->warehouseId,
+            'start_date' => '2026-12-01',
+            'end_date' => '2026-12-31',
+        ], null);
+        $this->assertSame('draft', $session['status']);
+
+        // 2. Import Excel.
+        $preview = $this->items->preview($first, $session['id'], $this->itemFile('Hóa chất import'), false);
+        $this->remember(ImportBatch::query()->where('uuid', $preview['uuid'])->value('file_path'));
+        $this->assertSame(1, $preview['valid_rows']);
+        $this->items->confirm($first, $session['id'], $preview['uuid']);
+        $line = InventoryChemicalItem::query()->where('inventory_session_id', $session['id'])->firstOrFail();
+        $this->assertSame('Hóa chất import', $line->item_name);
+        $line = $this->lines->update($first, 'chemical', (int) $line->id, ['net_weight_per_unit' => 1, 'version' => (int) $line->version], null);
+
+        // 3. Phân công thành viên, 4. Bắt đầu.
+        $this->sessions->syncMembers($first, $session['id'], [910014, 910015], null);
+        $this->assertSame('in_progress', $this->sessions->start($first, $session['id'], null)['status']);
+
+        // 5. Kiểm đếm (mù: không có số sổ), 6. Gửi xác nhận dòng và đợt.
+        $counted = $this->lines->count($first, 'chemical', (int) $line['id'], [
+            'version' => (int) $line['version'],
+            'counting_date' => '2026-12-02',
+            'full_package_quantity' => 3,
+            'partial_package_quantity' => 0,
+            'partial_net_weight' => 0,
+        ], null);
+        $this->assertArrayNotHasKey('book_quantity', $counted);
+        $submitted = $this->lines->transition($first, 'chemical', (int) $line['id'], 'submit', ['version' => $counted['version']], null);
+        $this->assertSame('pending_review', $this->sessions->submit($first, $session['id'], null)['status']);
+
+        // 7. Phê duyệt: người đếm không tự duyệt, người còn lại duyệt được.
+        $this->expectHttp(403, fn () => $this->lines->transition($first, 'chemical', (int) $line['id'], 'approve', ['version' => $submitted['version']], null));
+        $approved = $this->lines->transition($second, 'chemical', (int) $line['id'], 'approve', ['version' => $submitted['version']], null);
+        $this->assertSame('approved', $approved['status']);
+
+        // 8. Hoàn thành.
+        $this->assertSame('completed', $this->sessions->complete($first, $session['id'], null)['status']);
+        $this->assertSame(910015, (int) InventoryChemicalItem::query()->findOrFail($line['id'])->supervised_by_user_id);
+        $this->assertSame(910014, (int) InventoryChemicalItem::query()->findOrFail($line['id'])->counted_by_user_id);
     }
 
     public function test_locked_and_expired_previews_do_not_write(): void
@@ -527,6 +590,39 @@ class InventoryTransferTest extends ApplicationTestCase
         $this->photos->delete($this->counter, $stored['id']);
         $this->assertFalse(Storage::disk('local')->exists($attachment->file_path));
         $this->expectHttp(404, fn () => $this->photos->download($this->counter, $stored['id']));
+    }
+
+    public function test_phone_photos_with_mz_bytes_are_accepted_and_disguised_files_are_not(): void
+    {
+        $supervisor = $this->person(910016, 'supervisor');
+        $this->grant($supervisor, ['VIEW', 'APPROVE', 'REJECT']);
+        $session = $this->openSession();
+        $this->sessions->syncMembers($this->clerk, $session['id'], [910011, 910012, 910016], null);
+        $line = $this->lines->create($this->clerk, $session['id'], 'equipment', ['item_name' => 'Máy chụp ảnh'], null);
+        $this->sessions->start($this->clerk, $session['id'], null);
+
+        // Ảnh JPEG hợp lệ có 2 byte "MZ" nằm giữa dữ liệu (rất phổ biến với ảnh chụp nhiều MB).
+        $first = $this->photos->store($this->counter, 'equipment', $line['id'], $this->uploaded($this->jpegWith('..MZ..'), 'IMG_0001.JPG', 'image/jpeg'));
+        $second = $this->photos->store($this->counter, 'equipment', $line['id'], $this->uploaded($this->jpegWith('khac'), 'IMG_0002.jpeg', 'image/jpeg'));
+        foreach ([$first, $second] as $photo) {
+            $this->remember(InventoryAttachment::query()->findOrFail($photo['id'])->file_path);
+        }
+        $this->assertCount(2, $this->lines->show($this->counter, 'equipment', $line['id'])['attachments']);
+
+        // File thực thi hoặc SVG đội lốt ảnh vẫn bị chặn.
+        $this->expectHttp(422, fn () => $this->photos->store($this->counter, 'equipment', $line['id'], $this->uploaded('MZ'.$this->jpegWith('x'), 'virus.jpg', 'image/jpeg')));
+        $this->expectHttp(422, fn () => $this->photos->store($this->counter, 'equipment', $line['id'], $this->uploaded('<svg xmlns="http://www.w3.org/2000/svg"/>', 'logo.png', 'image/png')));
+
+        // Người giám sát xem được ảnh khi xác nhận, không thêm hay xóa được ảnh.
+        $response = $this->photos->download($supervisor, $first['id']);
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        $this->assertCount(2, $this->photos->gallery($supervisor, $session['id'], 'equipment', $line['id'])['attachments']);
+        $this->expectHttp(403, fn () => $this->photos->store($supervisor, 'equipment', $line['id'], $this->png('giam-sat.png')));
+        $this->expectHttp(403, fn () => $this->photos->delete($supervisor, $first['id']));
+
+        // Người đếm xóa được ảnh khi dòng còn đang đếm.
+        $this->photos->delete($this->counter, $second['id']);
+        $this->assertCount(1, $this->lines->show($this->counter, 'equipment', $line['id'])['attachments']);
     }
 
     public function test_purchase_goods_price_import_contract_stays_intact(): void
@@ -972,6 +1068,19 @@ class InventoryTransferTest extends ApplicationTestCase
             }
             $column++;
         }
+    }
+
+    /** JPEG thật (GD) có chèn đoạn comment chứa $marker ngay sau SOI. */
+    private function jpegWith(string $marker): string
+    {
+        $image = imagecreatetruecolor(64, 48);
+        imagefilledrectangle($image, 0, 0, 63, 47, (int) imagecolorallocate($image, 30, 120, 200));
+        ob_start();
+        imagejpeg($image, null, 85);
+        $bytes = (string) ob_get_clean();
+        $comment = "\xFF\xFE".pack('n', strlen($marker) + 2).$marker;
+
+        return substr($bytes, 0, 2).$comment.substr($bytes, 2);
     }
 
     private function png(string $name): UploadedFile

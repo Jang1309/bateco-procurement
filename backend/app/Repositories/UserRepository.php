@@ -107,6 +107,50 @@ class UserRepository
      *
      * @return array<string, mixed>|null
      */
+    /**
+     * Chỉ phòng ban và chức vụ, cho phân quyền. Cùng điều kiện và chuẩn hóa như joinBravoPersonalProfile,
+     * nhưng một truy vấn nhỏ thay vì hồ sơ đầy đủ cộng hai lần tra tên quản lý.
+     *
+     * @return array{dept_id: mixed, dept_name: mixed, row_id_job_position: mixed, job_position_name: mixed}|null
+     */
+    public function bravoOrganizationByUsername(string $username): ?array
+    {
+        $username = trim($username);
+        if ($username === '') {
+            return null;
+        }
+
+        $row = DB::connection('bravo')
+            ->table(DB::raw('B00UserList AS ul WITH (NOLOCK)'))
+            ->leftJoin(DB::raw('B20Employee AS emp WITH (NOLOCK)'), 'ul.EmployeeId', '=', 'emp.Id')
+            ->leftJoin(DB::raw('B20Dept AS dept WITH (NOLOCK)'), 'emp.DeptId', '=', 'dept.Id')
+            ->leftJoin(DB::raw('B20HrmOther AS pos WITH (NOLOCK)'), function ($join): void {
+                $join->on('pos.RowId', '=', 'emp.RowId_JobPosition')
+                    ->where('pos.Type', '=', 'CVU')
+                    ->where('pos.IsGroup', '=', 0);
+            })
+            ->where('ul.IsGroup', 0)
+            ->where('ul.UserName', '=', $username)
+            ->selectRaw('
+                emp.RowId_JobPosition AS row_id_job_position,
+                pos.Name AS job_position_name,
+                emp.DeptId AS dept_id,
+                dept.Name AS dept_name
+            ')
+            ->first();
+
+        if ($row === null) {
+            return null;
+        }
+
+        return [
+            'row_id_job_position' => $this->normalizeBravoRowId($row->row_id_job_position ?? null),
+            'job_position_name' => $row->job_position_name,
+            'dept_id' => $this->normalizeBravoDeptId($row->dept_id ?? null),
+            'dept_name' => $row->dept_name,
+        ];
+    }
+
     public function joinBravoPersonalProfile(string $username): ?array
     {
         $username = trim($username);

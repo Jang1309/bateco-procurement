@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,6 +34,12 @@ class AuthenticateViaAuth
             ? '/mobile/auth/introspect'
             : '/api/auth/introspect';
 
+        $cacheKey = $this->cacheKey($path, $token);
+        $cached = $cacheKey === null ? null : Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $this->continueAs($request, $next, $cached);
+        }
+
         try {
             $response = Http::timeout(15)
                 ->withToken($token)
@@ -43,10 +50,12 @@ class AuthenticateViaAuth
         }
 
         $payload = $response->json();
+        $viaMe = false;
         if ($response->status() === 401 && $this->allowsMeFallback($request)) {
             $me = $this->introspectViaMe($base, $token);
             if ($me !== null) {
                 [$response, $payload] = $me;
+                $viaMe = true;
             }
         }
 
@@ -59,12 +68,42 @@ class AuthenticateViaAuth
             return ApiJson::error($request, 503, 'AUTH_UNAVAILABLE', __('api.exceptions.unauthenticated'));
         }
 
+        // Chỉ lưu kết quả introspect thành công; kết quả từ /me (token Admin) luôn hỏi lại Identity.
+        if ($cacheKey !== null && ! $viaMe) {
+            Cache::put($cacheKey, $payload, $this->cacheSeconds());
+        }
+
+        return $this->continueAs($request, $next, $payload);
+    }
+
+    /** @param  array<string, mixed>  $payload */
+    private function continueAs(Request $request, Closure $next, array $payload): Response
+    {
         $user = $this->identity->userFromIntrospect($payload);
         $request->setUserResolver(static fn () => $user);
         // Services read the user via auth()->user(), which only sees the guard, not the request resolver.
         Auth::setUser($user);
 
         return $next($request);
+    }
+
+    /**
+     * Một trang gửi nhiều request cùng lúc; mỗi request hỏi Identity qua HTTP làm cả trang chậm.
+     * Lưu kết quả thành công theo hash của token trong AUTH_INTROSPECT_CACHE_SECONDS giây (0 = tắt).
+     * Token bị thu hồi vẫn được chấp nhận tối đa bằng thời gian đó.
+     */
+    private function cacheKey(string $path, string $token): ?string
+    {
+        if ($this->cacheSeconds() <= 0) {
+            return null;
+        }
+
+        return 'auth:introspect:'.hash('sha256', $path.'|'.$token);
+    }
+
+    private function cacheSeconds(): int
+    {
+        return max(0, (int) config('services.identity.introspect_cache_seconds', 0));
     }
 
     /**

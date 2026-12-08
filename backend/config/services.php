@@ -61,6 +61,8 @@ return [
         'url' => env('AUTH_INTERNAL_URL'),
         'client_id' => env('SSO_PROCUREMENT_CLIENT_ID', 'procurement-web'),
         'client_secret' => env('SSO_PROCUREMENT_CLIENT_SECRET'),
+        // Giây lưu kết quả kiểm tra token thành công (theo hash token). Token bị thu hồi còn dùng được tối đa bằng giá trị này. 0 = tắt.
+        'introspect_cache_seconds' => 60,
     ],
 
     /** @deprecated Use pr_document */

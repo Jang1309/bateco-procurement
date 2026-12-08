@@ -12,6 +12,7 @@ import {
 } from '~/utils/inventoryLines'
 import { getApiErrorDisplay, getApiMessage, getApiStatus } from '~/utils/response'
 import { prepareInventoryPhoto } from '~/utils/inventoryPhoto'
+import { fetchAllPages } from '~/utils/inventoryPaging'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -94,34 +95,30 @@ function lookupItems(field: LineField) {
 
 async function loadLookups() {
   const codes = ['PACKAGING_STATUS', 'LABEL_STATUS', 'CHEMICAL_APPEARANCE', 'EQUIPMENT_APPEARANCE', 'USAGE_STATUS', 'COMPLETENESS_STATUS']
-  const entries = await Promise.all(codes.map(async (code) => {
-    const response = await $api<GridListResponse<{ id: number, name: string }>>(`/inventory/lookups/${code}`, {
-      params: { page: 1, per_page: 200 }
-    })
-    return [code, response.data.items ?? []] as const
-  }))
-  lookups.value = Object.fromEntries(entries)
+  // Một request cho mọi nhóm: mỗi request đều phải qua xác thực và phân quyền.
+  const response = await $api<{ data: Record<string, Array<{ id: number, name: string }>> }>('/inventory/lookups', {
+    params: { types: codes.join(',') }
+  })
+  lookups.value = Object.fromEntries(codes.map(code => [code, response.data?.[code] ?? []]))
 }
 
 async function loadLines() {
   loading.value = true
   const path = kind.value === 'equipment' ? 'equipment' : 'chemicals'
-  const collected: CountLine[] = []
-  let page = 1
-  let total = 0
+  const lineKind = kind.value
   try {
-    do {
+    // Tải đủ mọi trang, song song theo lô (trước đây tuần tự và dừng ở 2.000 dòng).
+    const rows = await fetchAllPages<CountLine>(async (page, perPage) => {
       const response = await $api<GridListResponse<CountLine>>(`/inventory/sessions/${sessionId.value}/${path}`, {
-        params: { page, per_page: 100 }
+        params: { page, per_page: perPage }
       })
       const items = response.data.items ?? []
-      for (const item of items) {
-        stripBookFields(item)
-        collected.push({ ...item, kind: kind.value })
-      }
-      total = response.data.pagination?.total ?? collected.length
-      page += 1
-    } while (collected.length < total && page <= 20)
+      return { items, total: response.data.pagination?.total ?? items.length }
+    })
+    const collected = rows.map((item) => {
+      stripBookFields(item)
+      return { ...item, kind: lineKind }
+    })
     lines.value = collected
     if (selectedId.value == null || !collected.some(row => row.id === selectedId.value)) {
       selectedId.value = collected[0]?.id ?? null
@@ -132,6 +129,15 @@ async function loadLines() {
   } finally {
     loading.value = false
   }
+}
+
+/** Thay một dòng bằng dữ liệu server vừa trả về (đã gồm version, trạng thái, ảnh mới). */
+function replaceLine(fresh: CountLine | undefined) {
+  if (!fresh) return
+  const index = lines.value.findIndex(row => row.id === fresh.id)
+  if (index < 0) return
+  stripBookFields(fresh)
+  lines.value.splice(index, 1, { ...fresh, kind: kind.value })
 }
 
 function selectLine(id: number) {
@@ -249,7 +255,8 @@ async function save(next: boolean) {
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
     const index = filtered.value.findIndex(row => row.id === current.id)
     const nextId = next ? (filtered.value[index + 1]?.id ?? current.id) : current.id
-    await loadLines()
+    // Chỉ thay dòng vừa lưu; tải lại cả đợt sau mỗi lần lưu làm đợt lớn rất chậm.
+    replaceLine(response.data)
     if (nextId) selectLine(nextId)
   } catch (error) {
     notifyError(error)
@@ -263,12 +270,13 @@ async function submitSelected() {
   if (!current || current.status !== 'counted') return
   saving.value = true
   try {
-    const response = await $api(`/inventory/${kind.value === 'equipment' ? 'equipment' : 'chemicals'}/${current.id}/submit`, {
+    const response = await $api<{ message: string, data: CountLine }>(`/inventory/${kind.value === 'equipment' ? 'equipment' : 'chemicals'}/${current.id}/submit`, {
       method: 'POST',
       body: { version: current.version }
     })
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
-    await loadLines()
+    replaceLine(response.data)
+    selectLine(current.id)
   } catch (error) {
     notifyError(error)
   } finally {

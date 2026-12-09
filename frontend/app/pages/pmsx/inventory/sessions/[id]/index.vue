@@ -156,15 +156,6 @@ const loadFailed = ref('')
 const sessionMeta = computed(() => sessionStatusMeta(session.value?.status ?? '', t))
 const sessionUnlocked = computed(() => !!session.value && !['completed', 'cancelled'].includes(session.value.status))
 
-const countOpen = ref(false)
-const countLineId = ref<number | null>(null)
-
-/** Nút Kiểm đếm trên từng dòng mở form trong modal, không rời trang chi tiết. */
-function openCountModal(id: number) {
-  countLineId.value = id
-  countOpen.value = true
-}
-
 /** Modal kiểm đếm hoặc màn xác nhận đã đổi dữ liệu: tải lại lưới, tiến độ và tab đang mở. */
 async function onLinesChanged() {
   listGrid.reload()
@@ -196,6 +187,19 @@ useHead(() => ({ title: session.value?.code ?? t('inventory.sessionDetail') }))
 const sessionOpen = computed(() => session.value?.status === 'draft' || session.value?.status === 'in_progress')
 const lineKind = computed<'chemical' | 'equipment'>(() => tab.value === 'equipment' ? 'equipment' : 'chemical')
 const formFields = computed(() => lineKind.value === 'equipment' ? equipmentFormFields() : chemicalFormFields())
+
+/** Kiểm đếm và sửa thông tin mặt hàng trực tiếp trên lưới (nút Chỉnh sửa trên từng dòng). */
+const inline = useInventoryInlineEdit({
+  kind: lineKind,
+  sessionStatus: computed(() => session.value?.status),
+  lookups,
+  canCount,
+  canEditInfo: computed(() => canAdd.value || canUpdate.value),
+  canSubmit,
+  canViewBook,
+  onChanged: () => loadSession().catch(notifyError)
+})
+const photoCanEdit = computed(() => !!inline.photoLine.value && inline.canCountRow(inline.photoLine.value))
 const tabs = computed(() => {
   const items: Array<{ id: TabId, label: string }> = [
     { id: 'chemicals', label: t('inventory.tabChemicals') },
@@ -213,9 +217,9 @@ const tabs = computed(() => {
 
 const columnDefs = computed<Array<ColDef | ColGroupDef>>(() => {
   const warehouseName = session.value?.warehouse?.name ?? ''
-  return lineKind.value === 'equipment'
+  return inline.decorateColumns(lineKind.value === 'equipment'
     ? equipmentColumns(t, canViewBook.value, warehouseName)
-    : chemicalColumns(t, canViewBook.value, warehouseName)
+    : chemicalColumns(t, canViewBook.value, warehouseName))
 })
 
 const filteredUsers = computed(() => {
@@ -303,38 +307,19 @@ const listGrid = useAgGridInfiniteList({
 })
 
 const gridActions = computed<AgGridActionsConfig>(() => ({
-  edit: {
-    hide: !canAdd.value && !canUpdate.value,
-    show: (row) => {
-      const line = row as LineRow
-      return sessionOpen.value && line.status === 'pending'
-    },
-    fetch: async id => $api(`/inventory/${lineKind.value === 'equipment' ? 'equipment' : 'chemicals'}/${id}`)
-  },
+  // Sửa trên lưới thay cho form Sửa: nút Chỉnh sửa/Lưu/Hủy nằm trong extraActions.
+  edit: { hide: true },
   delete: {
     hide: !canDeleteLine.value,
     show: (row) => {
       const line = row as LineRow
-      return sessionOpen.value && line.status === 'pending'
+      return sessionOpen.value && line.status === 'pending' && !inline.isEditing(line)
     },
     message: t('inventory.deleteLineQuestion'),
     remove: async id => $api(`/inventory/${lineKind.value === 'equipment' ? 'equipment' : 'chemicals'}/${id}`, { method: 'DELETE' })
   },
   onDeleted: () => loadSession(),
-  extraActions: canCount.value
-    ? [{
-        key: 'count',
-        icon: 'i-lucide-clipboard-check',
-        tooltip: t('inventory.countAction'),
-        show: (row) => {
-          const line = row as LineRow
-          return session.value?.status === 'in_progress' && ['pending', 'counted', 'recount_required'].includes(line.status)
-        },
-        onClick: (row) => {
-          openCountModal((row as LineRow).id)
-        }
-      }]
-    : []
+  extraActions: inline.rowActions.value
 }))
 
 const gridCreate = computed<AgGridCreateConfig>(() => ({
@@ -616,16 +601,12 @@ watch(bookPage, () => {
   if (tab.value === 'book') loadBook().catch(notifyError)
 })
 
-/** Link cũ tới trang /review và /count chuyển về đây kèm query: mở đúng modal tương ứng. */
+/** Link cũ tới trang /review và /count chuyển về đây kèm query: mở màn xác nhận hoặc đúng tab kiểm đếm. */
 function openFromQuery() {
   if (route.query.review === '1' && (canApprove.value || canReject.value || canSubmit.value)) {
     reviewModalOpen.value = true
   }
-  const lineId = Number(route.query.count ?? 0)
-  if (lineId > 0 && canCount.value) {
-    if (route.query.kind === 'equipment') tab.value = 'equipment'
-    openCountModal(lineId)
-  }
+  if (Number(route.query.count ?? 0) > 0 && route.query.kind === 'equipment') tab.value = 'equipment'
 }
 
 onMounted(async () => {
@@ -836,20 +817,20 @@ onMounted(async () => {
       </div>
 
       <!-- Đặt ngoài chuỗi v-if/v-else-if của các tab để không làm gãy chuỗi đó. -->
-      <InventoryCountModal
-        v-model:open="countOpen"
+      <InventoryPhotoModal
+        v-model:open="inline.photoOpen.value"
         :kind="lineKind"
-        :line-id="countLineId"
-        :lookups="lookups"
-        @changed="onLinesChanged"
+        :line="inline.photoLine.value"
+        :can-edit="photoCanEdit"
+        @changed="inline.onPhotosChanged"
       />
 
       <div
         v-if="tab === 'chemicals' || tab === 'equipment'"
         class="flex flex-col gap-3"
       >
-        <!-- Lưới hiện ở mọi cỡ màn hình: kiểm đếm mở bằng nút trên từng dòng. -->
-        <div>
+        <!-- Kiểm đếm và sửa trực tiếp trên lưới: bấm Chỉnh sửa ở từng dòng, nhập vào ô rồi bấm Lưu. -->
+        <div class="inv-line-grid">
           <CommonAgGrid
             :key="lineKind"
             :loading="loading"
@@ -860,6 +841,9 @@ onMounted(async () => {
             :create="gridCreate"
             :refresh="true"
             :column-defs="columnDefs"
+            :stop-editing-when-cells-lose-focus="true"
+            :tooltip-show-delay="200"
+            @grid-ready="inline.onGridReady"
           >
             <template #form-modal-group>
               <div
@@ -1211,3 +1195,17 @@ onMounted(async () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Ô đang được sửa trên lưới: nền nhẹ để biết ô nào nhập được; ô sai viền đỏ (rê chuột xem lỗi). */
+.inv-line-grid :deep(.inv-cell-editable) {
+  background-color: color-mix(in srgb, var(--ui-primary) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-primary) 35%, transparent);
+  cursor: text;
+}
+
+.inv-line-grid :deep(.inv-cell-error) {
+  background-color: color-mix(in srgb, var(--ui-error) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ui-error);
+}
+</style>

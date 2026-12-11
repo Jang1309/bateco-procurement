@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAppBoundToken;
 use App\Http\Middleware\EnsureInternalFunction;
 use App\Http\Middleware\EnsureInternalUser;
 use App\Http\Middleware\EnsureSupplierUser;
+use App\Http\Middleware\ScanUploads;
 use App\Http\Middleware\SetApiLocale;
 use App\Http\Responses\ApiJson;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'internal.fn' => EnsureInternalFunction::class,
             'app.bound' => EnsureAppBoundToken::class,
             'auth.proxy' => \App\Http\Middleware\AuthenticateViaAuth::class,
+            'uploads.scan' => ScanUploads::class,
         ]);
 
         // IIS / reverse proxy: trust X-Forwarded-* from local ARR/proxy only (hardcoded).

@@ -108,7 +108,7 @@ async function deletePhoto(id: number) {
       <div class="flex flex-col gap-3">
         <div
           v-if="canEdit"
-          class="grid grid-cols-2 gap-2"
+          class="grid grid-cols-2 gap-2 sm:grid-cols-3"
         >
           <!-- Label bọc input: hoạt động ổn định trên iOS Safari và Android, không cần gọi click() bằng script. -->
           <label
@@ -142,6 +142,24 @@ async function deletePhoto(id: number) {
               type="file"
               class="sr-only"
               accept="image/jpeg,image/png,image/webp"
+              multiple
+              :disabled="busy"
+              @change="onFiles"
+            >
+          </label>
+          <label
+            class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-default px-3 text-sm font-medium"
+            :class="{ 'pointer-events-none opacity-60': busy }"
+          >
+            <UIcon
+              name="i-lucide-folder-up"
+              class="size-5"
+            />
+            {{ t('inventory.photoUploadFolder') }}
+            <input
+              type="file"
+              class="sr-only"
+              webkitdirectory
               multiple
               :disabled="busy"
               @change="onFiles"

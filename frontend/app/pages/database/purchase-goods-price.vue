@@ -18,6 +18,7 @@ import {
 } from '~/composables/usePurchaseGoodsPrice'
 import { useFormat } from '~/composables/useFormat'
 import { getApiErrorDisplay } from '~/utils/response'
+import { hasSingleFileExtension } from '~/utils/uploadName'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -272,6 +273,10 @@ const importFileUploadDescription = computed(
 
 async function submitImport(close?: () => void) {
   if (!selectedFile.value || importing.value) return
+  if (!hasSingleFileExtension(selectedFile.value.name)) {
+    toast.add({ title: t('uploads.invalidName'), color: 'error', icon: 'i-lucide-circle-alert' })
+    return
+  }
 
   importing.value = true
 

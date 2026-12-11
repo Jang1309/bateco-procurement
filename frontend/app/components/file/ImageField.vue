@@ -2,6 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useTranslation } from "i18next-vue";
 import { readFileAsDataUri } from "~/utils/image";
+import { hasSingleFileExtension } from "~/utils/uploadName";
 
 type AvatarSize = "sm" | "md" | "lg";
 
@@ -39,6 +40,7 @@ const { t } = useTranslation();
 
 const uploadFile = ref<File | null>(null);
 const isProcessing = ref(false);
+const invalidName = ref(false);
 
 const resolvedLabel = computed(
   () => props.label ?? t("profileImage.chooseFile"),
@@ -57,8 +59,9 @@ const avatarSizeClass = computed(
     })[props.avatarSize],
 );
 
-watch(uploadFile, async (file) => {
+watch(uploadFile, async (file, _, onCleanup) => {
   emit("clearError");
+  isProcessing.value = false;
 
   if (!file) {
     if (!modelValue.value) {
@@ -68,14 +71,28 @@ watch(uploadFile, async (file) => {
     return;
   }
 
-  isProcessing.value = true;
-  try {
-    modelValue.value = await readFileAsDataUri(file);
-  } catch {
+  invalidName.value = !hasSingleFileExtension(file.name);
+  if (invalidName.value) {
     modelValue.value = null;
     uploadFile.value = null;
+    return;
+  }
+
+  let stale = false;
+  onCleanup(() => {
+    stale = true;
+  });
+  isProcessing.value = true;
+  try {
+    const image = await readFileAsDataUri(file);
+    if (!stale) modelValue.value = image;
+  } catch {
+    if (!stale) {
+      modelValue.value = null;
+      uploadFile.value = null;
+    }
   } finally {
-    isProcessing.value = false;
+    if (!stale) isProcessing.value = false;
   }
 });
 
@@ -92,7 +109,7 @@ watch(modelValue, (value) => {
     :label="resolvedLabel"
     :description="resolvedDescription"
     :required="required"
-    :error="error"
+    :error="invalidName ? t('uploads.invalidName') : error"
   >
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
       <div

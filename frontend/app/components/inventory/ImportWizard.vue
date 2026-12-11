@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useTranslation } from 'i18next-vue'
 import { getApiErrorDisplay, getApiFieldErrors, getApiMessage } from '~/utils/response'
+import { hasSingleFileExtension } from '~/utils/uploadName'
 
 const props = defineProps<{
   sessionId: number
@@ -87,10 +88,15 @@ function pickFile() {
   fileInput.value?.click()
 }
 
+function importFileNameError(name: string) {
+  if (!hasSingleFileExtension(name)) return t('uploads.invalidName')
+  return name.toLowerCase().endsWith('.xlsx') ? '' : t('inventory.validationFileType')
+}
+
 function onFile(event: Event) {
   const input = event.target as HTMLInputElement
   file.value = input.files?.[0] ?? null
-  fileError.value = file.value && !file.value.name.toLowerCase().endsWith('.xlsx') ? t('inventory.validationFileType') : ''
+  fileError.value = file.value ? importFileNameError(file.value.name) : ''
   summary.value = null
   errors.value = []
   step.value = 'choose'
@@ -112,11 +118,8 @@ async function upload() {
     fileError.value = t('inventory.validationFileRequired')
     return
   }
-  if (!file.value.name.toLowerCase().endsWith('.xlsx')) {
-    fileError.value = t('inventory.validationFileType')
-    return
-  }
-  fileError.value = ''
+  fileError.value = importFileNameError(file.value.name)
+  if (fileError.value) return
   busy.value = true
   progress.value = 0
   try {

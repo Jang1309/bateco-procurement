@@ -24,6 +24,8 @@ curl.exe -sS -o NUL -D - "$BaseUrl/api/__header_check__"
 
 Mỗi phản hồi HTTPS phải có đủ `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` và `Permissions-Policy`. Quy tắc trong `web.config` thêm HSTS với `max-age=31536000` khi IIS nhận HTTPS trực tiếp. Nếu TLS kết thúc ở proxy phía trước IIS, cấu hình HSTS tại proxy đó.
 
+Nuxt production gửi cùng bộ header trên phản hồi frontend và API do Nitro chuyển tiếp, kể cả khi IIS kết nối tới Nitro qua HTTP. Khi kiểm tra URL Procurement, tắt **Follow redirects** để xem phản hồi của chính Procurement. Domain Login Gateway cần cấu hình header riêng ở site phục vụ domain đó.
+
 Kiểm tra cả hai phản hồi trên không có header `Server` hoặc `X-Powered-By`. Tuỳ chọn `removeServerHeader` yêu cầu IIS 10 trên Windows Server phiên bản 1709 trở lên. Nếu phản hồi do HTTP.sys tạo trước khi vào site vẫn có `Server: Microsoft-HTTPAPI/2.0`, đặt DWORD `DisableServerHeader=2` dưới `HKLM\SYSTEM\CurrentControlSet\Services\HTTP\Parameters` theo quy trình bảo trì máy chủ. Kiểm tra lại các phản hồi lỗi sau khi cấu hình có hiệu lực. [IIS Request Filtering](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/requestfiltering/) · [HTTP.sys](https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/health-diagnostic-performance/httpsys-registry-windows)
 
 Trong `php.ini` mà PHP FastCGI của IIS đang dùng, đặt `expose_php = Off` và `display_errors = Off`. Nạp lại các tiến trình PHP FastCGI sau khi đổi cấu hình. Trên môi trường triển khai, đặt `APP_DEBUG=false` trong `backend/.env` và làm mới cache cấu hình Laravel. [Tài liệu PHP](https://www.php.net/manual/en/ini.core.php)
@@ -32,7 +34,7 @@ Trong `php.ini` mà PHP FastCGI của IIS đang dùng, đặt `expose_php = Off`
 
 Backend yêu cầu PHP 8.5.13 hoặc bản vá mới hơn trong nhánh 8.5. Trên IIS, trỏ FastCGI đến `php-cgi.exe` của PHP 8.5 và dùng cùng phiên bản cho queue worker và scheduler. Bật `intl`, `bcmath`, `sqlsrv` và `pdo_sqlsrv`. Dùng driver Microsoft 5.14 cho PHP 8.5, chọn DLL khớp kiến trúc và chế độ thread safety của tiến trình PHP. Kiểm tra kết nối SQL Server trên staging trước khi chuyển site sang runtime mới. [Hướng dẫn driver SQL Server](https://learn.microsoft.com/en-us/sql/connect/php/loading-the-php-sql-driver)
 
-Chạy `composer install` ở backend và `npm ci` rồi `npm run build` ở frontend để triển khai đúng phiên bản trong lockfile, gồm Laravel 12.77.0 và Vue 3.5.47.
+Chạy `composer install` ở backend và `pnpm install --frozen-lockfile` rồi `pnpm run build` ở frontend để triển khai đúng phiên bản trong lockfile, gồm Laravel 12.77.0 và Vue 3.5.47.
 
 ## Quét tệp tải lên
 
@@ -92,7 +94,7 @@ Chạy trong `$Repo`.
 7. Chỉ sau khi duyệt: `& $Php artisan migrate --database=procurement --force`.
 8. Chỉ sau khi duyệt seeder: hai lệnh `db:seed` ở trên.
 9. Xóa cache theo cách repo đang dùng khi đổi config: `& $Php artisan config:clear`. Không commit `.env`.
-10. Frontend dùng npm vì có `package-lock.json`. Runtime đã kiểm là Node 24.23.0, npm 11.21.3 đi kèm bản zip chính thức. `package.json` khai báo `engines.node` là `^24.15.0`. Không dùng Node 25. `npm ci` rồi `npm run build`. Lockfile không còn override `tar`. `@mapbox/node-pre-gyp` giữ `tar@7.5.24` vì `tar@8.1.3` không gọi callback của `tar.create` và không còn `tar.extract` kiểu stream. `@modelcontextprotocol/server` 2.4.0 nằm trong dải `^2.0.0` của `devframe`. Production audit còn 1 high từ `tar`.
+10. Frontend dùng pnpm 10.33.0 và `frontend/pnpm-lock.yaml`. Dùng Node 24.15.0 trở lên trong nhánh 24.x. Chạy `pnpm install --frozen-lockfile` rồi `pnpm run build`. Lockfile vẫn khóa `tar@7.5.24` qua `@mapbox/node-pre-gyp`. Xem [đánh giá rủi ro của tar](SECURITY_RISK_ASSESSMENT_TAR.md) trước khi đổi phiên bản phụ thuộc này.
 11. Khởi động lại đúng process Nuxt mà site đang proxy. Trên máy khảo sát không có service Nuxt để ghi tên.
 12. Khởi động lại worker bằng lệnh README, sau khi dừng process worker cũ:
 

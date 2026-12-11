@@ -11,6 +11,9 @@ import {
   stripBookFields
 } from '~/utils/inventoryLines'
 import { getApiErrorDisplay, getApiMessage, getApiStatus } from '~/utils/response'
+import { prepareInventoryPhoto } from '~/utils/inventoryPhoto'
+import { fetchAllPages } from '~/utils/inventoryPaging'
+import { hasSingleFileExtension } from '~/utils/uploadName'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -42,6 +45,7 @@ const route = useRoute()
 
 const sessionId = computed(() => Number(route.params.id))
 const canCount = computed(() => auth.hasFunction('INVENTORY_SESSION', 'COUNT'))
+const canSubmit = computed(() => auth.hasFunction('INVENTORY_SESSION', 'SUBMIT'))
 const kind = ref<'chemical' | 'equipment'>(route.query.kind === 'equipment' ? 'equipment' : 'chemical')
 const search = ref('')
 const lines = ref<CountLine[]>([])
@@ -52,7 +56,8 @@ const saving = ref(false)
 const loading = ref(false)
 const photoProgress = ref(0)
 const photoError = ref('')
-const photoPreview = ref('')
+const photoStatus = ref('')
+const photoBusy = ref(false)
 const config = useRuntimeConfig()
 
 useHead(() => ({ title: t('inventory.countTitle') }))
@@ -91,34 +96,30 @@ function lookupItems(field: LineField) {
 
 async function loadLookups() {
   const codes = ['PACKAGING_STATUS', 'LABEL_STATUS', 'CHEMICAL_APPEARANCE', 'EQUIPMENT_APPEARANCE', 'USAGE_STATUS', 'COMPLETENESS_STATUS']
-  const entries = await Promise.all(codes.map(async (code) => {
-    const response = await $api<GridListResponse<{ id: number, name: string }>>(`/inventory/lookups/${code}`, {
-      params: { page: 1, per_page: 200 }
-    })
-    return [code, response.data.items ?? []] as const
-  }))
-  lookups.value = Object.fromEntries(entries)
+  // Một request cho mọi nhóm: mỗi request đều phải qua xác thực và phân quyền.
+  const response = await $api<{ data: Record<string, Array<{ id: number, name: string }>> }>('/inventory/lookups', {
+    params: { types: codes.join(',') }
+  })
+  lookups.value = Object.fromEntries(codes.map(code => [code, response.data?.[code] ?? []]))
 }
 
 async function loadLines() {
   loading.value = true
   const path = kind.value === 'equipment' ? 'equipment' : 'chemicals'
-  const collected: CountLine[] = []
-  let page = 1
-  let total = 0
+  const lineKind = kind.value
   try {
-    do {
+    // Tải đủ mọi trang, song song theo lô (trước đây tuần tự và dừng ở 2.000 dòng).
+    const rows = await fetchAllPages<CountLine>(async (page, perPage) => {
       const response = await $api<GridListResponse<CountLine>>(`/inventory/sessions/${sessionId.value}/${path}`, {
-        params: { page, per_page: 100 }
+        params: { page, per_page: perPage }
       })
       const items = response.data.items ?? []
-      for (const item of items) {
-        stripBookFields(item)
-        collected.push({ ...item, kind: kind.value })
-      }
-      total = response.data.pagination?.total ?? collected.length
-      page += 1
-    } while (collected.length < total && page <= 20)
+      return { items, total: response.data.pagination?.total ?? items.length }
+    })
+    const collected = rows.map((item) => {
+      stripBookFields(item)
+      return { ...item, kind: lineKind }
+    })
     lines.value = collected
     if (selectedId.value == null || !collected.some(row => row.id === selectedId.value)) {
       selectedId.value = collected[0]?.id ?? null
@@ -131,46 +132,70 @@ async function loadLines() {
   }
 }
 
+/** Thay một dòng bằng dữ liệu server vừa trả về (đã gồm version, trạng thái, ảnh mới). */
+function replaceLine(fresh: CountLine | undefined) {
+  if (!fresh) return
+  const index = lines.value.findIndex(row => row.id === fresh.id)
+  if (index < 0) return
+  stripBookFields(fresh)
+  lines.value.splice(index, 1, { ...fresh, kind: kind.value })
+}
+
 function selectLine(id: number) {
   selectedId.value = id
   photoError.value = ''
-  if (photoPreview.value) URL.revokeObjectURL(photoPreview.value)
-  photoPreview.value = ''
+  photoStatus.value = ''
   fillForm(lines.value.find(row => row.id === id) ?? null)
 }
 
-function onPhoto(event: Event) {
-  photoError.value = ''
+/** Dòng đang chờ đếm, đã đếm hoặc phải đếm lại thì người đếm được thêm/xóa ảnh (cùng điều kiện với backend). */
+const photoEditable = computed(() => !!selected.value && ['pending', 'counted', 'recount_required'].includes(selected.value.status))
+
+function onPhotos(event: Event) {
   const input = event.target as HTMLInputElement
-  const chosen = input.files?.[0]
-  if (!chosen) return
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(chosen.type)) {
-    photoError.value = t('inventory.photoUnsupported')
-    input.value = ''
-    return
-  }
-  if (photoPreview.value) URL.revokeObjectURL(photoPreview.value)
-  photoPreview.value = URL.createObjectURL(chosen)
-  uploadPhoto(chosen).finally(() => {
-    input.value = ''
-  })
+  const chosen = Array.from(input.files ?? [])
+  // Xóa giá trị ngay để chọn lại cùng một ảnh vẫn kích hoạt sự kiện.
+  input.value = ''
+  if (chosen.length) void uploadPhotos(chosen)
 }
 
-async function uploadPhoto(chosen: File) {
+async function uploadPhotos(files: File[]) {
   const current = selected.value
-  if (!current) return
-  photoProgress.value = 0
-  const body = new FormData()
-  body.append('file', chosen)
+  if (!current || photoBusy.value) return
+  const invalid = files.find(file => !hasSingleFileExtension(file.name))
+  if (invalid) {
+    photoError.value = `${invalid.name}: ${t('uploads.invalidName')}`
+    return
+  }
+
+  photoBusy.value = true
+  photoError.value = ''
+  const errors: string[] = []
   const path = `/inventory/${kind.value === 'equipment' ? 'equipment' : 'chemicals'}/${current.id}/attachments`
   try {
-    await postPhoto(`${config.public.apiBase}${path}`, body)
-    photoProgress.value = 100
-    await loadLines()
-  } catch (error) {
-    photoError.value = getApiErrorDisplay(error)
+    for (const [index, original] of files.entries()) {
+      photoStatus.value = t('inventory.photoUploadingCount', { current: index + 1, total: files.length })
+      photoProgress.value = 0
+      const prepared = await prepareInventoryPhoto(original)
+      if (!prepared) {
+        errors.push(`${original.name}: ${t('inventory.photoUnsupported')}`)
+        continue
+      }
+      const body = new FormData()
+      body.append('file', prepared, prepared.name)
+      body.append('original_filename', original.name)
+      try {
+        await postPhoto(`${config.public.apiBase}${path}`, body)
+      } catch (error) {
+        errors.push(`${original.name}: ${getApiErrorDisplay(error) || t('inventory.photoUploadFailed')}`)
+      }
+    }
+    await refreshPhotos(current.id)
   } finally {
+    photoBusy.value = false
     photoProgress.value = 0
+    photoStatus.value = ''
+    photoError.value = errors.join('\n')
   }
 }
 
@@ -185,20 +210,44 @@ function postPhoto(url: string, body: FormData) {
       if (event.lengthComputable) photoProgress.value = Math.round((event.loaded / event.total) * 100)
     }
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve()
-      else reject(xhr.responseText ? JSON.parse(xhr.responseText) : xhr)
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve()
+        return
+      }
+      // Lỗi từ web server (vd. 413 quá dung lượng) có thể là HTML: không để JSON.parse làm treo spinner.
+      try {
+        reject(JSON.parse(xhr.responseText))
+      } catch {
+        reject({ message: t('inventory.photoUploadFailedStatus', { status: xhr.status }) })
+      }
     }
-    xhr.onerror = () => reject(new Error(t('inventory.importFailed')))
+    xhr.onerror = () => reject({ message: t('inventory.photoUploadFailed') })
     xhr.send(body)
   })
 }
 
-async function deletePhoto(id: number) {
+/** Chỉ làm mới danh sách ảnh của dòng, không gọi fillForm để giữ số liệu đang nhập dở. */
+async function refreshPhotos(lineId: number) {
   try {
-    await $api(`/inventory/attachments/${id}`, { method: 'DELETE' })
-    await loadLines()
+    const response = await $api<{ data: CountLine }>(`/inventory/${kind.value === 'equipment' ? 'equipment' : 'chemicals'}/${lineId}`)
+    const row = lines.value.find(item => item.id === lineId)
+    if (row) row.attachments = response.data.attachments ?? []
   } catch (error) {
     notifyError(error)
+  }
+}
+
+async function deletePhoto(id: number) {
+  const current = selected.value
+  if (!current) return
+  photoBusy.value = true
+  try {
+    await $api(`/inventory/attachments/${id}`, { method: 'DELETE' })
+    await refreshPhotos(current.id)
+  } catch (error) {
+    notifyError(error)
+  } finally {
+    photoBusy.value = false
   }
 }
 
@@ -214,8 +263,28 @@ async function save(next: boolean) {
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
     const index = filtered.value.findIndex(row => row.id === current.id)
     const nextId = next ? (filtered.value[index + 1]?.id ?? current.id) : current.id
-    await loadLines()
+    // Chỉ thay dòng vừa lưu; tải lại cả đợt sau mỗi lần lưu làm đợt lớn rất chậm.
+    replaceLine(response.data)
     if (nextId) selectLine(nextId)
+  } catch (error) {
+    notifyError(error)
+  } finally {
+    saving.value = false
+  }
+}
+
+async function submitSelected() {
+  const current = selected.value
+  if (!current || current.status !== 'counted') return
+  saving.value = true
+  try {
+    const response = await $api<{ message: string, data: CountLine }>(`/inventory/${kind.value === 'equipment' ? 'equipment' : 'chemicals'}/${current.id}/submit`, {
+      method: 'POST',
+      body: { version: current.version }
+    })
+    toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
+    replaceLine(response.data)
+    selectLine(current.id)
   } catch (error) {
     notifyError(error)
   } finally {
@@ -329,59 +398,108 @@ onMounted(() => {
             v-model="form[field.key]"
           />
         </UFormField>
-        <div
-          v-if="['pending', 'counted', 'recount_required'].includes(selected.status)"
-          class="flex flex-col gap-2"
+        <section
+          class="flex flex-col gap-3 rounded-lg border border-default p-3"
+          :aria-label="t('inventory.photoSection')"
         >
-          <label class="text-sm font-medium">{{ t('inventory.photoChoose') }}</label>
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            capture="environment"
-            @change="onPhoto"
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-medium">
+              {{ t('inventory.photoSection') }}
+            </h2>
+            <span class="text-xs text-muted">{{ t('inventory.photoCount', { count: selected.attachments?.length ?? 0 }) }}</span>
+          </div>
+          <div
+            v-if="photoEditable"
+            class="grid grid-cols-2 gap-2 sm:grid-cols-3"
           >
+            <!-- Label bọc input: hoạt động ổn định trên iOS Safari và Android, không cần gọi click() bằng script. -->
+            <label
+              class="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-3 text-sm font-medium text-inverted"
+              :class="{ 'pointer-events-none opacity-60': photoBusy }"
+            >
+              <UIcon
+                name="i-lucide-camera"
+                class="size-5"
+              />
+              {{ t('inventory.photoCapture') }}
+              <input
+                type="file"
+                class="sr-only"
+                accept="image/*"
+                capture="environment"
+                :disabled="photoBusy"
+                @change="onPhotos"
+              >
+            </label>
+            <label
+              class="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md border border-default px-3 text-sm font-medium"
+              :class="{ 'pointer-events-none opacity-60': photoBusy }"
+            >
+              <UIcon
+                name="i-lucide-image-up"
+                class="size-5"
+              />
+              {{ t('inventory.photoUpload') }}
+              <input
+                type="file"
+                class="sr-only"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                :disabled="photoBusy"
+                @change="onPhotos"
+              >
+            </label>
+            <label
+              class="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md border border-default px-3 text-sm font-medium"
+              :class="{ 'pointer-events-none opacity-60': photoBusy }"
+            >
+              <UIcon
+                name="i-lucide-folder-up"
+                class="size-5"
+              />
+              {{ t('inventory.photoUploadFolder') }}
+              <input
+                type="file"
+                class="sr-only"
+                webkitdirectory
+                multiple
+                :disabled="photoBusy"
+                @change="onPhotos"
+              >
+            </label>
+          </div>
+          <p
+            v-else
+            class="text-xs text-muted"
+          >
+            {{ t('inventory.photoLocked') }}
+          </p>
+          <div
+            v-if="photoBusy"
+            class="flex flex-col gap-1"
+            role="status"
+          >
+            <span class="text-xs text-muted">{{ photoStatus || t('inventory.photoUploading') }}</span>
+            <div class="h-2 overflow-hidden rounded bg-elevated">
+              <div
+                class="h-full bg-primary transition-all"
+                :style="{ width: `${photoProgress}%` }"
+              />
+            </div>
+          </div>
           <p
             v-if="photoError"
-            class="text-sm text-error"
+            class="text-sm whitespace-pre-line text-error"
           >
             {{ photoError }}
           </p>
-          <img
-            v-if="photoPreview"
-            :src="photoPreview"
-            alt=""
-            class="h-24 w-24 rounded object-cover"
-          >
-          <div
-            v-if="photoProgress > 0"
-            class="h-2 overflow-hidden rounded bg-elevated"
-          >
-            <div
-              class="h-full bg-primary"
-              :style="{ width: `${photoProgress}%` }"
-            />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <figure
-              v-for="photo in selected.attachments ?? []"
-              :key="photo.id"
-              class="flex w-24 flex-col gap-1"
-            >
-              <img
-                :src="`${config.public.apiBase}/inventory/attachments/${photo.id}/download`"
-                :alt="photo.original_name"
-                class="h-24 w-24 rounded object-cover"
-              >
-              <button
-                type="button"
-                class="text-xs text-error"
-                @click="deletePhoto(photo.id)"
-              >
-                {{ t('inventory.photoDelete') }}
-              </button>
-            </figure>
-          </div>
-        </div>
+          <InventoryPhotoStrip
+            :photos="selected.attachments ?? []"
+            :deletable="photoEditable"
+            :busy="photoBusy"
+            @delete="deletePhoto"
+          />
+        </section>
         <UButton
           type="submit"
           size="xl"
@@ -391,6 +509,24 @@ onMounted(() => {
         >
           {{ t('inventory.saveAndNext') }}
         </UButton>
+        <template v-if="canSubmit && selected.status === 'counted'">
+          <p class="text-sm text-muted">
+            {{ t('inventory.countSubmitHint') }}
+          </p>
+          <UButton
+            type="button"
+            size="xl"
+            block
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-send"
+            :loading="saving"
+            :disabled="loading"
+            @click="submitSelected"
+          >
+            {{ t('inventory.submitLine') }}
+          </UButton>
+        </template>
       </form>
     </template>
   </div>

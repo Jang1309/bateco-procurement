@@ -9,6 +9,7 @@ use App\Models\InventoryChemicalItem;
 use App\Models\InventoryLookupType;
 use App\Models\InventoryLookupValue;
 use App\Models\InventorySession;
+use App\Models\InventorySessionMember;
 use App\Models\InventoryWarehouse;
 use App\Models\User;
 use App\Repositories\Inventory\InventoryCatalogRepository;
@@ -30,6 +31,10 @@ class InventoryWorkflowTest extends ApplicationTestCase
 {
     /** @var array<int, list<string>> */
     private array $grants = [];
+
+    private int $identityCalls = 0;
+
+    private bool $identityDown = false;
 
     private User $clerk;
 
@@ -72,6 +77,11 @@ class InventoryWorkflowTest extends ApplicationTestCase
 
         $authorization = \Mockery::mock(InternalAuthorizationService::class);
         $authorization->shouldReceive('can')->andReturnUsing(function ($user, string $module, string $function): bool {
+            // Giống InternalAuthorizationService thật: user không phải internal/other luôn bị từ chối.
+            if ($user === null || ! $user->isInternalLike()) {
+                return false;
+            }
+
             return in_array($module.'|'.$function, $this->grants[(int) $user->id] ?? [], true);
         });
         $authorization->shouldReceive('authorize')->andReturnUsing(function ($user, string $module, string $function): void {
@@ -81,11 +91,15 @@ class InventoryWorkflowTest extends ApplicationTestCase
         });
         $identity = \Mockery::mock(AuthIdentityClient::class);
         $identity->shouldReceive('users')->andReturnUsing(function (array $args) {
-            $known = [910011 => 'clerk', 910012 => 'counter', 910013 => 'outsider'];
+            $this->identityCalls++;
+            if ($this->identityDown) {
+                abort(503, 'identity down');
+            }
+            $known = [910011 => 'clerk', 910012 => 'counter', 910013 => 'outsider', 910014 => 'full_a', 910015 => 'full_b'];
 
             return collect(array_map('intval', $args['ids'] ?? []))
                 ->filter(fn (int $id) => isset($known[$id]))
-                ->map(fn (int $id) => (object) ['id' => $id, 'username' => $known[$id], 'type' => 'internal'])
+                ->map(fn (int $id) => (new AuthIdentityClient)->userFromRow(['id' => $id, 'username' => $known[$id], 'type' => 'internal']))
                 ->values();
         });
         $this->app->instance(InternalAuthorizationService::class, $authorization);
@@ -108,6 +122,106 @@ class InventoryWorkflowTest extends ApplicationTestCase
     {
         DB::connection('procurement')->rollBack();
         parent::tearDown();
+    }
+
+    public function test_two_members_with_full_permissions_can_run_the_whole_lifecycle(): void
+    {
+        $full = [
+            'VIEW', 'CREATE', 'UPDATE', 'DELETE', 'MANAGE_MEMBERS', 'START', 'SUBMIT', 'APPROVE', 'REJECT',
+            'COMPLETE', 'CANCEL', 'ADD_LINE', 'DELETE_LINE', 'COUNT', 'IMPORT', 'EXPORT',
+            'VIEW_BOOK_QUANTITY', 'UPDATE_BOOK_QUANTITY', 'EXPORT_BOOK_QUANTITY', 'IMPORT_BOOK_QUANTITY',
+        ];
+        $first = $this->person(910014);
+        $second = $this->person(910015);
+        $this->allow($first, 'INVENTORY_SESSION', $full);
+        $this->allow($second, 'INVENTORY_SESSION', $full);
+
+        $session = $this->sessions->create($first, [
+            'name' => 'Đợt hai người full quyền',
+            'warehouse_id' => $this->warehouseId,
+            'start_date' => '2026-12-01',
+            'end_date' => '2026-12-31',
+        ], null);
+        // Một người full quyền vẫn không được tự kiểm đếm và tự xác nhận.
+        $this->sessions->syncMembers($first, $session['id'], [910014], null);
+        $this->expectValidation('members', fn () => $this->sessions->start($first, $session['id'], null));
+
+        $this->sessions->syncMembers($first, $session['id'], [910014, 910015], null);
+        $chemical = $this->lines->create($first, $session['id'], 'chemical', ['item_name' => 'Axit', 'net_weight_per_unit' => 1], null);
+        $equipment = $this->lines->create($first, $session['id'], 'equipment', ['item_name' => 'Máy'], null);
+        $this->assertSame('in_progress', $this->sessions->start($first, $session['id'], null)['status']);
+
+        // Kiểm kê mù: người có quyền COUNT không thấy số sổ sách dù được cấp quyền xem.
+        $listed = $this->lines->list($first, $session['id'], 'chemical', 1, 50, []);
+        $this->assertArrayNotHasKey('book_quantity', $listed['items'][0]);
+
+        $chemicalCount = $this->lines->count($first, 'chemical', $chemical['id'], [
+            'version' => 1,
+            'counting_date' => '2026-12-02',
+            'full_package_quantity' => 1,
+            'partial_package_quantity' => 0,
+            'partial_net_weight' => 0,
+        ], null);
+        $equipmentCount = $this->lines->count($second, 'equipment', $equipment['id'], [
+            'version' => 1,
+            'counting_date' => '2026-12-02',
+            'actual_quantity' => 2,
+        ], null);
+        $chemicalSubmitted = $this->lines->transition($first, 'chemical', $chemical['id'], 'submit', ['version' => $chemicalCount['version']], null);
+        $equipmentSubmitted = $this->lines->transition($second, 'equipment', $equipment['id'], 'submit', ['version' => $equipmentCount['version']], null);
+        $this->assertSame('pending_review', $this->sessions->submit($first, $session['id'], null)['status']);
+
+        // Không ai được xác nhận dòng do chính mình kiểm đếm.
+        $this->expectHttp(403, fn () => $this->lines->transition($first, 'chemical', $chemical['id'], 'approve', ['version' => $chemicalSubmitted['version']], null));
+        $this->expectHttp(403, fn () => $this->lines->transition($second, 'equipment', $equipment['id'], 'approve', ['version' => $equipmentSubmitted['version']], null));
+        $this->assertSame('approved', $this->lines->transition($second, 'chemical', $chemical['id'], 'approve', ['version' => $chemicalSubmitted['version']], null)['status']);
+        $this->assertSame('approved', $this->lines->transition($first, 'equipment', $equipment['id'], 'approve', ['version' => $equipmentSubmitted['version']], null)['status']);
+
+        $this->assertSame('completed', $this->sessions->complete($second, $session['id'], null)['status']);
+    }
+
+    public function test_start_ignores_a_member_that_identity_does_not_return(): void
+    {
+        $session = $this->openSession();
+        $this->sessions->syncMembers($this->clerk, $session['id'], [910011, 910012], null);
+        // Thành viên đã bị khóa/xóa khỏi Identity thì không được tính vào cặp kiểm đếm/xác nhận.
+        InventorySessionMember::query()->where('inventory_session_id', $session['id'])->where('user_id', 910012)->update(['user_id' => 919999]);
+        $this->grants[919999] = $this->grants[910012];
+        $this->expectValidation('members', fn () => $this->sessions->start($this->clerk, $session['id'], null));
+    }
+
+    public function test_start_reports_identity_outage_without_starting_or_holding_the_session(): void
+    {
+        $session = $this->openSession();
+        $this->sessions->syncMembers($this->clerk, $session['id'], [910011, 910012], null);
+        $this->identityDown = true;
+        $this->expectHttp(503, fn () => $this->sessions->start($this->clerk, $session['id'], null));
+        $this->assertSame('draft', InventorySession::query()->findOrFail($session['id'])->status);
+        $this->identityDown = false;
+        $this->assertSame('in_progress', $this->sessions->start($this->clerk, $session['id'], null)['status']);
+    }
+
+    public function test_start_requires_count_and_approve_on_different_members(): void
+    {
+        $approverOnly = $this->person(910014);
+        $this->allow($approverOnly, 'INVENTORY_SESSION', ['VIEW', 'APPROVE']);
+        $session = $this->openSession();
+        // Hai thành viên đều chỉ có APPROVE, không ai có COUNT.
+        $this->sessions->syncMembers($this->clerk, $session['id'], [910011, 910014], null);
+        $this->expectValidation('members', fn () => $this->sessions->start($this->clerk, $session['id'], null));
+        $this->assertSame('draft', InventorySession::query()->findOrFail($session['id'])->status);
+    }
+
+    public function test_start_calls_identity_once_and_not_for_a_started_session(): void
+    {
+        $session = $this->openSession();
+        $this->sessions->syncMembers($this->clerk, $session['id'], [910011, 910012], null);
+        $this->identityCalls = 0;
+        $this->sessions->start($this->clerk, $session['id'], null);
+        // 1 lần tra quyền cả đội + 1 lần lấy tên người tạo cho response (present()).
+        $this->assertSame(2, $this->identityCalls);
+        $this->expectHttp(422, fn () => $this->sessions->start($this->clerk, $session['id'], null));
+        $this->assertSame(2, $this->identityCalls);
     }
 
     public function test_valid_and_invalid_session_and_line_transitions(): void
@@ -595,6 +709,62 @@ class InventoryWorkflowTest extends ApplicationTestCase
     /**
      * @param  list<string>  $functions
      */
+    public function test_line_row_numbers_follow_id_order_across_pages_filters_and_sorting(): void
+    {
+        $session = $this->sessions->create($this->clerk, [
+            'name' => 'Số thứ tự', 'warehouse_id' => $this->warehouseId, 'start_date' => '2026-12-03', 'end_date' => '2026-12-20',
+        ], null);
+        $this->sessions->syncMembers($this->clerk, $session['id'], [910011, 910012], null);
+        $ids = [];
+        foreach (['E', 'B', 'D', 'A', 'C'] as $name) {
+            $ids[$name] = $this->lines->create($this->clerk, $session['id'], 'chemical', ['item_name' => $name], null)['id'];
+        }
+        InventoryChemicalItem::query()->whereIn('id', [$ids['B'], $ids['A']])->update(['status' => 'counted']);
+        $numbers = fn (array $result) => array_combine(array_column($result['items'], 'item_name'), array_column($result['items'], 'row_number'));
+
+        $this->assertSame(['D' => 3, 'A' => 4], $numbers($this->lines->list($this->clerk, $session['id'], 'chemical', 2, 2, [])));
+        $this->assertSame(['B' => 2, 'A' => 4], $numbers($this->lines->list($this->clerk, $session['id'], 'chemical', 1, 50, ['status' => 'counted'])));
+        $this->assertSame(['E' => 1, 'D' => 3, 'C' => 5, 'B' => 2, 'A' => 4], $numbers($this->lines->list($this->clerk, $session['id'], 'chemical', 1, 50, ['sort' => 'item_name', 'order' => 'desc'])));
+        $this->assertSame(3, $this->lines->show($this->clerk, 'chemical', $ids['D'])['row_number']);
+        $this->assertSame([], $this->lines->list($this->clerk, $session['id'], 'chemical', 9, 50, [])['items']);
+    }
+
+    public function test_lookup_batch_returns_each_type_like_the_single_type_endpoint(): void
+    {
+        $codes = [];
+        foreach (['A', 'B'] as $suffix) {
+            $code = 'TB'.$suffix.random_int(10000, 99999);
+            $type = InventoryLookupType::query()->create(['code' => $code, 'name' => 'Nhóm '.$suffix]);
+            InventoryLookupValue::query()->create(['lookup_type_id' => $type->id, 'code' => 'on', 'name_vi' => 'Đang dùng '.$suffix, 'sort_order' => 1, 'is_active' => true]);
+            InventoryLookupValue::query()->create(['lookup_type_id' => $type->id, 'code' => 'off', 'name_vi' => 'Ngừng '.$suffix, 'sort_order' => 2, 'is_active' => false]);
+            $codes[] = $code;
+        }
+        $controller = $this->app->make(\App\Http\Controllers\Api\Inventory\InventoryCatalogController::class);
+        $call = function (User $user, string $types) use ($controller) {
+            \Illuminate\Support\Facades\Auth::setUser($user);
+
+            return $controller->lookupBatch(\Illuminate\Http\Request::create('/api/inventory/lookups', 'GET', ['types' => $types]))->getData(true)['data'];
+        };
+
+        $data = $call($this->clerk, $codes[0].', '.$codes[1]);
+        $this->assertSame([$codes[0], $codes[1]], array_keys($data));
+        $this->assertSame(['Đang dùng A'], array_column($data[$codes[0]], 'name'));
+        $this->assertSame(['Đang dùng B'], array_column($data[$codes[1]], 'name'));
+
+        try {
+            $call($this->person(910099), $codes[0]);
+            $this->fail('user không có quyền vẫn đọc được danh mục');
+        } catch (HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        try {
+            $call($this->clerk, ' , ');
+            $this->fail('danh sách rỗng vẫn được nhận');
+        } catch (HttpException $exception) {
+            $this->assertSame(422, $exception->getStatusCode());
+        }
+    }
+
     private function allow(User $user, string $module, array $functions): void
     {
         foreach ($functions as $function) {

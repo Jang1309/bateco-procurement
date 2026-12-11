@@ -2,7 +2,9 @@
 import { useTranslation } from 'i18next-vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { stripBookFields } from '~/utils/inventoryLines'
-import { getApiErrorDisplay, getApiMessage } from '~/utils/response'
+import { lineStatusMeta } from '~/utils/inventoryStatus'
+import { fetchAllPages, INVENTORY_RENDER_STEP } from '~/utils/inventoryPaging'
+import { getApiErrorDisplay, getApiMessage, getApiStatus } from '~/utils/response'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -44,31 +46,62 @@ interface RecountLog {
   new_values: { reject_reason?: string } | null
 }
 
+interface SessionState {
+  id: number
+  status: string
+  progress?: { total: number, approved: number, by_status?: Record<string, number> }
+}
+
 const { t } = useTranslation()
 const { $api } = useNuxtApp()
 const auth = useAuth()
 const toast = useToast()
 const route = useRoute()
-const config = useRuntimeConfig()
 
 const sessionId = computed(() => Number(route.params.id))
+const currentUserId = computed(() => Number(auth.user.value?.id ?? 0))
 const canView = computed(() => auth.hasFunction('INVENTORY_SESSION', 'VIEW'))
+const canSubmit = computed(() => auth.hasFunction('INVENTORY_SESSION', 'SUBMIT'))
 const canApprove = computed(() => auth.hasFunction('INVENTORY_SESSION', 'APPROVE'))
 const canReject = computed(() => auth.hasFunction('INVENTORY_SESSION', 'REJECT'))
 const canViewBook = computed(() => auth.hasFunction('INVENTORY_SESSION', 'VIEW_BOOK_QUANTITY') && !auth.hasFunction('INVENTORY_SESSION', 'COUNT'))
+const session = ref<SessionState | null>(null)
 const lines = ref<ReviewLine[]>([])
 const names = ref<Record<number, string>>({})
 const logs = ref<RecountLog[]>([])
 const reasons = reactive<Record<string, string>>({})
-const saving = ref(false)
+const loading = ref(true)
+const loadError = ref('')
+/** Khóa của thao tác đang chạy ('session' hoặc `${kind}-${id}`): chỉ nút đó quay, các nút khác bị khóa. */
+const busyKey = ref('')
 
-const chemicals = computed(() => lines.value.filter(line => line.kind === 'chemical'))
-const equipment = computed(() => lines.value.filter(line => line.kind === 'equipment'))
+const visible = ref(INVENTORY_RENDER_STEP)
+const shownLines = computed(() => lines.value.slice(0, visible.value))
+const chemicals = computed(() => shownLines.value.filter(line => line.kind === 'chemical'))
+const equipment = computed(() => shownLines.value.filter(line => line.kind === 'equipment'))
+const sessionInProgress = computed(() => session.value?.status === 'in_progress')
+const reviewOpen = computed(() => ['in_progress', 'pending_review'].includes(session.value?.status ?? ''))
+/** Đủ điều kiện gửi xác nhận đợt: đang kiểm kê, có dòng, và mọi dòng đã chờ xác nhận hoặc đã xác nhận (cùng điều kiện với backend). */
+const canSubmitSession = computed(() => {
+  const progress = session.value?.progress
+  if (!canSubmit.value || !sessionInProgress.value || !progress || progress.total < 1) return false
+  const byStatus = progress.by_status ?? {}
+  const ready = (byStatus.pending_review ?? 0) + (byStatus.approved ?? 0)
+  return ready === progress.total
+})
 
 useHead(() => ({ title: t('inventory.reviewTitle') }))
 
 function notifyError(error: unknown) {
-  toast.add({ title: getApiErrorDisplay(error), color: 'error', icon: 'i-lucide-circle-alert' })
+  toast.add({
+    title: getApiStatus(error) === 409 ? t('inventory.versionConflict') : getApiErrorDisplay(error),
+    color: 'error',
+    icon: 'i-lucide-circle-alert'
+  })
+}
+
+function lineKey(line: ReviewLine) {
+  return `${line.kind}-${line.id}`
 }
 
 function conditions(line: ReviewLine) {
@@ -85,66 +118,124 @@ function history(line: ReviewLine) {
   return logs.value.filter(log => log.subject_id === line.id && log.subject_type === line.kind)
 }
 
-async function loadKind(kind: 'chemicals' | 'equipment') {
-  const rows: ReviewLine[] = []
-  let page = 1
-  let last = 1
-  do {
-    const response = await $api<{ data: { items?: ReviewLine[], pagination?: { last_page?: number } } }>(`/inventory/sessions/${sessionId.value}/${kind}`, {
-      params: { page, per_page: 100, status: 'pending_review' }
-    })
-    for (const row of response.data.items ?? []) {
-      if (!canViewBook.value) stripBookFields(row)
-      rows.push({ ...row, kind: kind === 'equipment' ? 'equipment' : 'chemical' })
-    }
-    last = response.data.pagination?.last_page ?? 1
-    page += 1
-  } while (page <= last && page <= 20)
-  return rows
+function countedByMe(line: ReviewLine) {
+  return currentUserId.value > 0 && Number(line.counted_by_user_id ?? 0) === currentUserId.value
 }
+
+async function loadKind(kind: 'chemicals' | 'equipment', status: string) {
+  const rows = await fetchAllPages<ReviewLine>(async (page, perPage) => {
+    const response = await $api<{ data: { items?: ReviewLine[], pagination?: { total?: number } } }>(`/inventory/sessions/${sessionId.value}/${kind}`, {
+      params: { page, per_page: perPage, status }
+    })
+    const items = response.data.items ?? []
+    return { items, total: response.data.pagination?.total ?? items.length }
+  })
+  return rows.map((row) => {
+    if (!canViewBook.value) stripBookFields(row)
+    return { ...row, kind: kind === 'equipment' ? 'equipment' as const : 'chemical' as const }
+  })
+}
+
+/** Dòng chờ xác nhận luôn tải; dòng đã đếm chỉ tải khi người dùng có quyền gửi xác nhận. */
+async function loadLines(kind: 'chemicals' | 'equipment') {
+  const [pending, counted] = await Promise.all([
+    loadKind(kind, 'pending_review'),
+    canSubmit.value ? loadKind(kind, 'counted') : Promise.resolve([] as ReviewLine[])
+  ])
+  return [...counted, ...pending]
+}
+
+let loadToken = 0
 
 async function load() {
-  const [chemicalRows, equipmentRows, memberResponse, logResponse] = await Promise.all([
-    loadKind('chemicals'),
-    loadKind('equipment'),
-    $api<{ data: Array<{ user_id: number, name: string }> }>(`/inventory/sessions/${sessionId.value}/members`),
-    $api<{ data: { items: RecountLog[] } }>(`/inventory/sessions/${sessionId.value}/activity-logs`, {
-      params: { q: 'item_recount_requested', per_page: 200 }
-    })
-  ])
-  lines.value = [...chemicalRows, ...equipmentRows]
-  names.value = Object.fromEntries((memberResponse.data ?? []).map(member => [member.user_id, member.name]))
-  logs.value = logResponse.data.items ?? []
+  const token = ++loadToken
+  loading.value = true
+  loadError.value = ''
+  try {
+    const [sessionResponse, chemicalRows, equipmentRows, memberResponse, logResponse] = await Promise.all([
+      $api<{ data: SessionState }>(`/inventory/sessions/${sessionId.value}`),
+      loadLines('chemicals'),
+      loadLines('equipment'),
+      $api<{ data: Array<{ user_id: number, name: string }> }>(`/inventory/sessions/${sessionId.value}/members`),
+      $api<{ data: { items: RecountLog[] } }>(`/inventory/sessions/${sessionId.value}/activity-logs`, {
+        params: { q: 'item_recount_requested', per_page: 200 }
+      })
+    ])
+    // Một lần tải mới hơn đã bắt đầu: bỏ kết quả cũ để không ghi đè dữ liệu mới.
+    if (token !== loadToken) return
+    session.value = sessionResponse.data
+    lines.value = [...chemicalRows, ...equipmentRows]
+    names.value = Object.fromEntries((memberResponse.data ?? []).map(member => [member.user_id, member.name]))
+    logs.value = logResponse.data?.items ?? []
+  } catch (error) {
+    if (token === loadToken) loadError.value = getApiErrorDisplay(error)
+  } finally {
+    if (token === loadToken) loading.value = false
+  }
 }
 
-async function act(line: ReviewLine, action: 'approve' | 'request-recount') {
-  const key = `${line.kind}-${line.id}`
-  saving.value = true
+async function act(line: ReviewLine, action: 'submit' | 'approve' | 'request-recount') {
+  const key = lineKey(line)
+  const path = line.kind === 'equipment' ? 'equipment' : 'chemicals'
+  busyKey.value = key
+  let fresh: ReviewLine | null = null
   try {
-    const path = line.kind === 'equipment' ? 'equipment' : 'chemicals'
-    const response = await $api(`/inventory/${path}/${line.id}/${action}`, {
+    const response = await $api<{ message: string, data: ReviewLine }>(`/inventory/${path}/${line.id}/${action}`, {
       method: 'POST',
       body: action === 'request-recount'
         ? { version: line.version, reject_reason: reasons[key] ?? '' }
         : { version: line.version }
     })
+    fresh = response.data
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
     reasons[key] = ''
-    await load()
+  } catch (error) {
+    notifyError(error)
+    // Lỗi (vd. 409 do người khác vừa sửa): đọc lại riêng dòng này để nút và version khớp dữ liệu mới nhất.
+    fresh = await $api<{ data: ReviewLine }>(`/inventory/${path}/${line.id}`).then(result => result.data).catch(() => null)
+  } finally {
+    busyKey.value = ''
+  }
+  // Chỉ cập nhật dòng vừa thao tác và trạng thái đợt; tải lại cả đợt sau mỗi lần bấm làm đợt lớn rất chậm.
+  replaceLine(line, fresh)
+  await $api<{ data: SessionState }>(`/inventory/sessions/${sessionId.value}`)
+    .then((response) => { session.value = response.data })
+    .catch(notifyError)
+}
+
+/** Màn này chỉ liệt kê dòng chờ xác nhận, và dòng đã đếm khi có quyền gửi; dòng ra khỏi các trạng thái đó thì bỏ đi. */
+function replaceLine(line: ReviewLine, fresh: ReviewLine | null) {
+  const index = lines.value.findIndex(item => item.kind === line.kind && item.id === line.id)
+  if (index < 0) return
+  const listed = fresh !== null && (fresh.status === 'pending_review' || (fresh.status === 'counted' && canSubmit.value))
+  if (!listed) {
+    lines.value.splice(index, 1)
+    return
+  }
+  const next = { ...fresh, kind: line.kind }
+  if (!canViewBook.value) stripBookFields(next)
+  lines.value.splice(index, 1, next)
+}
+
+async function submitSession() {
+  busyKey.value = 'session'
+  try {
+    const response = await $api(`/inventory/sessions/${sessionId.value}/submit`, { method: 'POST' })
+    toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
   } catch (error) {
     notifyError(error)
   } finally {
-    saving.value = false
+    busyKey.value = ''
   }
+  await load()
 }
 
-onMounted(async () => {
-  if (!canView.value) return
-  try {
-    await load()
-  } catch (error) {
-    notifyError(error)
+onMounted(() => {
+  if (!canView.value) {
+    loading.value = false
+    return
   }
+  load()
 })
 </script>
 
@@ -154,13 +245,24 @@ onMounted(async () => {
       <h1 class="text-2xl font-semibold text-highlighted">
         {{ t('inventory.reviewTitle') }}
       </h1>
-      <UButton
-        color="neutral"
-        variant="soft"
-        :to="`/pmsx/inventory/sessions/${sessionId}`"
-      >
-        {{ t('inventory.openSession') }}
-      </UButton>
+      <div class="flex flex-wrap gap-2">
+        <UButton
+          v-if="canSubmitSession"
+          icon="i-lucide-send"
+          :loading="busyKey === 'session'"
+          :disabled="busyKey !== '' && busyKey !== 'session'"
+          @click="submitSession"
+        >
+          {{ t('inventory.submitSession') }}
+        </UButton>
+        <UButton
+          color="neutral"
+          variant="soft"
+          :to="`/pmsx/inventory/sessions/${sessionId}`"
+        >
+          {{ t('inventory.openSession') }}
+        </UButton>
+      </div>
     </div>
     <UAlert
       v-if="!canView"
@@ -169,123 +271,188 @@ onMounted(async () => {
       icon="i-lucide-lock"
       :description="t('inventory.noPermission')"
     />
-    <p
-      v-else-if="lines.length === 0"
-      class="text-sm text-muted"
+    <div
+      v-else-if="loading && lines.length === 0"
+      class="flex flex-col gap-3"
+      role="status"
+      :aria-label="t('inventory.reviewLoading')"
     >
-      {{ t('inventory.reviewEmpty') }}
-    </p>
+      <USkeleton class="h-24 w-full" />
+      <USkeleton class="h-24 w-full" />
+    </div>
+    <UAlert
+      v-else-if="loadError"
+      color="error"
+      variant="soft"
+      icon="i-lucide-circle-alert"
+      :title="t('inventory.loadFailed')"
+      :description="loadError"
+      :actions="[{ label: t('inventory.retry'), color: 'neutral', variant: 'soft', onClick: () => { load() } }]"
+    />
     <template v-else>
-      <section
-        v-for="group in [
-          { title: t('inventory.reviewChemicals'), rows: chemicals },
-          { title: t('inventory.reviewEquipment'), rows: equipment }
-        ]"
-        :key="group.title"
-        class="flex flex-col gap-3"
+      <UAlert
+        v-if="canSubmitSession"
+        color="info"
+        variant="soft"
+        icon="i-lucide-send"
+        :description="t('inventory.reviewReadyToSubmit')"
+      />
+      <p
+        v-if="lines.length === 0"
+        class="text-sm text-muted"
       >
-        <h2 class="font-medium">
-          {{ group.title }}
-        </h2>
-        <article
-          v-for="line in group.rows"
-          :key="`${line.kind}-${line.id}`"
-          class="flex flex-col gap-3 rounded-lg border border-default p-4"
+        {{ t('inventory.reviewEmpty') }}
+      </p>
+      <template v-else>
+        <section
+          v-for="group in [
+            { title: t('inventory.reviewChemicals'), rows: chemicals },
+            { title: t('inventory.reviewEquipment'), rows: equipment }
+          ]"
+          :key="group.title"
+          class="flex flex-col gap-3"
         >
-          <div>
-            <p class="font-medium">
-              {{ line.item_name }}
-            </p>
-            <p class="text-sm text-muted">
-              {{ line.bravo_item_code }} · {{ line.kind === 'chemical' ? line.batch_no : line.serial_no }}
-            </p>
-          </div>
-          <p class="text-sm">
-            <span class="text-muted">{{ t('inventory.actualResult') }}: </span>
-            <template v-if="line.kind === 'chemical'">
-              {{ line.full_package_quantity ?? '—' }} / {{ line.partial_package_quantity ?? '—' }} / {{ line.partial_net_weight ?? '—' }}
-              · {{ line.total_quantity ?? '—' }} / {{ line.total_net_weight ?? '—' }}
-            </template>
-            <template v-else>
-              {{ line.actual_quantity ?? '—' }}
-            </template>
-          </p>
-          <p class="text-sm">
-            <span class="text-muted">{{ t('inventory.condition') }}: </span>
-            {{ conditions(line).join(' · ') || '—' }}
-          </p>
-          <p class="text-sm">
-            <span class="text-muted">{{ t('inventory.countedBy') }}: </span>
-            {{ line.counted_by_user_id ? (names[line.counted_by_user_id] ?? line.counted_by_user_id) : '—' }}
-            <span class="text-muted"> · {{ t('inventory.countedAt') }}: {{ line.counted_at ?? '—' }}</span>
-          </p>
-          <div
-            v-if="line.attachments?.length"
-            class="flex flex-wrap gap-2"
+          <h2 class="font-medium">
+            {{ group.title }}
+          </h2>
+          <article
+            v-for="line in group.rows"
+            :key="lineKey(line)"
+            class="flex flex-col gap-3 rounded-lg border border-default p-4"
           >
-            <a
-              v-for="photo in line.attachments"
-              :key="photo.id"
-              class="text-sm text-primary"
-              :href="`${config.public.apiBase}/inventory/attachments/${photo.id}/download`"
-              target="_blank"
-              rel="noopener"
-            >
-              {{ photo.original_name }}
-            </a>
-          </div>
-          <div>
-            <p class="mb-1 text-sm text-muted">
-              {{ t('inventory.recountHistory') }}
-            </p>
-            <p
-              v-if="history(line).length === 0"
-              class="text-sm"
-            >
-              {{ t('inventory.noRecount') }}
-            </p>
-            <ul
-              v-else
-              class="flex flex-col gap-1 text-sm"
-            >
-              <li
-                v-for="(log, index) in history(line)"
-                :key="`${line.id}-${index}`"
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p class="font-medium">
+                  {{ line.item_name }}
+                </p>
+                <p class="text-sm text-muted">
+                  {{ line.bravo_item_code }} · {{ line.kind === 'chemical' ? line.batch_no : line.serial_no }}
+                </p>
+              </div>
+              <UBadge
+                :color="lineStatusMeta(line.status, t).color"
+                variant="subtle"
               >
-                {{ log.created_at }} · {{ log.user_name }} · {{ log.new_values?.reject_reason }}
-              </li>
-            </ul>
-          </div>
-          <div
-            v-if="canApprove || canReject"
-            class="flex flex-wrap items-end gap-2"
-          >
-            <UButton
-              v-if="canApprove"
-              size="sm"
-              :loading="saving"
-              @click="act(line, 'approve')"
-            >
-              {{ t('inventory.approveLine') }}
-            </UButton>
-            <template v-if="canReject">
-              <UInput
-                v-model="reasons[`${line.kind}-${line.id}`]"
-                :placeholder="t('inventory.rejectReason')"
+                {{ lineStatusMeta(line.status, t).label }}
+              </UBadge>
+            </div>
+            <p class="text-sm">
+              <span class="text-muted">{{ t('inventory.actualResult') }}: </span>
+              <template v-if="line.kind === 'chemical'">
+                {{ line.full_package_quantity ?? '—' }} / {{ line.partial_package_quantity ?? '—' }} / {{ line.partial_net_weight ?? '—' }}
+                · {{ line.total_quantity ?? '—' }} / {{ line.total_net_weight ?? '—' }}
+              </template>
+              <template v-else>
+                {{ line.actual_quantity ?? '—' }}
+              </template>
+            </p>
+            <p class="text-sm">
+              <span class="text-muted">{{ t('inventory.condition') }}: </span>
+              {{ conditions(line).join(' · ') || '—' }}
+            </p>
+            <p class="text-sm">
+              <span class="text-muted">{{ t('inventory.countedBy') }}: </span>
+              {{ line.counted_by_user_id ? (names[line.counted_by_user_id] ?? line.counted_by_user_id) : '—' }}
+              <span class="text-muted"> · {{ t('inventory.countedAt') }}: {{ line.counted_at ?? '—' }}</span>
+            </p>
+            <div>
+              <p class="mb-1 text-sm text-muted">
+                {{ t('inventory.photoSection') }} ({{ line.attachments?.length ?? 0 }})
+              </p>
+              <InventoryPhotoStrip
+                v-if="line.attachments?.length"
+                :photos="line.attachments"
               />
+            </div>
+            <div>
+              <p class="mb-1 text-sm text-muted">
+                {{ t('inventory.recountHistory') }}
+              </p>
+              <p
+                v-if="history(line).length === 0"
+                class="text-sm"
+              >
+                {{ t('inventory.noRecount') }}
+              </p>
+              <ul
+                v-else
+                class="flex flex-col gap-1 text-sm"
+              >
+                <li
+                  v-for="(log, index) in history(line)"
+                  :key="`${line.id}-${index}`"
+                >
+                  {{ log.created_at }} · {{ log.user_name }} · {{ log.new_values?.reject_reason }}
+                </li>
+              </ul>
+            </div>
+            <div
+              v-if="line.status === 'counted' && canSubmit && sessionInProgress"
+              class="flex flex-wrap items-end gap-2"
+            >
               <UButton
                 size="sm"
-                color="neutral"
-                variant="soft"
-                :loading="saving"
-                @click="act(line, 'request-recount')"
+                icon="i-lucide-send"
+                :loading="busyKey === lineKey(line)"
+                :disabled="busyKey !== '' && busyKey !== lineKey(line)"
+                @click="act(line, 'submit')"
               >
-                {{ t('inventory.rejectLine') }}
+                {{ t('inventory.submitLine') }}
               </UButton>
-            </template>
-          </div>
-        </article>
-      </section>
+            </div>
+            <div
+              v-else-if="line.status === 'pending_review' && reviewOpen && (canApprove || canReject)"
+              class="flex flex-wrap items-end gap-2"
+            >
+              <UButton
+                v-if="canApprove && !countedByMe(line)"
+                size="sm"
+                :loading="busyKey === lineKey(line)"
+                :disabled="busyKey !== '' && busyKey !== lineKey(line)"
+                @click="act(line, 'approve')"
+              >
+                {{ t('inventory.approveLine') }}
+              </UButton>
+              <p
+                v-else-if="canApprove"
+                class="text-sm text-muted"
+              >
+                {{ t('inventory.reviewOwnLine') }}
+              </p>
+              <template v-if="canReject">
+                <UInput
+                  v-model="reasons[lineKey(line)]"
+                  :placeholder="t('inventory.rejectReason')"
+                />
+                <UButton
+                  size="sm"
+                  color="neutral"
+                  variant="soft"
+                  :loading="busyKey === lineKey(line)"
+                  :disabled="busyKey !== '' && busyKey !== lineKey(line)"
+                  @click="act(line, 'request-recount')"
+                >
+                  {{ t('inventory.rejectLine') }}
+                </UButton>
+              </template>
+            </div>
+          </article>
+        </section>
+        <div
+          v-if="lines.length > shownLines.length"
+          class="flex flex-wrap items-center gap-3"
+        >
+          <span class="text-sm text-muted">{{ t('inventory.showingCount', { shown: shownLines.length, total: lines.length }) }}</span>
+          <UButton
+            size="sm"
+            color="neutral"
+            variant="soft"
+            @click="visible += INVENTORY_RENDER_STEP"
+          >
+            {{ t('inventory.showMore') }}
+          </UButton>
+        </div>
+      </template>
     </template>
   </div>
 </template>

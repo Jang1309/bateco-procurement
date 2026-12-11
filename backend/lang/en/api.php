@@ -208,6 +208,7 @@ return [
         'session_started' => 'Inventory session started.',
         'session_submitted' => 'The inventory session was submitted for review.',
         'review_team_required' => 'The session needs one counter and a different approver.',
+        'identity_unavailable' => 'Could not verify member permissions because the account service did not respond. Please try again later.',
         'submit_requires_lines' => 'The session has no lines to submit.',
         'submit_requires_review' => 'Submit the session only after every line is submitted or approved.',
         'import_in_progress' => 'An import is still writing data. The session cannot be completed.',

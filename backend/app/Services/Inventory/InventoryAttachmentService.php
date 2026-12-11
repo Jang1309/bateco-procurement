@@ -210,7 +210,9 @@ class InventoryAttachmentService
         if ($bytes === '' || strlen($bytes) > $max) {
             abort(422, __('api.inventory.attachment_size'));
         }
-        if (str_contains(strtolower($bytes), '<svg') || str_contains($bytes, 'MZ')) {
+        // Chỉ soi phần đầu file: ảnh chụp thật nhiều MB gần như luôn chứa ngẫu nhiên 2 byte "MZ" ở giữa dữ liệu nén.
+        // Định dạng thật được finfo và getimagesizefromstring xác minh ngay bên dưới.
+        if (str_starts_with($bytes, 'MZ') || str_contains(strtolower(substr($bytes, 0, 1024)), '<svg')) {
             abort(422, __('api.inventory.attachment_type'));
         }
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
@@ -274,6 +276,7 @@ class InventoryAttachmentService
         }
         $response = $disk->download($attachment->file_path, $attachment->original_name);
         $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
 
         return $response;
     }

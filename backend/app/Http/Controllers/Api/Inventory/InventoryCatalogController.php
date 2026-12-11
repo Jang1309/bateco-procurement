@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Inventory\InventoryAccessService;
 use App\Services\Inventory\InventoryCatalogService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class InventoryCatalogController extends Controller
 {
@@ -84,6 +85,26 @@ class InventoryCatalogController extends Controller
             $this->pageNumber($query),
             $this->perPage($query),
         );
+    }
+
+    /**
+     * Giá trị đang dùng của nhiều nhóm danh mục trong một request (form kiểm kê cần 9 nhóm).
+     * Cùng quyền và cùng dữ liệu như lookups/{typeCode} với page=1, per_page=200.
+     */
+    public function lookupBatch(Request $request): JsonResponse
+    {
+        $this->access->assertCanReadLookups($this->user());
+        $data = $request->validate([
+            'types' => ['required', 'string', 'max:500'],
+        ]);
+        $codes = array_values(array_unique(array_filter(array_map('trim', explode(',', $data['types'])))));
+        abort_if($codes === [] || count($codes) > 20, 422, __('api.exceptions.validation_payload'));
+        $result = [];
+        foreach ($codes as $code) {
+            $result[$code] = $this->catalog->listLookupValues($code, 1, 200, [], false)['items'];
+        }
+
+        return $this->ok(__('api.inventory.lookup_list'), $result);
     }
 
     public function showLookupValue(int $id): JsonResponse

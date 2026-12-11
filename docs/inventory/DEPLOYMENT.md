@@ -12,6 +12,36 @@ Ngày khảo sát: 2026-12-05. Chưa triển khai production. Chưa chạy migra
 - Bateco Auth và Login Gateway.
 - Không tạo Windows service mới trong phase này.
 
+## Kiểm tra header bảo mật trên IIS
+
+Dùng hostname công khai của Procurement để kiểm tra phản hồi từ frontend và API sau khi triển khai.
+
+```powershell
+$BaseUrl = 'https://<hostname-procurement>'
+curl.exe -sS -o NUL -D - "$BaseUrl/"
+curl.exe -sS -o NUL -D - "$BaseUrl/api/__header_check__"
+```
+
+Mỗi phản hồi HTTPS phải có đủ `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` và `Permissions-Policy`. Quy tắc trong `web.config` thêm HSTS với `max-age=31536000` khi IIS nhận HTTPS trực tiếp. Nếu TLS kết thúc ở proxy phía trước IIS, cấu hình HSTS tại proxy đó.
+
+Kiểm tra cả hai phản hồi trên không có header `Server` hoặc `X-Powered-By`. Tuỳ chọn `removeServerHeader` yêu cầu IIS 10 trên Windows Server phiên bản 1709 trở lên. Nếu phản hồi do HTTP.sys tạo trước khi vào site vẫn có `Server: Microsoft-HTTPAPI/2.0`, đặt DWORD `DisableServerHeader=2` dưới `HKLM\SYSTEM\CurrentControlSet\Services\HTTP\Parameters` theo quy trình bảo trì máy chủ. Kiểm tra lại các phản hồi lỗi sau khi cấu hình có hiệu lực. [IIS Request Filtering](https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/requestfiltering/) · [HTTP.sys](https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/health-diagnostic-performance/httpsys-registry-windows)
+
+Trong `php.ini` mà PHP FastCGI của IIS đang dùng, đặt `expose_php = Off` và `display_errors = Off`. Nạp lại các tiến trình PHP FastCGI sau khi đổi cấu hình. Trên môi trường triển khai, đặt `APP_DEBUG=false` trong `backend/.env` và làm mới cache cấu hình Laravel. [Tài liệu PHP](https://www.php.net/manual/en/ini.core.php)
+
+## Phiên bản PHP và Vue
+
+Backend yêu cầu PHP 8.5.13 hoặc bản vá mới hơn trong nhánh 8.5. Trên IIS, trỏ FastCGI đến `php-cgi.exe` của PHP 8.5 và dùng cùng phiên bản cho queue worker và scheduler. Bật `intl`, `bcmath`, `sqlsrv` và `pdo_sqlsrv`. Dùng driver Microsoft 5.14 cho PHP 8.5, chọn DLL khớp kiến trúc và chế độ thread safety của tiến trình PHP. Kiểm tra kết nối SQL Server trên staging trước khi chuyển site sang runtime mới. [Hướng dẫn driver SQL Server](https://learn.microsoft.com/en-us/sql/connect/php/loading-the-php-sql-driver)
+
+Chạy `composer install` ở backend và `npm ci` rồi `npm run build` ở frontend để triển khai đúng phiên bản trong lockfile, gồm Laravel 12.77.0 và Vue 3.5.47.
+
+## Quét tệp tải lên
+
+Cài ClamAV trên máy chạy PHP và cập nhật cơ sở mẫu nhận diện bằng FreshClam. Trên Windows, cài `clamscan.exe` ngoài thư mục web và thư mục lưu tệp người dùng. Trong `backend/.env`, đặt `UPLOAD_SCANNER_PATH="C:/Program Files/ClamAV/clamscan.exe"` theo đường dẫn thực tế, sau đó làm mới cache cấu hình Laravel. Tài khoản chạy PHP cần quyền chạy ClamAV và đọc tệp upload tạm thời. [Tài liệu ClamAV](https://docs.clamav.net/manual/Usage/Scanning.html)
+
+API Procurement trên web và mobile quét tệp tạm trước khi lưu ảnh hoặc tạo lô import. Tệp phải có đúng một dấu chấm trong tên. API trả `422` nếu tệp sai quy tắc hoặc bị ClamAV từ chối, và trả `503` nếu không thể xác nhận tệp sạch. Để kiểm tra trên staging, thử một tệp hợp lệ, một tên như `app.exe.jpg` và một bản sao của [mẫu EICAR](https://www.eicar.org/download-anti-malware-testfile/) đặt tên `scan-test.xlsx` để kiểm tra riêng bước quét nội dung.
+
+Ảnh đại diện nhân sự nhà cung cấp được lưu ở Bateco Auth. Dịch vụ đó cần quét nội dung ảnh ở phía máy chủ trước khi lưu.
+
 ## Sự thật đã đo trên máy đang chứa source
 
 Máy này không phải bằng chứng của server production.

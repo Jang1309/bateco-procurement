@@ -23,6 +23,7 @@ import {
 } from '~/utils/inventoryLines'
 import { getApiErrorDisplay, getApiFieldErrors, getApiMessage, getApiStatus } from '~/utils/response'
 import { activityLabel, sessionStatusMeta } from '~/utils/inventoryStatus'
+import { fetchAllPages, INVENTORY_RENDER_STEP } from '~/utils/inventoryPaging'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -49,6 +50,7 @@ interface LineRow {
   bravo_item_code?: string | null
   batch_no?: string | null
   serial_no?: string | null
+  counted_by_user_id?: number | null
   warnings?: Array<{ message: string }>
   [key: string]: unknown
 }
@@ -130,6 +132,10 @@ const bookLastPage = ref(1)
 const bookRows = ref<BookRow[]>([])
 const bookDraft = reactive<Record<string, string>>({})
 const confirmRows = ref<Array<LineRow & { kind: 'chemical' | 'equipment' }>>([])
+const confirmLoading = ref(false)
+const confirmBusy = ref('')
+const confirmVisible = ref(INVENTORY_RENDER_STEP)
+const confirmShown = computed(() => confirmRows.value.slice(0, confirmVisible.value))
 const rejectReason = reactive<Record<string, string>>({})
 const members = ref<MemberRow[]>([])
 const selectedMembers = ref<number[]>([])
@@ -313,11 +319,9 @@ function lookupItems(field: LineField) {
 
 async function loadLookups() {
   const codes = ['UNIT', 'PACKAGING_STATUS', 'LABEL_STATUS', 'CHEMICAL_APPEARANCE', 'EQUIPMENT_APPEARANCE', 'USAGE_STATUS', 'COMPLETENESS_STATUS', 'PROPOSED_ACTION', 'EQUIPMENT_CATEGORY']
-  const entries = await Promise.all(codes.map(async (code) => {
-    const response = await $api<GridListResponse<LookupOption>>(`/inventory/lookups/${code}`, { params: { page: 1, per_page: 200 } })
-    return [code, response.data.items ?? []] as const
-  }))
-  lookups.value = Object.fromEntries(entries)
+  // Một request cho mọi nhóm: mỗi request đều phải qua xác thực và phân quyền.
+  const response = await $api<{ data: Record<string, LookupOption[]> }>('/inventory/lookups', { params: { types: codes.join(',') } })
+  lookups.value = Object.fromEntries(codes.map(code => [code, response.data?.[code] ?? []]))
 }
 
 async function loadSession() {
@@ -409,37 +413,80 @@ async function saveBook(row: BookRow) {
   }
 }
 
+async function loadConfirmationKind(kind: 'chemical' | 'equipment') {
+  const path = kind === 'equipment' ? 'equipment' : 'chemicals'
+  const rows = await fetchAllPages<LineRow>(async (page, perPage) => {
+    const response = await $api<GridListResponse<LineRow>>(`/inventory/sessions/${sessionId.value}/${path}`, {
+      params: { page, per_page: perPage }
+    })
+    const items = response.data.items ?? []
+    return { items, total: response.data.pagination?.total ?? items.length }
+  })
+  return rows.map(row => ({ ...row, kind }))
+}
+
+let confirmToken = 0
+
 async function loadConfirmation() {
-  const [chemicals, equipment] = await Promise.all([
-    $api<GridListResponse<LineRow>>(`/inventory/sessions/${sessionId.value}/chemicals`, { params: { page: 1, per_page: 100 } }),
-    $api<GridListResponse<LineRow>>(`/inventory/sessions/${sessionId.value}/equipment`, { params: { page: 1, per_page: 100 } })
-  ])
-  const rows = [
-    ...(chemicals.data.items ?? []).map(row => ({ ...row, kind: 'chemical' as const })),
-    ...(equipment.data.items ?? []).map(row => ({ ...row, kind: 'equipment' as const }))
-  ]
-  if (!canViewBook.value) rows.forEach(stripBookFields)
-  confirmRows.value = rows
+  const token = ++confirmToken
+  confirmLoading.value = true
+  try {
+    const [chemicals, equipment] = await Promise.all([
+      loadConfirmationKind('chemical'),
+      loadConfirmationKind('equipment')
+    ])
+    // Một lần tải mới hơn đã bắt đầu: bỏ kết quả cũ để không ghi đè dữ liệu mới.
+    if (token !== confirmToken) return
+    const rows = [...chemicals, ...equipment]
+    if (!canViewBook.value) rows.forEach(stripBookFields)
+    confirmRows.value = rows
+  } finally {
+    if (token === confirmToken) confirmLoading.value = false
+  }
+}
+
+function countedByMe(row: LineRow) {
+  const me = Number(auth.user.value?.id ?? 0)
+  return me > 0 && Number(row.counted_by_user_id ?? 0) === me
 }
 
 async function transition(row: LineRow & { kind: 'chemical' | 'equipment' }, action: 'submit' | 'approve' | 'reject') {
   const path = row.kind === 'equipment' ? 'equipment' : 'chemicals'
   const key = `${row.kind}-${row.id}`
-  saving.value = true
+  confirmBusy.value = key
+  let fresh: LineRow | null = null
   try {
-    const response = await $api(`/inventory/${path}/${row.id}/${action === 'reject' ? 'request-recount' : action}`, {
+    const response = await $api<{ message: string, data: LineRow }>(`/inventory/${path}/${row.id}/${action === 'reject' ? 'request-recount' : action}`, {
       method: 'POST',
       body: action === 'reject'
         ? { version: row.version, reject_reason: rejectReason[key] ?? '' }
         : { version: row.version }
     })
+    fresh = response.data
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
-    await Promise.all([loadConfirmation(), loadSession()])
   } catch (error) {
     notifyError(error)
+    // Lỗi (vd. 409 do người khác vừa sửa): đọc lại riêng dòng này để nút và version khớp dữ liệu mới nhất.
+    fresh = await $api<{ data: LineRow }>(`/inventory/${path}/${row.id}`).then(result => result.data).catch(() => null)
   } finally {
-    saving.value = false
+    confirmBusy.value = ''
   }
+  // Chỉ thay dòng vừa thao tác: tải lại cả đợt sau mỗi lần bấm làm đợt lớn (hàng nghìn dòng) rất chậm.
+  replaceConfirmRow(row, fresh)
+  await loadSession().catch(notifyError)
+}
+
+function replaceConfirmRow(row: LineRow & { kind: 'chemical' | 'equipment' }, fresh: LineRow | null) {
+  const index = confirmRows.value.findIndex(item => item.kind === row.kind && item.id === row.id)
+  if (index < 0) return
+  if (!fresh) {
+    // Dòng không còn đọc được (đã bị xóa hoặc mất quyền): bỏ khỏi danh sách.
+    confirmRows.value.splice(index, 1)
+    return
+  }
+  const next = { ...fresh, kind: row.kind }
+  if (!canViewBook.value) stripBookFields(next)
+  confirmRows.value.splice(index, 1, next)
 }
 
 async function loadMembers() {
@@ -623,7 +670,6 @@ onMounted(async () => {
           </UButton>
           <UButton
             v-if="canCount && session.status === 'in_progress'"
-            class="lg:hidden"
             icon="i-lucide-clipboard-check"
             :to="`/pmsx/inventory/sessions/${session.id}/count`"
           >
@@ -878,8 +924,18 @@ onMounted(async () => {
         v-else-if="tab === 'confirmation'"
         class="flex flex-col gap-3"
       >
+        <template v-if="confirmLoading && confirmRows.length === 0">
+          <USkeleton class="h-16 w-full" />
+          <USkeleton class="h-16 w-full" />
+        </template>
+        <p
+          v-else-if="confirmRows.length === 0"
+          class="text-sm text-muted"
+        >
+          {{ t('inventory.reviewEmpty') }}
+        </p>
         <article
-          v-for="row in confirmRows"
+          v-for="row in confirmShown"
           :key="`${row.kind}-${row.id}`"
           class="flex flex-wrap items-end justify-between gap-3 rounded-lg border border-default p-3"
         >
@@ -897,17 +953,28 @@ onMounted(async () => {
             <UButton
               v-if="canSubmit && session.status === 'in_progress' && row.status === 'counted'"
               size="sm"
+              icon="i-lucide-send"
+              :loading="confirmBusy === `${row.kind}-${row.id}`"
+              :disabled="confirmBusy !== '' && confirmBusy !== `${row.kind}-${row.id}`"
               @click="transition(row, 'submit')"
             >
               {{ t('inventory.submitLine') }}
             </UButton>
             <UButton
-              v-if="canApprove && row.status === 'pending_review'"
+              v-if="canApprove && row.status === 'pending_review' && !countedByMe(row)"
               size="sm"
+              :loading="confirmBusy === `${row.kind}-${row.id}`"
+              :disabled="confirmBusy !== '' && confirmBusy !== `${row.kind}-${row.id}`"
               @click="transition(row, 'approve')"
             >
               {{ t('inventory.approveLine') }}
             </UButton>
+            <span
+              v-else-if="canApprove && row.status === 'pending_review'"
+              class="text-sm text-muted"
+            >
+              {{ t('inventory.reviewOwnLine') }}
+            </span>
             <template v-if="canReject && row.status === 'pending_review'">
               <UInput
                 v-model="rejectReason[`${row.kind}-${row.id}`]"
@@ -917,6 +984,8 @@ onMounted(async () => {
                 size="sm"
                 color="neutral"
                 variant="soft"
+                :loading="confirmBusy === `${row.kind}-${row.id}`"
+                :disabled="confirmBusy !== '' && confirmBusy !== `${row.kind}-${row.id}`"
                 @click="transition(row, 'reject')"
               >
                 {{ t('inventory.rejectLine') }}
@@ -924,6 +993,20 @@ onMounted(async () => {
             </template>
           </div>
         </article>
+        <div
+          v-if="confirmRows.length > confirmShown.length"
+          class="flex flex-wrap items-center gap-3"
+        >
+          <span class="text-sm text-muted">{{ t('inventory.showingCount', { shown: confirmShown.length, total: confirmRows.length }) }}</span>
+          <UButton
+            size="sm"
+            color="neutral"
+            variant="soft"
+            @click="confirmVisible += INVENTORY_RENDER_STEP"
+          >
+            {{ t('inventory.showMore') }}
+          </UButton>
+        </div>
       </div>
 
       <div

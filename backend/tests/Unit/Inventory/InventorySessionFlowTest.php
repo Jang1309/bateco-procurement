@@ -59,6 +59,11 @@ class InventorySessionFlowTest extends ApplicationTestCase
 
         $authorization = \Mockery::mock(InternalAuthorizationService::class);
         $authorization->shouldReceive('can')->andReturnUsing(function ($user, string $module, string $function): bool {
+            // Giống InternalAuthorizationService thật: user không phải internal/other luôn bị từ chối.
+            if ($user === null || ! $user->isInternalLike()) {
+                return false;
+            }
+
             return in_array($module.'|'.$function, $this->grants[(int) $user->id] ?? [], true);
         });
         $authorization->shouldReceive('authorize')->andReturnUsing(function ($user, string $module, string $function): void {
@@ -73,7 +78,7 @@ class InventorySessionFlowTest extends ApplicationTestCase
 
             return collect($wanted)
                 ->filter(fn (int $id) => isset($known[$id]))
-                ->map(fn (int $id) => (object) ['id' => $id, 'username' => $known[$id], 'type' => 'internal'])
+                ->map(fn (int $id) => (new AuthIdentityClient)->userFromRow(['id' => $id, 'username' => $known[$id], 'type' => 'internal']))
                 ->values();
         });
         $this->app->instance(InternalAuthorizationService::class, $authorization);

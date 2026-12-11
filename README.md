@@ -5,10 +5,10 @@ Hệ thống mua hàng của Bateco. Gồm hai giao diện trên cùng một fro
 - **PMSX (nội bộ):** yêu cầu về hàng hóa, yêu cầu báo giá (RFQ), báo giá NCC, review báo giá có chấm điểm AI, danh mục, import bảng kê giá mua hàng hóa, phân quyền theo module.
 - **Portal nhà cung cấp:** NCC xem RFQ, gửi báo giá, cập nhật thông tin công ty.
 
-| Thư mục                | Stack                                     | Port |
-| ---------------------- | ----------------------------------------- | ---- |
-| [backend/](backend/)   | Laravel 12, PHP 8.2+, SQL Server          | 8001 |
-| [frontend/](frontend/) | Nuxt 4, Nuxt UI 4, AG Grid 35, i18next    | 3000 |
+| Thư mục                | Stack                                             | Port |
+| ---------------------- | ------------------------------------------------- | ---- |
+| [backend/](backend/)   | Laravel 12, PHP 8.5, SQL Server                    | 8001 |
+| [frontend/](frontend/) | Nuxt 4, Vue 3.5.47, Nuxt UI 4, AG Grid 35, i18next | 3000 |
 
 > **Không chạy độc lập.** Đăng nhập SSO và introspect token đi qua repo **Auth** riêng (Auth BE `:8000`, Login Gateway `:3001`). Phải có Auth chạy trước.
 
@@ -41,7 +41,7 @@ Browser ─▶ Procurement FE :3000 ─▶ Nitro BFF /api/**
 
 ## Yêu cầu
 
-- PHP >= 8.2 với extension `sqlsrv`, `pdo_sqlsrv` và `intl` (thiếu `intl` thì `lookup/origins` và format số lỗi 500)
+- PHP 8.5.13 hoặc bản vá mới hơn trong nhánh 8.5, với các extension `sqlsrv`, `pdo_sqlsrv`, `intl` và `bcmath`
 - Composer, Node.js (bản Nuxt 4 hỗ trợ), npm
 - SQL Server truy cập được: Auth DB, Procurement DB, Bravo DB
 - Repo Auth đã setup và đang chạy
@@ -78,7 +78,7 @@ Kiểm tra: `curl -i http://localhost:8001/up` trả về 200.
 
 ```bash
 cd frontend
-npm install
+npm ci
 cp .env.example .env
 npm run dev   # http://localhost:3000
 ```

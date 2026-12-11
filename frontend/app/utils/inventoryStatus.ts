@@ -9,7 +9,7 @@ export type StatusColor = 'neutral' | 'info' | 'warning' | 'success' | 'error'
 
 const SESSION: Record<string, { key: string, color: StatusColor, icon: string }> = {
   draft: { key: 'inventory.statusDraft', color: 'neutral', icon: 'i-lucide-file-pen' },
-  in_progress: { key: 'inventory.statusInProgress', color: 'info', icon: 'i-lucide-loader' },
+  in_progress: { key: 'inventory.statusInProgress', color: 'info', icon: 'i-lucide-clipboard-pen' },
   pending_review: { key: 'inventory.statusPendingReview', color: 'warning', icon: 'i-lucide-hourglass' },
   completed: { key: 'inventory.statusCompleted', color: 'success', icon: 'i-lucide-circle-check' },
   cancelled: { key: 'inventory.statusCancelled', color: 'error', icon: 'i-lucide-circle-x' }

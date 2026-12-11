@@ -12,6 +12,7 @@ import {
   useAgGridInfiniteList
 } from '~/composables/useAgGrid'
 import { getApiErrorDisplay, getApiFieldErrors, getApiMessage, getApiStatus } from '~/utils/response'
+import { hasErrors, requiredMessage, serverFieldErrors } from '~/utils/inventoryValidation'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -67,6 +68,13 @@ const form = reactive({
   description: ''
 })
 
+/** Footer (nút Lưu) chỉ hiện khi người dùng đã nhập/sửa so với lúc mở form, giống các modal khác. */
+const formSnapshot = ref('')
+const formDirty = computed(() => JSON.stringify(form) !== formSnapshot.value)
+function markFormClean() {
+  formSnapshot.value = JSON.stringify(form)
+}
+
 const activeWarehouseOptions = computed(() => warehouses.value
   .filter(item => item.is_active)
   .map(item => ({ label: `${item.code} — ${item.name}`, value: item.id })))
@@ -96,6 +104,7 @@ function resetForm() {
   form.start_date = ''
   form.end_date = ''
   form.description = ''
+  markFormClean()
 }
 
 function applyRow(data: unknown) {
@@ -107,9 +116,14 @@ function applyRow(data: unknown) {
   form.start_date = row.start_date ?? ''
   form.end_date = row.end_date ?? ''
   form.description = row.description ?? ''
+  markFormClean()
 }
 
-const { refreshForm, formKey } = useAgGridForm({ reset: resetForm, onEditLoad: applyRow })
+const { refreshForm, formKey } = useAgGridForm({
+  reset: resetForm,
+  onEditLoad: applyRow,
+  formModalFooterVisible: formDirty
+})
 
 function notifyError(error: unknown) {
   const message = getApiStatus(error) === 409
@@ -258,9 +272,30 @@ async function loadWarehouses() {
   warehouses.value = response.data.items ?? []
 }
 
+/** Báo cùng lúc mọi trường thiếu hoặc sai, kèm tên trường, trước khi gửi lên server. */
+function validateForm() {
+  const errors: Record<string, string> = {}
+  if (!form.name.trim()) errors.name = requiredMessage(t, t('inventory.fieldSessionName'))
+  if (form.warehouse_id == null) errors.warehouse_id = requiredMessage(t, t('inventory.colWarehouse'))
+  if (!form.start_date) errors.start_date = requiredMessage(t, t('inventory.fieldStart'))
+  if (!form.end_date) errors.end_date = requiredMessage(t, t('inventory.fieldEnd'))
+  if (form.start_date && form.end_date && form.end_date < form.start_date) {
+    errors.end_date = t('inventory.validationEndDateOrder')
+  }
+  return errors
+}
+
+function clearFieldError(key: string) {
+  if (!fieldErrors.value[key]) return
+  const next = { ...fieldErrors.value }
+  Reflect.deleteProperty(next, key)
+  fieldErrors.value = next
+}
+
 async function submitForm() {
+  fieldErrors.value = validateForm()
+  if (hasErrors(fieldErrors.value)) return
   saving.value = true
-  fieldErrors.value = {}
   try {
     const body = {
       name: form.name.trim(),
@@ -275,12 +310,10 @@ async function submitForm() {
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
     listGrid.reload()
     if (editingId.value == null) refreshForm()
+    else markFormClean()
   } catch (error) {
-    const list = getApiFieldErrors(error)
-    if (list.length) {
-      const next: Record<string, string> = {}
-      for (const item of list) next[item.name] = item.message
-      fieldErrors.value = next
+    if (getApiFieldErrors(error).length) {
+      fieldErrors.value = serverFieldErrors(error)
     } else {
       notifyError(error)
     }
@@ -337,6 +370,9 @@ onMounted(() => {
             :key="formKey"
             class="grid gap-4 sm:grid-cols-2"
           >
+            <p class="text-xs text-muted sm:col-span-2">
+              {{ t('inventory.requiredHint') }}
+            </p>
             <UFormField
               :label="t('inventory.fieldSessionName')"
               :error="fieldErrors.name"
@@ -346,6 +382,8 @@ onMounted(() => {
               <UInput
                 v-model="form.name"
                 maxlength="255"
+                class="w-full"
+                @update:model-value="clearFieldError('name')"
               />
             </UFormField>
             <UFormField
@@ -358,7 +396,7 @@ onMounted(() => {
                 :items="activeWarehouseOptions"
                 value-key="value"
                 class="w-full"
-                @update:model-value="form.warehouse_id = typeof $event === 'number' ? $event : null"
+                @update:model-value="form.warehouse_id = typeof $event === 'number' ? $event : null; clearFieldError('warehouse_id')"
               />
             </UFormField>
             <UFormField
@@ -369,6 +407,8 @@ onMounted(() => {
               <UInput
                 v-model="form.start_date"
                 type="date"
+                class="w-full"
+                @update:model-value="clearFieldError('start_date')"
               />
             </UFormField>
             <UFormField
@@ -379,6 +419,8 @@ onMounted(() => {
               <UInput
                 v-model="form.end_date"
                 type="date"
+                class="w-full"
+                @update:model-value="clearFieldError('end_date')"
               />
             </UFormField>
             <UFormField
@@ -389,6 +431,8 @@ onMounted(() => {
               <UTextarea
                 v-model="form.description"
                 maxlength="4000"
+                class="w-full"
+                @update:model-value="clearFieldError('description')"
               />
             </UFormField>
           </div>

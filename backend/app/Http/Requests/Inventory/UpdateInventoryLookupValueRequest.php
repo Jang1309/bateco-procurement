@@ -35,4 +35,23 @@ class UpdateInventoryLookupValueRequest extends ApiFormRequest
             'is_active' => ['nullable', 'boolean'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'lookup_type_code' => __('validation.attr.inventory.lookup_type_code'),
+            'code' => __('validation.attr.inventory.lookup_code'),
+            'name_vi' => __('validation.attr.inventory.name_vi'),
+            'name_en' => __('validation.attr.inventory.name_en'),
+            'sort_order' => __('validation.attr.inventory.sort_order'),
+            'is_active' => __('validation.attr.inventory.is_active'),
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'code.regex' => __('validation.attr.inventory.lookup_code_format'),
+        ];
+    }
 }

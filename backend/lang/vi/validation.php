@@ -245,6 +245,18 @@ return [
     |--------------------------------------------------------------------------
     */
     'attr' => [
+        'inventory' => [
+            'warehouse_code' => 'mã kho',
+            'warehouse_name' => 'tên kho',
+            'address' => 'địa chỉ',
+            'lookup_type_code' => 'nhóm danh mục',
+            'lookup_code' => 'mã giá trị',
+            'name_vi' => 'tên tiếng Việt',
+            'name_en' => 'tên tiếng Anh',
+            'sort_order' => 'thứ tự',
+            'is_active' => 'trạng thái sử dụng',
+            'lookup_code_format' => 'Mã giá trị chỉ gồm chữ thường không dấu, số và dấu gạch dưới (vd. con_han).',
+        ],
         'profile' => [
             'name' => 'họ tên',
             'image' => 'ảnh đại diện',

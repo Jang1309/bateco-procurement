@@ -33,4 +33,14 @@ class UpdateInventoryWarehouseRequest extends ApiFormRequest
             'is_active' => ['nullable', 'boolean'],
         ];
     }
+
+    public function attributes(): array
+    {
+        return [
+            'code' => __('validation.attr.inventory.warehouse_code'),
+            'name' => __('validation.attr.inventory.warehouse_name'),
+            'address' => __('validation.attr.inventory.address'),
+            'is_active' => __('validation.attr.inventory.is_active'),
+        ];
+    }
 }

@@ -24,6 +24,7 @@ import {
 import { getApiErrorDisplay, getApiFieldErrors, getApiMessage, getApiStatus } from '~/utils/response'
 import { activityLabel, sessionStatusMeta } from '~/utils/inventoryStatus'
 import { fetchAllPages, INVENTORY_RENDER_STEP } from '~/utils/inventoryPaging'
+import { hasErrors, requiredMessage, serverFieldErrors, validateLineForm } from '~/utils/inventoryValidation'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -137,20 +138,43 @@ const confirmBusy = ref('')
 const confirmVisible = ref(INVENTORY_RENDER_STEP)
 const confirmShown = computed(() => confirmRows.value.slice(0, confirmVisible.value))
 const rejectReason = reactive<Record<string, string>>({})
+/** Lỗi lý do đếm lại theo dòng: bắt buộc nhập trước khi gửi. */
+const rejectErrors = reactive<Record<string, string>>({})
 const members = ref<MemberRow[]>([])
 const selectedMembers = ref<number[]>([])
 const userOptions = ref<Array<{ id: number, label: string }>>([])
 const memberSearch = ref('')
 const activity = ref<ActivityRow[]>([])
 const cancelReason = ref('')
-const showCancel = ref(false)
+const cancelError = ref('')
+const cancelOpen = ref(false)
+const reviewModalOpen = ref(false)
+/** Lỗi số sổ sách theo dòng (`${kind}-${id}`), hiện ngay dưới ô nhập. */
+const bookErrors = reactive<Record<string, string>>({})
+const membersError = ref('')
 const loadFailed = ref('')
 const sessionMeta = computed(() => sessionStatusMeta(session.value?.status ?? '', t))
 const sessionUnlocked = computed(() => !!session.value && !['completed', 'cancelled'].includes(session.value.status))
-const canOpenImport = computed(() => (canImport.value || canImportBook.value) && sessionUnlocked.value)
 
-function openImport() {
-  tab.value = 'import'
+/** Modal kiểm đếm hoặc màn xác nhận đã đổi dữ liệu: tải lại lưới, tiến độ và tab đang mở. */
+async function onLinesChanged() {
+  listGrid.reload()
+  if (tab.value === 'confirmation') loadConfirmation().catch(notifyError)
+  await loadSession().catch(notifyError)
+}
+
+function openCancel() {
+  cancelReason.value = ''
+  cancelError.value = ''
+  cancelOpen.value = true
+}
+
+async function confirmCancel() {
+  if (!cancelReason.value.trim()) {
+    cancelError.value = requiredMessage(t, t('inventory.cancelReason'))
+    return
+  }
+  await runSessionAction('cancel')
 }
 
 async function onImportDone() {
@@ -163,6 +187,19 @@ useHead(() => ({ title: session.value?.code ?? t('inventory.sessionDetail') }))
 const sessionOpen = computed(() => session.value?.status === 'draft' || session.value?.status === 'in_progress')
 const lineKind = computed<'chemical' | 'equipment'>(() => tab.value === 'equipment' ? 'equipment' : 'chemical')
 const formFields = computed(() => lineKind.value === 'equipment' ? equipmentFormFields() : chemicalFormFields())
+
+/** Kiểm đếm và sửa thông tin mặt hàng trực tiếp trên lưới (nút Chỉnh sửa trên từng dòng). */
+const inline = useInventoryInlineEdit({
+  kind: lineKind,
+  sessionStatus: computed(() => session.value?.status),
+  lookups,
+  canCount,
+  canEditInfo: computed(() => canAdd.value || canUpdate.value),
+  canSubmit,
+  canViewBook,
+  onChanged: () => loadSession().catch(notifyError)
+})
+const photoCanEdit = computed(() => !!inline.photoLine.value && inline.canCountRow(inline.photoLine.value))
 const tabs = computed(() => {
   const items: Array<{ id: TabId, label: string }> = [
     { id: 'chemicals', label: t('inventory.tabChemicals') },
@@ -180,9 +217,9 @@ const tabs = computed(() => {
 
 const columnDefs = computed<Array<ColDef | ColGroupDef>>(() => {
   const warehouseName = session.value?.warehouse?.name ?? ''
-  return lineKind.value === 'equipment'
+  return inline.decorateColumns(lineKind.value === 'equipment'
     ? equipmentColumns(t, canViewBook.value, warehouseName)
-    : chemicalColumns(t, canViewBook.value, warehouseName)
+    : chemicalColumns(t, canViewBook.value, warehouseName))
 })
 
 const filteredUsers = computed(() => {
@@ -270,39 +307,19 @@ const listGrid = useAgGridInfiniteList({
 })
 
 const gridActions = computed<AgGridActionsConfig>(() => ({
-  edit: {
-    hide: !canAdd.value && !canUpdate.value,
-    show: (row) => {
-      const line = row as LineRow
-      return sessionOpen.value && line.status === 'pending'
-    },
-    fetch: async id => $api(`/inventory/${lineKind.value === 'equipment' ? 'equipment' : 'chemicals'}/${id}`)
-  },
+  // Sửa trên lưới thay cho form Sửa: nút Chỉnh sửa/Lưu/Hủy nằm trong extraActions.
+  edit: { hide: true },
   delete: {
     hide: !canDeleteLine.value,
     show: (row) => {
       const line = row as LineRow
-      return sessionOpen.value && line.status === 'pending'
+      return sessionOpen.value && line.status === 'pending' && !inline.isEditing(line)
     },
     message: t('inventory.deleteLineQuestion'),
     remove: async id => $api(`/inventory/${lineKind.value === 'equipment' ? 'equipment' : 'chemicals'}/${id}`, { method: 'DELETE' })
   },
   onDeleted: () => loadSession(),
-  extraActions: canCount.value
-    ? [{
-        key: 'count',
-        icon: 'i-lucide-clipboard-check',
-        tooltip: t('inventory.countAction'),
-        show: (row) => {
-          const line = row as LineRow
-          return session.value?.status === 'in_progress' && ['pending', 'counted', 'recount_required'].includes(line.status)
-        },
-        onClick: (row) => {
-          const line = row as LineRow
-          return navigateTo(`/pmsx/inventory/sessions/${sessionId.value}/count?kind=${lineKind.value}&line=${line.id}`)
-        }
-      }]
-    : []
+  extraActions: inline.rowActions.value
 }))
 
 const gridCreate = computed<AgGridCreateConfig>(() => ({
@@ -329,9 +346,18 @@ async function loadSession() {
   session.value = response.data
 }
 
+function clearFieldError(key: string) {
+  if (!fieldErrors.value[key]) return
+  const next = { ...fieldErrors.value }
+  Reflect.deleteProperty(next, key)
+  fieldErrors.value = next
+}
+
 async function submitLine() {
+  // Báo cùng lúc mọi trường thiếu hoặc sai, kèm tên trường, trước khi gửi lên server.
+  fieldErrors.value = validateLineForm(formFields.value, form, t)
+  if (hasErrors(fieldErrors.value)) return
   saving.value = true
-  fieldErrors.value = {}
   try {
     const body = linePayload(formFields.value, form)
     const path = lineKind.value === 'equipment' ? 'equipment' : 'chemicals'
@@ -349,11 +375,8 @@ async function submitLine() {
     await loadSession()
     if (editingId.value == null) refreshForm()
   } catch (error) {
-    const list = getApiFieldErrors(error)
-    if (list.length) {
-      const next: Record<string, string> = {}
-      for (const item of list) next[item.name] = item.message
-      fieldErrors.value = next
+    if (getApiFieldErrors(error).length) {
+      fieldErrors.value = serverFieldErrors(error)
     } else {
       notifyError(error)
     }
@@ -373,11 +396,15 @@ async function runSessionAction(action: 'start' | 'submit' | 'complete' | 'cance
     for (const warning of response.data?.warnings ?? []) {
       toast.add({ title: warning.message, color: 'warning', icon: 'i-lucide-triangle-alert' })
     }
-    showCancel.value = false
-    cancelReason.value = ''
+    if (action === 'cancel') {
+      cancelOpen.value = false
+      cancelReason.value = ''
+    }
     await loadSession()
   } catch (error) {
-    notifyError(error)
+    const reasonError = action === 'cancel' ? getApiFieldErrors(error).find(item => item.name === 'cancel_reason') : undefined
+    if (reasonError) cancelError.value = reasonError.message
+    else notifyError(error)
   } finally {
     saving.value = false
   }
@@ -395,9 +422,19 @@ async function loadBook() {
   }
 }
 
+function clearBookError(key: string) {
+  Reflect.deleteProperty(bookErrors, key)
+}
+
 async function saveBook(row: BookRow) {
   const key = `${row.kind}-${row.id}`
   const raw = (bookDraft[key] ?? '').trim()
+  const label = t('inventory.colBookQuantity')
+  if (raw !== '' && !/^(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/.test(raw)) {
+    bookErrors[key] = t('inventory.validationDecimal', { field: label })
+    return
+  }
+  Reflect.deleteProperty(bookErrors, key)
   saving.value = true
   try {
     const response = await $api(`/inventory/${row.kind === 'equipment' ? 'equipment' : 'chemicals'}/${row.id}/book-quantity`, {
@@ -407,7 +444,9 @@ async function saveBook(row: BookRow) {
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
     await loadBook()
   } catch (error) {
-    notifyError(error)
+    const fieldError = getApiFieldErrors(error).find(item => item.name === 'book_quantity')
+    if (fieldError) bookErrors[key] = fieldError.message
+    else notifyError(error)
   } finally {
     saving.value = false
   }
@@ -445,6 +484,10 @@ async function loadConfirmation() {
   }
 }
 
+function clearRejectError(key: string) {
+  Reflect.deleteProperty(rejectErrors, key)
+}
+
 function countedByMe(row: LineRow) {
   const me = Number(auth.user.value?.id ?? 0)
   return me > 0 && Number(row.counted_by_user_id ?? 0) === me
@@ -453,19 +496,27 @@ function countedByMe(row: LineRow) {
 async function transition(row: LineRow & { kind: 'chemical' | 'equipment' }, action: 'submit' | 'approve' | 'reject') {
   const path = row.kind === 'equipment' ? 'equipment' : 'chemicals'
   const key = `${row.kind}-${row.id}`
+  if (action === 'reject' && !(rejectReason[key] ?? '').trim()) {
+    rejectErrors[key] = requiredMessage(t, t('inventory.rejectReason'))
+    return
+  }
+  Reflect.deleteProperty(rejectErrors, key)
   confirmBusy.value = key
   let fresh: LineRow | null = null
   try {
     const response = await $api<{ message: string, data: LineRow }>(`/inventory/${path}/${row.id}/${action === 'reject' ? 'request-recount' : action}`, {
       method: 'POST',
       body: action === 'reject'
-        ? { version: row.version, reject_reason: rejectReason[key] ?? '' }
+        ? { version: row.version, reject_reason: (rejectReason[key] ?? '').trim() }
         : { version: row.version }
     })
     fresh = response.data
+    if (action === 'reject') rejectReason[key] = ''
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
   } catch (error) {
-    notifyError(error)
+    const reasonError = getApiFieldErrors(error).find(item => item.name === 'reject_reason')
+    if (reasonError) rejectErrors[key] = reasonError.message
+    else notifyError(error)
     // Lỗi (vd. 409 do người khác vừa sửa): đọc lại riêng dòng này để nút và version khớp dữ liệu mới nhất.
     fresh = await $api<{ data: LineRow }>(`/inventory/${path}/${row.id}`).then(result => result.data).catch(() => null)
   } finally {
@@ -500,6 +551,11 @@ async function loadMembers() {
 }
 
 async function saveMembers() {
+  membersError.value = ''
+  if (selectedMembers.value.length === 0) {
+    membersError.value = t('inventory.validationMembersRequired')
+    return
+  }
   saving.value = true
   try {
     const response = await $api(`/inventory/sessions/${sessionId.value}/members`, {
@@ -509,13 +565,16 @@ async function saveMembers() {
     toast.add({ title: getApiMessage(response), color: 'success', icon: 'i-lucide-check' })
     await loadMembers()
   } catch (error) {
-    notifyError(error)
+    const fieldError = getApiFieldErrors(error).find(item => item.name === 'user_ids')
+    if (fieldError) membersError.value = fieldError.message
+    else notifyError(error)
   } finally {
     saving.value = false
   }
 }
 
 function toggleMember(id: number) {
+  membersError.value = ''
   selectedMembers.value = selectedMembers.value.includes(id)
     ? selectedMembers.value.filter(item => item !== id)
     : [...selectedMembers.value, id]
@@ -542,11 +601,20 @@ watch(bookPage, () => {
   if (tab.value === 'book') loadBook().catch(notifyError)
 })
 
+/** Link cũ tới trang /review và /count chuyển về đây kèm query: mở màn xác nhận hoặc đúng tab kiểm đếm. */
+function openFromQuery() {
+  if (route.query.review === '1' && (canApprove.value || canReject.value || canSubmit.value)) {
+    reviewModalOpen.value = true
+  }
+  if (Number(route.query.count ?? 0) > 0 && route.query.kind === 'equipment') tab.value = 'equipment'
+}
+
 onMounted(async () => {
   if (!canView.value) return
   try {
     await Promise.all([loadSession(), loadLookups()])
     resetForm()
+    openFromQuery()
   } catch (error) {
     loadFailed.value = getApiErrorDisplay(error)
     notifyError(error)
@@ -610,14 +678,6 @@ onMounted(async () => {
         </div>
         <div class="flex flex-wrap gap-2">
           <UButton
-            v-if="canOpenImport"
-            icon="i-lucide-file-spreadsheet"
-            variant="soft"
-            @click="openImport"
-          >
-            {{ t('inventory.importExcel') }}
-          </UButton>
-          <UButton
             v-if="canStart && session.status === 'draft'"
             icon="i-lucide-play"
             :loading="saving"
@@ -638,7 +698,7 @@ onMounted(async () => {
             color="neutral"
             variant="soft"
             icon="i-lucide-clipboard-check"
-            :to="`/pmsx/inventory/sessions/${session.id}/review`"
+            @click="reviewModalOpen = true"
           >
             {{ t('inventory.openReview') }}
           </UButton>
@@ -654,7 +714,8 @@ onMounted(async () => {
             v-if="canCancel && ['draft', 'in_progress'].includes(session.status)"
             color="neutral"
             variant="soft"
-            @click="showCancel = !showCancel"
+            icon="i-lucide-ban"
+            @click="openCancel"
           >
             {{ t('inventory.cancelSession') }}
           </UButton>
@@ -668,37 +729,52 @@ onMounted(async () => {
           >
             {{ t('inventory.exportWorkbook') }}
           </UButton>
-          <UButton
-            v-if="canCount && session.status === 'in_progress'"
-            icon="i-lucide-clipboard-check"
-            :to="`/pmsx/inventory/sessions/${session.id}/count`"
-          >
-            {{ t('inventory.openCount') }}
-          </UButton>
         </div>
       </div>
 
-      <div
-        v-if="showCancel"
-        class="flex flex-wrap items-end gap-3"
+      <CommonModal
+        v-model:open="cancelOpen"
+        size="md"
+        :title="t('inventory.cancelTitle')"
+        :dismissible="!saving"
       >
-        <UFormField
-          :label="t('inventory.cancelReason')"
-          class="min-w-72 flex-1"
-        >
-          <UTextarea
-            v-model="cancelReason"
-            maxlength="4000"
-          />
-        </UFormField>
-        <UButton
-          color="error"
-          :loading="saving"
-          @click="runSessionAction('cancel')"
-        >
-          {{ t('inventory.cancelSession') }}
-        </UButton>
-      </div>
+        <template #body>
+          <div class="flex flex-col gap-3">
+            <p class="text-sm text-muted">
+              {{ t('inventory.cancelHint') }}
+            </p>
+            <UFormField
+              :label="t('inventory.cancelReason')"
+              required
+              :error="cancelError"
+            >
+              <UTextarea
+                v-model="cancelReason"
+                :rows="4"
+                maxlength="4000"
+                class="w-full"
+                @update:model-value="cancelError = ''"
+              />
+            </UFormField>
+          </div>
+        </template>
+        <template v-if="cancelReason.trim()" #footer>
+          <UButton
+            color="error"
+            icon="i-lucide-ban"
+            :loading="saving"
+            @click="confirmCancel"
+          >
+            {{ t('inventory.cancelConfirm') }}
+          </UButton>
+        </template>
+      </CommonModal>
+
+      <InventoryReviewModal
+        v-model:open="reviewModalOpen"
+        :session-id="session.id"
+        @changed="onLinesChanged"
+      />
 
       <div
         class="flex gap-2 overflow-x-auto border-b border-default"
@@ -740,19 +816,21 @@ onMounted(async () => {
         />
       </div>
 
+      <!-- Đặt ngoài chuỗi v-if/v-else-if của các tab để không làm gãy chuỗi đó. -->
+      <InventoryPhotoModal
+        v-model:open="inline.photoOpen.value"
+        :kind="lineKind"
+        :line="inline.photoLine.value"
+        :can-edit="photoCanEdit"
+        @changed="inline.onPhotosChanged"
+      />
+
       <div
         v-if="tab === 'chemicals' || tab === 'equipment'"
         class="flex flex-col gap-3"
       >
-        <UButton
-          class="lg:hidden"
-          icon="i-lucide-clipboard-check"
-          variant="soft"
-          :to="`/pmsx/inventory/sessions/${session.id}/count?kind=${lineKind}`"
-        >
-          {{ t('inventory.openCount') }}
-        </UButton>
-        <div class="hidden lg:block">
+        <!-- Kiểm đếm và sửa trực tiếp trên lưới: bấm Chỉnh sửa ở từng dòng, nhập vào ô rồi bấm Lưu. -->
+        <div class="inv-line-grid">
           <CommonAgGrid
             :key="lineKind"
             :loading="loading"
@@ -763,12 +841,26 @@ onMounted(async () => {
             :create="gridCreate"
             :refresh="true"
             :column-defs="columnDefs"
+            :stop-editing-when-cells-lose-focus="true"
+            :tooltip-show-delay="200"
+            @grid-ready="inline.onGridReady"
           >
             <template #form-modal-group>
               <div
                 :key="formKey"
                 class="grid gap-4 sm:grid-cols-2"
               >
+                <p class="text-xs text-muted sm:col-span-2">
+                  {{ t('inventory.requiredHint') }}
+                </p>
+                <UAlert
+                  v-if="hasErrors(fieldErrors)"
+                  class="sm:col-span-2"
+                  color="error"
+                  variant="soft"
+                  icon="i-lucide-circle-alert"
+                  :title="t('inventory.validationCheckFields')"
+                />
                 <UFormField
                   v-for="field in formFields"
                   :key="field.key"
@@ -780,12 +872,17 @@ onMounted(async () => {
                   <UInput
                     v-if="field.type === 'text' || field.type === 'decimal' || field.type === 'year'"
                     v-model="form[field.key]"
+                    class="w-full"
+                    :maxlength="field.max"
                     :inputmode="field.type === 'decimal' || field.type === 'year' ? 'decimal' : 'text'"
+                    @update:model-value="clearFieldError(field.key)"
                   />
                   <UInput
                     v-else-if="field.type === 'date'"
                     v-model="form[field.key]"
                     type="date"
+                    class="w-full"
+                    @update:model-value="clearFieldError(field.key)"
                   />
                   <USelect
                     v-else-if="field.type === 'lookup'"
@@ -793,12 +890,14 @@ onMounted(async () => {
                     :items="lookupItems(field)"
                     value-key="value"
                     class="w-full"
-                    @update:model-value="form[field.key] = fromSelectValue($event)"
+                    @update:model-value="form[field.key] = fromSelectValue($event); clearFieldError(field.key)"
                   />
                   <UTextarea
                     v-else
                     v-model="form[field.key]"
-                    maxlength="4000"
+                    class="w-full"
+                    :maxlength="field.max ?? 4000"
+                    @update:model-value="clearFieldError(field.key)"
                   />
                 </UFormField>
               </div>
@@ -877,11 +976,15 @@ onMounted(async () => {
                   {{ row.unit_name }}
                 </td>
                 <td class="px-2 py-2">
-                  <UInput
-                    v-model="bookDraft[`${row.kind}-${row.id}`]"
-                    inputmode="decimal"
-                    :disabled="!canUpdateBook || ['completed', 'cancelled'].includes(session.status)"
-                  />
+                  <UFormField :error="bookErrors[`${row.kind}-${row.id}`]">
+                    <UInput
+                      v-model="bookDraft[`${row.kind}-${row.id}`]"
+                      inputmode="decimal"
+                      :aria-label="t('inventory.colBookQuantity')"
+                      :disabled="!canUpdateBook || ['completed', 'cancelled'].includes(session.status)"
+                      @update:model-value="clearBookError(`${row.kind}-${row.id}`)"
+                    />
+                  </UFormField>
                 </td>
                 <td class="px-2 py-2">
                   {{ row.book_entered ? t('inventory.bookEntered') : t('inventory.bookMissing') }}
@@ -976,10 +1079,17 @@ onMounted(async () => {
               {{ t('inventory.reviewOwnLine') }}
             </span>
             <template v-if="canReject && row.status === 'pending_review'">
-              <UInput
-                v-model="rejectReason[`${row.kind}-${row.id}`]"
-                :placeholder="t('inventory.rejectReason')"
-              />
+              <UFormField
+                :label="t('inventory.rejectReason')"
+                required
+                :error="rejectErrors[`${row.kind}-${row.id}`]"
+              >
+                <UInput
+                  v-model="rejectReason[`${row.kind}-${row.id}`]"
+                  maxlength="1000"
+                  @update:model-value="clearRejectError(`${row.kind}-${row.id}`)"
+                />
+              </UFormField>
               <UButton
                 size="sm"
                 color="neutral"
@@ -1034,6 +1144,13 @@ onMounted(async () => {
           >
           {{ user.label }}
         </label>
+        <p
+          v-if="membersError"
+          class="text-sm text-error"
+          role="alert"
+        >
+          {{ membersError }}
+        </p>
         <UButton
           v-if="canManageMembers && !['completed', 'cancelled'].includes(session.status)"
           class="self-start"
@@ -1078,3 +1195,17 @@ onMounted(async () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Ô đang được sửa trên lưới: nền nhẹ để biết ô nào nhập được; ô sai viền đỏ (rê chuột xem lỗi). */
+.inv-line-grid :deep(.inv-cell-editable) {
+  background-color: color-mix(in srgb, var(--ui-primary) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-primary) 35%, transparent);
+  cursor: text;
+}
+
+.inv-line-grid :deep(.inv-cell-error) {
+  background-color: color-mix(in srgb, var(--ui-error) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ui-error);
+}
+</style>

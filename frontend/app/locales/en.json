@@ -598,6 +598,7 @@
     "exportWorkbook": "Export workbook",
     "photoChoose": "Choose or take a photo",
     "photoUnsupported": "Only JPEG, PNG, or WebP photos are accepted.",
+    "photoUploadFolder": "Upload folder",
     "photoDelete": "Delete photo",
     "photoUploading": "Uploading photo",
     "photoSection": "Photos",
@@ -871,6 +872,9 @@
     "sectionContact": "Contact information",
     "shortNameLabel": "Short name",
     "territoryCodeLabel": "Territory"
+  },
+  "uploads": {
+    "invalidName": "Use a file name with exactly one extension."
   },
   "profileImage": {
     "avatarAlt": "Profile avatar",

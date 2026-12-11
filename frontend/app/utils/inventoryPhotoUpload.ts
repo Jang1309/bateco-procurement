@@ -1,5 +1,6 @@
 import { prepareInventoryPhoto } from './inventoryPhoto'
 import { getApiErrorDisplay } from './response'
+import { hasSingleFileExtension } from './uploadName'
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -19,10 +20,15 @@ export interface InventoryPhotoUploadResult {
 
 /**
  * Tải lần lượt từng ảnh (nén/chuyển định dạng trước bằng prepareInventoryPhoto).
- * Ảnh lỗi không chặn các ảnh còn lại; trả về danh sách lỗi theo tên file để hiển thị.
+ * Kiểm tra tên của cả lượt trước khi tải. Lỗi khi xử lý hoặc gửi từng ảnh được báo theo tên file.
  */
 export async function uploadInventoryPhotos(files: File[], options: InventoryPhotoUploadOptions): Promise<InventoryPhotoUploadResult> {
   const { t } = options
+  const invalid = files.find(file => !hasSingleFileExtension(file.name))
+  if (invalid) {
+    return { uploaded: 0, errors: [`${invalid.name}: ${t('uploads.invalidName')}`] }
+  }
+
   const errors: string[] = []
   let uploaded = 0
   for (const [index, original] of files.entries()) {
@@ -35,6 +41,7 @@ export async function uploadInventoryPhotos(files: File[], options: InventoryPho
     }
     const body = new FormData()
     body.append('file', prepared, prepared.name)
+    body.append('original_filename', original.name)
     try {
       await postPhoto(body, options)
       uploaded++

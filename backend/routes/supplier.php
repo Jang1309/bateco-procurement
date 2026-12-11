@@ -56,7 +56,7 @@ Route::middleware(['supplier', 'app.bound:procurement'])->group(function () {
 Route::middleware(['internal'])->group(function () {
     Route::middleware(['app.bound:procurement'])->group(function () {
         Route::middleware('internal.fn:PURCHASE_GOODS_PRICE,VIEW')->get('/purchase-goods-prices/list', [GoodsPurchaseValueStatementController::class, 'list']);
-        Route::middleware('internal.fn:PURCHASE_GOODS_PRICE,IMPORT')->post('/imports/purchase-goods-prices', [GoodsPurchaseValueStatementController::class, 'store']);
+        Route::middleware(['internal.fn:PURCHASE_GOODS_PRICE,IMPORT', 'uploads.scan:xls,xlsx'])->post('/imports/purchase-goods-prices', [GoodsPurchaseValueStatementController::class, 'store']);
         Route::middleware('internal.fn:PURCHASE_GOODS_PRICE,VIEW_IMPORT_STATUS')->get('/imports/{uuid}', [GoodsPurchaseValueStatementController::class, 'show']);
         Route::middleware('internal.fn:PURCHASE_GOODS_PRICE,VIEW_IMPORT_ERRORS')->get('/imports/{uuid}/errors', [GoodsPurchaseValueStatementController::class, 'errors']);
         Route::middleware('internal.fn:PURCHASE_GOODS_PRICE,DOWNLOAD_ORIGINAL')->get('/imports/{uuid}/file', [GoodsPurchaseValueStatementController::class, 'downloadOriginalFile']);
@@ -170,9 +170,9 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:INVENTORY_REPORT,VIEW')->get('reports', [InventoryInsightController::class, 'index']);
             Route::middleware('internal.fn:INVENTORY_REPORT,EXPORT')->get('reports/export', [InventoryInsightController::class, 'export']);
 
-            Route::middleware('internal.fn:INVENTORY_SESSION,IMPORT')->post('sessions/{id}/import/preview', [InventoryTransferController::class, 'previewItems'])->whereNumber('id');
+            Route::middleware(['internal.fn:INVENTORY_SESSION,IMPORT', 'uploads.scan:xlsx'])->post('sessions/{id}/import/preview', [InventoryTransferController::class, 'previewItems'])->whereNumber('id');
             Route::middleware('internal.fn:INVENTORY_SESSION,IMPORT')->post('sessions/{id}/import/confirm', [InventoryTransferController::class, 'confirmItems'])->whereNumber('id');
-            Route::middleware('internal.fn:INVENTORY_SESSION,IMPORT_BOOK_QUANTITY')->post('sessions/{id}/book-quantities/import/preview', [InventoryTransferController::class, 'previewBook'])->whereNumber('id');
+            Route::middleware(['internal.fn:INVENTORY_SESSION,IMPORT_BOOK_QUANTITY', 'uploads.scan:xlsx'])->post('sessions/{id}/book-quantities/import/preview', [InventoryTransferController::class, 'previewBook'])->whereNumber('id');
             Route::middleware('internal.fn:INVENTORY_SESSION,IMPORT_BOOK_QUANTITY')->post('sessions/{id}/book-quantities/import/confirm', [InventoryTransferController::class, 'confirmBook'])->whereNumber('id');
             Route::middleware('internal.fn:INVENTORY_SESSION,VIEW_IMPORT_STATUS')->get('imports/{uuid}', [InventoryTransferController::class, 'show'])->whereUuid('uuid');
             Route::middleware('internal.fn:INVENTORY_SESSION,VIEW_IMPORT_ERRORS')->get('imports/{uuid}/errors', [InventoryTransferController::class, 'errors'])->whereUuid('uuid');
@@ -223,8 +223,8 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:INVENTORY_SESSION,REJECT')->post('equipment/{id}/request-recount', [InventoryLineController::class, 'requestRecountEquipment'])->whereNumber('id');
             Route::middleware('internal.fn:INVENTORY_SESSION,UPDATE_BOOK_QUANTITY')->patch('equipment/{id}/book-quantity', [InventoryLineController::class, 'updateEquipmentBook'])->whereNumber('id');
 
-            Route::middleware('internal.fn:INVENTORY_SESSION,COUNT')->post('chemicals/{id}/attachments', [InventoryTransferController::class, 'storeChemicalPhoto'])->whereNumber('id');
-            Route::middleware('internal.fn:INVENTORY_SESSION,COUNT')->post('equipment/{id}/attachments', [InventoryTransferController::class, 'storeEquipmentPhoto'])->whereNumber('id');
+            Route::middleware(['internal.fn:INVENTORY_SESSION,COUNT', 'uploads.scan:jpg,jpeg,png,webp'])->post('chemicals/{id}/attachments', [InventoryTransferController::class, 'storeChemicalPhoto'])->whereNumber('id');
+            Route::middleware(['internal.fn:INVENTORY_SESSION,COUNT', 'uploads.scan:jpg,jpeg,png,webp'])->post('equipment/{id}/attachments', [InventoryTransferController::class, 'storeEquipmentPhoto'])->whereNumber('id');
             Route::middleware('internal.fn:INVENTORY_SESSION,VIEW')->get('attachments/{id}/download', [InventoryTransferController::class, 'downloadPhoto'])->whereNumber('id');
             Route::middleware('internal.fn:INVENTORY_SESSION,COUNT')->delete('attachments/{id}', [InventoryTransferController::class, 'deletePhoto'])->whereNumber('id');
         });

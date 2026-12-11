@@ -6,9 +6,9 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
+        "php": "~8.5.13",
         "dedoc/scramble": "^0.13.53",
-        "laravel/framework": "^12.0",
+        "laravel/framework": "^12.77.0",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^2.10.1",
         "phpoffice/phpspreadsheet": "^5.7",

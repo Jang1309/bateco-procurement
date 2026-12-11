@@ -1,4 +1,3 @@
-import { getRequestHeader, setCookie } from 'h3'
 import { getApiStatus } from '~/utils/response'
 import { isLoginOriginInstance, resolveLoginRedirectUrl } from '~/composables/useAuth'
 import { requiredModuleForPath } from '~/utils/routeAccess'
@@ -34,16 +33,14 @@ export default defineNuxtRouteMiddleware(async (to) => {
   function goToLoginGateway() {
     const path = to.fullPath || '/'
     if (import.meta.server && path.startsWith('/') && !path.startsWith('//') && !path.includes('://')) {
-      const event = useRequestEvent()
-      if (event) {
-        setCookie(event, 'procurement_return', path, {
-          httpOnly: true,
-          secure: Boolean(useRuntimeConfig().authCookieSecure),
-          sameSite: 'lax',
-          path: '/',
-          maxAge: 600
-        })
-      }
+      useCookie('procurement_return', {
+        httpOnly: true,
+        secure: Boolean(useRuntimeConfig().authCookieSecure),
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 600,
+        encode: encodeURIComponent
+      }).value = path
     }
     const bounce = `/login?redirect=${encodeURIComponent(path)}`
     const external = resolveLoginRedirectUrl(bounce)
@@ -59,9 +56,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
       // only when we already have a JS hint / user from a prior attempt on this tab.
       return Boolean(auth.user.value || auth.hasRefreshSession.value)
     }
-    const event = useRequestEvent()
-    if (!event) return false
-    const cookie = getRequestHeader(event, 'cookie') || ''
+    const cookie = useRequestHeader('cookie') || ''
     return /(?:^|;\s*)(access_token|refresh_token)=/.test(cookie)
   }
 

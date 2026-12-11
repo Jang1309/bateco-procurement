@@ -42,7 +42,7 @@ Browser ─▶ Procurement FE :3000 ─▶ Nitro BFF /api/**
 ## Yêu cầu
 
 - PHP 8.5.13 hoặc bản vá mới hơn trong nhánh 8.5, với các extension `sqlsrv`, `pdo_sqlsrv`, `intl` và `bcmath`
-- Composer, Node.js (bản Nuxt 4 hỗ trợ), npm
+- Composer, Node.js 24.15.0 trở lên trong nhánh 24.x, pnpm 10.33.0
 - SQL Server truy cập được: Auth DB, Procurement DB, Bravo DB
 - Repo Auth đã setup và đang chạy
 
@@ -78,9 +78,9 @@ Kiểm tra: `curl -i http://localhost:8001/up` trả về 200.
 
 ```bash
 cd frontend
-npm ci
+pnpm install --frozen-lockfile
 cp .env.example .env
-npm run dev   # http://localhost:3000
+pnpm run dev   # http://localhost:3000
 ```
 
 `.env.example` đã trỏ đúng các port local. Lưu ý:
@@ -117,7 +117,7 @@ php artisan schedule:work
 
 Xem lịch: `php artisan schedule:list`.
 
-Sửa `.env` Laravel: chạy `php artisan config:clear` rồi restart process (cả worker). Sửa `.env` Nuxt: restart `npm run dev`.
+Sửa `.env` Laravel: chạy `php artisan config:clear` rồi restart process (cả worker). Sửa `.env` Nuxt: restart `pnpm run dev`.
 
 ## Cấu trúc frontend
 
@@ -150,9 +150,9 @@ php artisan test
 ./vendor/bin/pint
 
 # frontend
-npm run lint
-npm run typecheck
-npm run build
+pnpm run lint
+pnpm run typecheck
+pnpm run build
 ```
 
 ## Xử lý sự cố

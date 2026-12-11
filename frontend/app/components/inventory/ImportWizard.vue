@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useTranslation } from 'i18next-vue'
 import { getApiErrorDisplay, getApiMessage } from '~/utils/response'
+import { hasSingleFileExtension } from '~/utils/uploadName'
 
 const props = defineProps<{
   sessionId: number
@@ -104,6 +105,11 @@ function restart() {
 
 async function upload() {
   if (!file.value || busy.value) return
+  if (!hasSingleFileExtension(file.value.name)) {
+    toast.add({ title: t('uploads.invalidName'), color: 'error', icon: 'i-lucide-circle-alert' })
+    return
+  }
+
   busy.value = true
   progress.value = 0
   try {

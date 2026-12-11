@@ -598,6 +598,7 @@
     "exportWorkbook": "Xuất biểu mẫu",
     "photoChoose": "Chọn hoặc chụp ảnh",
     "photoUnsupported": "Chỉ nhận ảnh JPEG, PNG hoặc WebP.",
+    "photoUploadFolder": "Tải thư mục",
     "photoDelete": "Xóa ảnh",
     "photoUploading": "Đang tải ảnh",
     "photoSection": "Hình ảnh",
@@ -841,6 +842,9 @@
     "sectionContact": "Thông tin liên hệ",
     "shortNameLabel": "Tên viết tắt",
     "territoryCodeLabel": "Vùng"
+  },
+  "uploads": {
+    "invalidName": "Tên tệp phải có đúng một phần mở rộng."
   },
   "profileImage": {
     "avatarAlt": "Ảnh đại diện",

@@ -13,6 +13,7 @@ import {
 import { getApiErrorDisplay, getApiMessage, getApiStatus } from '~/utils/response'
 import { prepareInventoryPhoto } from '~/utils/inventoryPhoto'
 import { fetchAllPages } from '~/utils/inventoryPaging'
+import { hasSingleFileExtension } from '~/utils/uploadName'
 
 definePageMeta({ layout: 'default', middleware: 'auth' })
 
@@ -161,6 +162,12 @@ function onPhotos(event: Event) {
 async function uploadPhotos(files: File[]) {
   const current = selected.value
   if (!current || photoBusy.value) return
+  const invalid = files.find(file => !hasSingleFileExtension(file.name))
+  if (invalid) {
+    photoError.value = `${invalid.name}: ${t('uploads.invalidName')}`
+    return
+  }
+
   photoBusy.value = true
   photoError.value = ''
   const errors: string[] = []
@@ -176,6 +183,7 @@ async function uploadPhotos(files: File[]) {
       }
       const body = new FormData()
       body.append('file', prepared, prepared.name)
+      body.append('original_filename', original.name)
       try {
         await postPhoto(`${config.public.apiBase}${path}`, body)
       } catch (error) {
@@ -402,7 +410,7 @@ onMounted(() => {
           </div>
           <div
             v-if="photoEditable"
-            class="grid grid-cols-2 gap-2"
+            class="grid grid-cols-2 gap-2 sm:grid-cols-3"
           >
             <!-- Label bọc input: hoạt động ổn định trên iOS Safari và Android, không cần gọi click() bằng script. -->
             <label
@@ -436,6 +444,24 @@ onMounted(() => {
                 type="file"
                 class="sr-only"
                 accept="image/jpeg,image/png,image/webp"
+                multiple
+                :disabled="photoBusy"
+                @change="onPhotos"
+              >
+            </label>
+            <label
+              class="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md border border-default px-3 text-sm font-medium"
+              :class="{ 'pointer-events-none opacity-60': photoBusy }"
+            >
+              <UIcon
+                name="i-lucide-folder-up"
+                class="size-5"
+              />
+              {{ t('inventory.photoUploadFolder') }}
+              <input
+                type="file"
+                class="sr-only"
+                webkitdirectory
                 multiple
                 :disabled="photoBusy"
                 @change="onPhotos"

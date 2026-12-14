@@ -1,253 +1,255 @@
 <script setup lang="ts">
+import { useTranslation } from 'i18next-vue'
+
 definePageMeta({
   layout: 'default',
   middleware: 'auth'
 })
 
-useHead({
-  title: 'Giới thiệu phân hệ PMSX'
-})
+const { t } = useTranslation()
 
-const highlights = [
+useHead(() => ({ title: t('pmsxIntro.pageTitle') }))
+
+const highlights = computed(() => [
   {
-    title: 'Xử lý end-to-end',
+    title: t('pmsxIntro.highlights.0.title'),
     description:
-      'Quản lý chuỗi mua sắm từ yêu cầu hỏi hàng đến đặt hàng, giao hàng, thanh toán và báo cáo trên cùng một nền tảng.',
+      t('pmsxIntro.highlights.0.description'),
     icon: 'i-lucide-refresh-cw'
   },
   {
-    title: 'Kiểm soát theo trạng thái',
+    title: t('pmsxIntro.highlights.1.title'),
     description:
-      'Mỗi chứng từ đều có luồng trạng thái, phê duyệt và lịch sử xử lý rõ ràng để tăng khả năng kiểm soát.',
+      t('pmsxIntro.highlights.1.description'),
     icon: 'i-lucide-badge-check'
   },
   {
-    title: 'Kết nối Portal và BRAVO',
+    title: t('pmsxIntro.highlights.2.title'),
     description:
-      'PMSX phối hợp với Portal supplier và RPA tích hợp BRAVO để giảm nhập liệu lặp và tăng đồng bộ dữ liệu.',
+      t('pmsxIntro.highlights.2.description'),
     icon: 'i-lucide-link'
   }
-]
+])
 
-const overviewStats = [
+const overviewStats = computed(() => [
   {
     value: '10+',
-    label: 'Nhóm nghiệp vụ chính'
+    label: t('pmsxIntro.overviewStats.0.label')
   },
   {
     value: 'Multi-step',
-    label: 'Luồng duyệt và xử lý nhiều cấp'
+    label: t('pmsxIntro.overviewStats.1.label')
   },
   {
     value: 'Portal',
-    label: 'Nhà cung cấp có thể phản hồi trực tuyến'
+    label: t('pmsxIntro.overviewStats.2.label')
   },
   {
     value: 'Dashboard',
-    label: 'Có báo cáo và theo dõi KPI mua hàng'
+    label: t('pmsxIntro.overviewStats.3.label')
   }
-]
+])
 
-const modules = [
+const modules = computed(() => [
   {
-    title: 'Yêu cầu hỏi hàng',
+    title: t('pmsxIntro.modules.0.title'),
     description:
-      'Cho phép các bộ phận lập yêu cầu hỏi hàng theo kỳ thời gian, ước tính ngân sách, gửi duyệt và làm đầu vào để Buyer gom RFQ.',
+      t('pmsxIntro.modules.0.description'),
     icon: 'i-lucide-calendar',
     points: [
-      'Tạo mới / sao chép / chỉnh sửa yêu cầu hỏi hàng',
-      'Chọn Part No., Maker, nhóm sản phẩm',
-      'Hiển thị đơn giá tham khảo và tổng tiền dự kiến',
-      'Hiển thị trạng thái RFQ và trạng thái sản phẩm'
+      t('pmsxIntro.modules.0.points.0'),
+      t('pmsxIntro.modules.0.points.1'),
+      t('pmsxIntro.modules.0.points.2'),
+      t('pmsxIntro.modules.0.points.3')
     ]
   },
   {
-    title: 'PR',
+    title: t('pmsxIntro.modules.1.title'),
     description:
-      'Ghi nhận yêu cầu mua hàng trên hệ thống, đồng bộ số PR với BRAVO, cho phép duyệt linh hoạt và phân Buyer PIC xử lý.',
+      t('pmsxIntro.modules.1.description'),
     icon: 'i-lucide-file-text',
     points: [
-      'Tạo PR từ người dùng bộ phận',
-      'Duyệt nhiều cấp theo vai trò',
-      'Assign Buyer PIC theo từng line',
-      'Theo dõi RFQ, PO và tình trạng nhận hàng'
+      t('pmsxIntro.modules.1.points.0'),
+      t('pmsxIntro.modules.1.points.1'),
+      t('pmsxIntro.modules.1.points.2'),
+      t('pmsxIntro.modules.1.points.3')
     ]
   },
   {
-    title: 'RFQ',
+    title: t('pmsxIntro.modules.2.title'),
     description:
-      'Buyer có thể tạo RFQ thủ công hoặc gom từ yêu cầu hỏi hàng/PR theo quy tắc Maker, giá trị hoặc nhóm sản phẩm để gửi hỏi giá.',
+      t('pmsxIntro.modules.2.description'),
     icon: 'i-lucide-inbox',
     points: [
-      'Tạo mới RFQ',
-      'Gom từ yêu cầu hỏi hàng',
-      'Gom từ PR',
-      'Bổ sung nhà cung cấp và theo dõi trạng thái phản hồi'
+      t('pmsxIntro.modules.2.points.0'),
+      t('pmsxIntro.modules.2.points.1'),
+      t('pmsxIntro.modules.2.points.2'),
+      t('pmsxIntro.modules.2.points.3')
     ]
   },
   {
-    title: 'Báo giá',
+    title: t('pmsxIntro.modules.3.title'),
     description:
-      'Quản lý báo giá vật tư hàng hóa và dịch vụ, nhận phản hồi từ Portal supplier, gia hạn, thương lượng và kiểm soát phản hồi.',
+      t('pmsxIntro.modules.3.description'),
     icon: 'i-lucide-banknote',
     points: [
-      'Tạo từ RFQ',
-      'Nhà cung cấp phản hồi trên Portal',
-      'Gia hạn due date và mở/khóa phản hồi',
-      'Trả báo giá để đàm phán lại'
+      t('pmsxIntro.modules.3.points.0'),
+      t('pmsxIntro.modules.3.points.1'),
+      t('pmsxIntro.modules.3.points.2'),
+      t('pmsxIntro.modules.3.points.3')
     ]
   },
   {
-    title: 'Quotation review / Purchasing',
+    title: t('pmsxIntro.modules.4.title'),
     description:
-      'So sánh báo giá, đề xuất nhà cung cấp có giá thấp nhất, hỗ trợ lựa chọn lại nhà cung cấp và cập nhật lịch sử giá hoặc Part No.',
+      t('pmsxIntro.modules.4.description'),
     icon: 'i-lucide-scale',
     points: [
-      'Tạo từ RFQ',
-      'Đề xuất NCC theo giá thấp nhất',
-      'So sánh với báo giá khác, lịch sử giá và PR',
-      'Cập nhật Price Master, Part No. hoặc mã quản trị'
+      t('pmsxIntro.modules.4.points.0'),
+      t('pmsxIntro.modules.4.points.1'),
+      t('pmsxIntro.modules.4.points.2'),
+      t('pmsxIntro.modules.4.points.3')
     ]
   },
   {
-    title: 'Đơn hàng mua (PO)',
+    title: t('pmsxIntro.modules.5.title'),
     description:
-      'Tạo PO từ PR hoặc Quotation review đã được duyệt, phát hành cho nhà cung cấp qua email và Portal, theo dõi giao nhận.',
+      t('pmsxIntro.modules.5.description'),
     icon: 'i-lucide-shopping-cart',
     points: [
-      'Tạo PO',
-      'Gửi PO sang nhà cung cấp',
-      'Theo dõi nhận hàng',
-      'Kiểm soát chỉnh sửa trước khi nhập hàng'
+      t('pmsxIntro.modules.5.points.0'),
+      t('pmsxIntro.modules.5.points.1'),
+      t('pmsxIntro.modules.5.points.2'),
+      t('pmsxIntro.modules.5.points.3')
     ]
   },
   {
-    title: 'Biên bản giao hàng',
+    title: t('pmsxIntro.modules.6.title'),
     description:
-      'Ghi nhận quá trình giao hàng và đồng bộ số lượng nhận để phục vụ theo dõi thực nhận theo PO và PR.',
+      t('pmsxIntro.modules.6.description'),
     icon: 'i-lucide-truck',
     points: [
-      'Tạo và quản lý biên bản giao hàng',
-      'Thực hiện giao hàng',
-      'Hoàn thành biên bản',
-      'Lấy số lượng nhận cho PO'
+      t('pmsxIntro.modules.6.points.0'),
+      t('pmsxIntro.modules.6.points.1'),
+      t('pmsxIntro.modules.6.points.2'),
+      t('pmsxIntro.modules.6.points.3')
     ]
   },
   {
-    title: 'Đề nghị thanh toán',
+    title: t('pmsxIntro.modules.7.title'),
     description:
-      'Tạo đề nghị thanh toán dựa trên biên bản giao hàng và số liệu PO, hỗ trợ duyệt và chốt ngày thanh toán thực tế.',
+      t('pmsxIntro.modules.7.description'),
     icon: 'i-lucide-credit-card',
     points: [
-      'Tạo từ Biên bản giao hàng',
-      'So sánh số tiền với PO',
-      'Gửi duyệt và phê duyệt',
-      'Cập nhật ngày thanh toán và hoàn thành'
+      t('pmsxIntro.modules.7.points.0'),
+      t('pmsxIntro.modules.7.points.1'),
+      t('pmsxIntro.modules.7.points.2'),
+      t('pmsxIntro.modules.7.points.3')
     ]
   },
   {
-    title: 'Ghi nhận hàng NG',
+    title: t('pmsxIntro.modules.8.title'),
     description:
-      'Cho phép ghi nhận hàng lỗi/hàng NG nhận về theo phiếu nhận hàng để theo dõi lịch sử và chất lượng tiếp nhận.',
+      t('pmsxIntro.modules.8.description'),
     icon: 'i-lucide-triangle-alert',
     points: [
-      'Tạo phiếu hàng NG',
-      'Theo dõi lịch sử hàng NG',
-      'Chỉnh sửa / hủy',
-      'Duyệt và từ chối'
+      t('pmsxIntro.modules.8.points.0'),
+      t('pmsxIntro.modules.8.points.1'),
+      t('pmsxIntro.modules.8.points.2'),
+      t('pmsxIntro.modules.8.points.3')
     ]
   },
   {
-    title: 'Đánh giá NCC & Hợp đồng',
+    title: t('pmsxIntro.modules.9.title'),
     description:
-      'Bổ sung các chức năng đánh giá nhà cung cấp hàng năm và quản lý hợp đồng nhằm hoàn thiện vòng đời quản trị mua hàng.',
+      t('pmsxIntro.modules.9.description'),
     icon: 'i-lucide-clipboard-check',
     points: [
-      'Đánh giá NCC thủ công hoặc hàng loạt',
-      'Quản lý hợp đồng',
-      'Chỉnh sửa và theo dõi trạng thái',
-      'Liên kết với hồ sơ nhà cung cấp'
+      t('pmsxIntro.modules.9.points.0'),
+      t('pmsxIntro.modules.9.points.1'),
+      t('pmsxIntro.modules.9.points.2'),
+      t('pmsxIntro.modules.9.points.3')
     ]
   }
-]
+])
 
-const workflows = [
+const workflows = computed(() => [
   {
     step: '01',
-    title: 'Lập nhu cầu',
+    title: t('pmsxIntro.workflows.0.title'),
     description:
-      'Bộ phận yêu cầu khởi tạo yêu cầu hỏi hàng hoặc PR với dữ liệu sản phẩm, số lượng, kỳ mua và thông tin sử dụng.'
+      t('pmsxIntro.workflows.0.description')
   },
   {
     step: '02',
-    title: 'Duyệt nội bộ',
+    title: t('pmsxIntro.workflows.1.title'),
     description:
-      'Phiếu đi qua các cấp duyệt theo vai trò, cho phép phê duyệt, từ chối hoặc yêu cầu bổ sung thông tin.'
+      t('pmsxIntro.workflows.1.description')
   },
   {
     step: '03',
-    title: 'Assign Buyer',
+    title: t('pmsxIntro.workflows.2.title'),
     description:
-      'Sau khi duyệt xong, Buyer PIC tiếp nhận line PR hoặc yêu cầu hỏi hàng để thực hiện sourcing và mua hàng.'
+      t('pmsxIntro.workflows.2.description')
   },
   {
     step: '04',
-    title: 'Gom và tạo RFQ',
+    title: t('pmsxIntro.workflows.3.title'),
     description:
-      'Buyer tạo RFQ thủ công hoặc gom theo tiêu chí Maker, giá trị hoặc nhóm sản phẩm để đi hỏi giá.'
+      t('pmsxIntro.workflows.3.description')
   },
   {
     step: '05',
-    title: 'Nhận và đánh giá báo giá',
+    title: t('pmsxIntro.workflows.4.title'),
     description:
-      'Nhà cung cấp phản hồi trên Portal hoặc qua luồng báo giá, Buyer gia hạn, đàm phán hoặc bổ sung NCC nếu cần.'
+      t('pmsxIntro.workflows.4.description')
   },
   {
     step: '06',
-    title: 'So sánh và chọn NCC',
+    title: t('pmsxIntro.workflows.5.title'),
     description:
-      'Quotation review / Purchasing hỗ trợ chọn phương án tốt nhất, giải thích lý do chọn và trình duyệt.'
+      t('pmsxIntro.workflows.5.description')
   },
   {
     step: '07',
-    title: 'Phát hành PO',
+    title: t('pmsxIntro.workflows.6.title'),
     description:
-      'Tạo và phát hành đơn mua hàng sang nhà cung cấp, đồng thời theo dõi xác nhận giao hàng và tiến độ nhận.'
+      t('pmsxIntro.workflows.6.description')
   },
   {
     step: '08',
-    title: 'Giao hàng - thanh toán - báo cáo',
+    title: t('pmsxIntro.workflows.7.title'),
     description:
-      'Ghi nhận giao hàng, đề nghị thanh toán, theo dõi KPI pending, cost saving, amount by category và PO amount.'
+      t('pmsxIntro.workflows.7.description')
   }
-]
+])
 
-const reports = [
+const reports = computed(() => [
   {
-    title: 'PO Amount',
+    title: t('pmsxIntro.reports.0.title'),
     description:
-      'Theo dõi tổng giá trị PO theo tháng, nhà cung cấp, Buyer và bộ phận yêu cầu.',
+      t('pmsxIntro.reports.0.description'),
     icon: 'i-lucide-bar-chart'
   },
   {
-    title: 'Amount by Category',
+    title: t('pmsxIntro.reports.1.title'),
     description:
-      'Phân tích chi tiêu theo nhóm sản phẩm L1-L4 và số lượng dòng mua theo từng nhóm.',
+      t('pmsxIntro.reports.1.description'),
     icon: 'i-lucide-pie-chart'
   },
   {
-    title: 'Cost Saving & Free Cash Flow',
+    title: t('pmsxIntro.reports.2.title'),
     description:
-      'Đánh giá hiệu quả đàm phán giá và tác động điều khoản thanh toán đến dòng tiền.',
+      t('pmsxIntro.reports.2.description'),
     icon: 'i-lucide-banknote'
   },
   {
-    title: 'Pending & Pareto',
+    title: t('pmsxIntro.reports.3.title'),
     description:
-      'Theo dõi PR pending theo tuổi, Buyer phụ trách và nhóm sản phẩm ưu tiên xử lý.',
+      t('pmsxIntro.reports.3.description'),
     icon: 'i-lucide-chart-line'
   }
-]
+])
 </script>
 
 <template>
@@ -266,17 +268,15 @@ const reports = [
       >
         <div class="relative z-10 max-w-4xl">
           <UBadge color="neutral" variant="soft" class="mb-4">
-            PHÂN HỆ PMSX
+            {{ t('pmsxIntro.badge') }}
           </UBadge>
 
           <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
-            Nền tảng quản lý mua hàng xuyên suốt cho kinh doanh
+            {{ t('pmsxIntro.heroTitle') }}
           </h1>
 
           <p class="mt-4 text-sm leading-6 text-muted sm:text-base">
-            PMSX là trung tâm xử lý toàn bộ hoạt động mua sắm của hệ thống, từ yêu cầu hỏi hàng,
-            yêu cầu mua, hỏi giá, so sánh lựa chọn nhà cung cấp, phát hành PO, theo dõi
-            giao hàng, thanh toán đến báo cáo quản trị và đánh giá hiệu quả mua hàng.
+            {{ t('pmsxIntro.heroDescription') }}
           </p>
 
           <div class="mt-6 flex flex-wrap gap-3">
@@ -286,7 +286,7 @@ const reports = [
               variant="solid"
               icon="i-lucide-house"
             >
-              Về trang tổng quan
+              {{ t('pmsxIntro.backHome') }}
             </UButton>
             <UButton
               to="/database"
@@ -294,7 +294,7 @@ const reports = [
               variant="outline"
               icon="i-lucide-database"
             >
-              Xem dữ liệu cơ sở
+              {{ t('pmsxIntro.viewDatabase') }}
             </UButton>
           </div>
         </div>
@@ -357,7 +357,7 @@ const reports = [
                   {{ module.title }}
                 </h2>
                 <p class="mt-1 text-sm leading-6 text-gray-500 dark:text-gray-400">
-                  Nhóm chức năng trong chuỗi mua sắm
+                  {{ t('pmsxIntro.moduleSubtitle') }}
                 </p>
               </div>
             </div>
@@ -390,7 +390,7 @@ const reports = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-arrow-left-right" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Luồng nghiệp vụ điển hình của PMSX
+            {{ t('pmsxIntro.workflowHeading') }}
           </h2>
         </div>
       </template>
@@ -422,7 +422,7 @@ const reports = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-bar-chart" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Hệ thống báo cáo và phân tích
+            {{ t('pmsxIntro.reportsHeading') }}
           </h2>
         </div>
       </template>

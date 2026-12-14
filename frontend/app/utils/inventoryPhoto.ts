@@ -28,7 +28,7 @@ function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 }
 
 function jpegName(name: string) {
-  const base = name.replace(/\.[^.]*$/, '').trim() || 'anh'
+  const base = name.replace(/\.[^.]*$/, '') || 'anh'
   return `${base}.jpg`
 }
 

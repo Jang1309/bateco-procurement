@@ -172,6 +172,7 @@
       "export": "Xuất dữ liệu",
       "exportingOoo": "Đang xuất...",
       "filterOoo": "Lọc...",
+      "empty": "Chọn một",
       "firstPage": "Trang đầu",
       "greaterThan": "Lớn hơn",
       "greaterThanOrEqual": "Lớn hơn hoặc bằng",
@@ -1072,9 +1073,20 @@
     "tabRequestItemsShort": "Sản phẩm yêu cầu báo giá",
     "update": "Cập nhật",
     "updateSuccess": "Cập nhật thành công",
-    "itemsTabAll": "Tất cả",
-    "itemsTabUnassigned": "Chưa gán NCC",
-    "itemsTabAssigned": "Đã gán NCC",
+    "itemSendStatus": "Trạng thái gửi",
+    "itemSend_unassigned": "Chưa gán NCC",
+    "itemSend_assigned": "Đã gán, chưa gửi",
+    "itemSend_sent": "Đã gửi YC báo giá",
+    "supplierSuggestions": "Gợi ý",
+    "supplierAll": "Tất cả nhà cung cấp",
+    "downloadTemplateFailed": "Không tải được file Excel mẫu. Vui lòng thử lại.",
+    "downloadTemplateTooltip": "Tải file Excel mẫu để gửi NCC",
+    "supplierSuggestionLines": "Phù hợp {{lines}}/{{total}} mục",
+    "supplierSuggestion_code": "Trùng mã hàng",
+    "supplierSuggestionBought": "Đã mua {{count}} lần",
+    "supplierSuggestionAsked": "Đã hỏi giá {{count}} lần",
+    "supplierSuggestionLast": "Gần nhất {{date}}",
+    "supplierSuggestion_similar": "Mặt hàng tương tự",
     "supplierAssignApplied": "Đã gán NCC cho {{count}} sản phẩm",
     "supplierAssignSaveHint": "Bấm Cập nhật để lưu thay đổi.",
     "sendPartialConfirm": "Còn {{count}} mục chưa gán NCC. Các mục này sẽ chưa được gửi và vẫn nằm trong yêu cầu báo giá để gán, gửi bổ sung sau. Tiếp tục gửi?"
@@ -1192,7 +1204,628 @@
     "portalTitle": "Cổng nhà cung cấp",
     "portalSubtitle": "Bateco Supplier"
   },
+  "overviewIntro": {
+    "pageTitle": "Tổng quan hệ thống Bateco Suppliers",
+    "systems": [
+      {
+        "title": "PMSX",
+        "subtitle": "Phân hệ quản lý mua hàng",
+        "description": "Quản lý xuyên suốt nghiệp vụ mua sắm từ yêu cầu hỏi hàng, PR, RFQ, báo giá, so sánh lựa chọn nhà cung cấp, đơn mua hàng, giao hàng, thanh toán và báo cáo.",
+        "functions": [
+          "Yêu cầu hỏi hàng",
+          "PR",
+          "RFQ",
+          "Báo giá",
+          "Quotation review / Purchasing",
+          "Đơn hàng mua",
+          "Biên bản giao hàng",
+          "Đề nghị thanh toán"
+        ]
+      },
+      {
+        "title": "Dữ liệu cơ sở",
+        "subtitle": "Master data dùng chung",
+        "description": "Quản trị toàn bộ dữ liệu nền như maker, nhà cung cấp, sản phẩm, đơn vị tính, nhóm sản phẩm, tiền tệ và các danh mục dùng chung phục vụ hệ thống.",
+        "functions": [
+          "Danh mục phòng ban",
+          "Danh mục người dùng",
+          "Danh mục công ty",
+          "Đơn vị tiền tệ và tỷ giá",
+          "Maker",
+          "Nhà cung cấp",
+          "Sản phẩm"
+        ]
+      },
+      {
+        "title": "Thiết lập hệ thống",
+        "subtitle": "Phân quyền và vận hành",
+        "description": "Thiết lập người dùng, phân quyền truy cập, đơn vị cơ sở, ngôn ngữ hiển thị và các quy tắc vận hành, duyệt và kiểm soát trên hệ thống.",
+        "functions": [
+          "Tài khoản nội bộ và khác",
+          "Phân quyền theo phòng ban / chức vụ / chức năng",
+          "Đơn vị cơ sở",
+          "Ngôn ngữ hệ thống",
+          "Luồng phê duyệt",
+          "Kiểm soát vận hành",
+          "Kết nối Portal và RPA"
+        ]
+      }
+    ],
+    "highlights": [
+      {
+        "title": "Tập trung quy trình",
+        "description": "Toàn bộ hoạt động mua sắm được tổ chức trên một nền tảng thống nhất, giảm thao tác rời rạc giữa các bộ phận."
+      },
+      {
+        "title": "Chuẩn hóa dữ liệu",
+        "description": "Dữ liệu maker, nhà cung cấp, sản phẩm và các danh mục dùng chung được quản lý đồng bộ để hỗ trợ nhập liệu chính xác."
+      },
+      {
+        "title": "Kiểm soát phân quyền",
+        "description": "Phân quyền theo phòng ban, chức vụ và chức năng; mỗi user chỉ thấy module và thao tác được cấp."
+      }
+    ],
+    "implementation": [
+      {
+        "title": "PMSx",
+        "detail": "Quản lý mua hàng"
+      },
+      {
+        "title": "Portal",
+        "detail": "Cổng làm việc cho nhà cung cấp Bateco Suppliers"
+      },
+      {
+        "title": "RPA",
+        "detail": "Tích hợp BRAVO cho nghiệp vụ mua hàng"
+      }
+    ],
+    "overviewStats": [
+      {
+        "label": "Nhóm nền tảng triển khai"
+      },
+      {
+        "label": "Đơn vị cơ sở vận hành"
+      },
+      {
+        "label": "Ngôn ngữ hiển thị"
+      },
+      {
+        "value": "Tập trung",
+        "label": "Dữ liệu và quy trình thống nhất"
+      }
+    ],
+    "quickLinks": [
+      {
+        "title": "Xem phân hệ PMSX"
+      },
+      {
+        "title": "Xem dữ liệu cơ sở"
+      },
+      {
+        "title": "Xem thiết lập hệ thống"
+      }
+    ],
+    "heroTitle": "Tổng quan hệ thống quản lý mua sắm, dữ liệu và vận hành",
+    "heroDescription": "Hệ thống được triển khai cho Bateco Suppliers nhằm số hóa toàn bộ chuỗi nghiệp vụ mua hàng, đồng thời chuẩn hóa dữ liệu nền, thiết lập phân quyền và kết nối quy trình nội bộ với Portal nhà cung cấp và tích hợp BRAVO.",
+    "openPmsx": "Mở phân hệ PMSX",
+    "viewDatabase": "Xem dữ liệu cơ sở",
+    "scopeHeading": "Phạm vi triển khai",
+    "viewDetails": "Xem chi tiết",
+    "operationsHeading": "Vận hành hệ thống",
+    "baseUnitTitle": "Đơn vị cơ sở",
+    "baseUnitDescription": "Hệ thống tổ chức dữ liệu theo đơn vị cơ sở độc lập để kiểm soát dữ liệu phát sinh riêng biệt.",
+    "languageTitle": "Ngôn ngữ",
+    "languageDescription": "Hỗ trợ hiển thị tiếng Việt, tiếng Anh và tiếng Nhật để phù hợp môi trường vận hành đa ngôn ngữ.",
+    "permissionTitle": "Phân quyền",
+    "permissionDescription": "Quản lý quyền theo phòng ban → phân hệ, phòng ban + chức vụ → module và người dùng → chức năng.",
+    "quickNav": "Điều hướng nhanh",
+    "quickNavTitle": "Truy cập nhanh các trang giới thiệu của hệ thống",
+    "quickNavDescription": "Sử dụng các trang giới thiệu để trình bày phạm vi dự án, phân hệ PMSX, dữ liệu cơ sở và thiết lập vận hành nội bộ."
+  },
+  "pmsxIntro": {
+    "pageTitle": "Giới thiệu phân hệ PMSX",
+    "highlights": [
+      {
+        "title": "Xử lý end-to-end",
+        "description": "Quản lý chuỗi mua sắm từ yêu cầu hỏi hàng đến đặt hàng, giao hàng, thanh toán và báo cáo trên cùng một nền tảng."
+      },
+      {
+        "title": "Kiểm soát theo trạng thái",
+        "description": "Mỗi chứng từ đều có luồng trạng thái, phê duyệt và lịch sử xử lý rõ ràng để tăng khả năng kiểm soát."
+      },
+      {
+        "title": "Kết nối Portal và BRAVO",
+        "description": "PMSX phối hợp với Portal supplier và RPA tích hợp BRAVO để giảm nhập liệu lặp và tăng đồng bộ dữ liệu."
+      }
+    ],
+    "overviewStats": [
+      {
+        "label": "Nhóm nghiệp vụ chính"
+      },
+      {
+        "label": "Luồng duyệt và xử lý nhiều cấp"
+      },
+      {
+        "label": "Nhà cung cấp có thể phản hồi trực tuyến"
+      },
+      {
+        "label": "Có báo cáo và theo dõi KPI mua hàng"
+      }
+    ],
+    "modules": [
+      {
+        "title": "Yêu cầu hỏi hàng",
+        "description": "Cho phép các bộ phận lập yêu cầu hỏi hàng theo kỳ thời gian, ước tính ngân sách, gửi duyệt và làm đầu vào để Buyer gom RFQ.",
+        "points": [
+          "Tạo mới / sao chép / chỉnh sửa yêu cầu hỏi hàng",
+          "Chọn Part No., Maker, nhóm sản phẩm",
+          "Hiển thị đơn giá tham khảo và tổng tiền dự kiến",
+          "Hiển thị trạng thái RFQ và trạng thái sản phẩm"
+        ]
+      },
+      {
+        "title": "PR",
+        "description": "Ghi nhận yêu cầu mua hàng trên hệ thống, đồng bộ số PR với BRAVO, cho phép duyệt linh hoạt và phân Buyer PIC xử lý.",
+        "points": [
+          "Tạo PR từ người dùng bộ phận",
+          "Duyệt nhiều cấp theo vai trò",
+          "Assign Buyer PIC theo từng line",
+          "Theo dõi RFQ, PO và tình trạng nhận hàng"
+        ]
+      },
+      {
+        "title": "RFQ",
+        "description": "Buyer có thể tạo RFQ thủ công hoặc gom từ yêu cầu hỏi hàng/PR theo quy tắc Maker, giá trị hoặc nhóm sản phẩm để gửi hỏi giá.",
+        "points": [
+          "Tạo mới RFQ",
+          "Gom từ yêu cầu hỏi hàng",
+          "Gom từ PR",
+          "Bổ sung nhà cung cấp và theo dõi trạng thái phản hồi"
+        ]
+      },
+      {
+        "title": "Báo giá",
+        "description": "Quản lý báo giá vật tư hàng hóa và dịch vụ, nhận phản hồi từ Portal supplier, gia hạn, thương lượng và kiểm soát phản hồi.",
+        "points": [
+          "Tạo từ RFQ",
+          "Nhà cung cấp phản hồi trên Portal",
+          "Gia hạn due date và mở/khóa phản hồi",
+          "Trả báo giá để đàm phán lại"
+        ]
+      },
+      {
+        "title": "Quotation review / Purchasing",
+        "description": "So sánh báo giá, đề xuất nhà cung cấp có giá thấp nhất, hỗ trợ lựa chọn lại nhà cung cấp và cập nhật lịch sử giá hoặc Part No.",
+        "points": [
+          "Tạo từ RFQ",
+          "Đề xuất NCC theo giá thấp nhất",
+          "So sánh với báo giá khác, lịch sử giá và PR",
+          "Cập nhật Price Master, Part No. hoặc mã quản trị"
+        ]
+      },
+      {
+        "title": "Đơn hàng mua (PO)",
+        "description": "Tạo PO từ PR hoặc Quotation review đã được duyệt, phát hành cho nhà cung cấp qua email và Portal, theo dõi giao nhận.",
+        "points": [
+          "Tạo PO",
+          "Gửi PO sang nhà cung cấp",
+          "Theo dõi nhận hàng",
+          "Kiểm soát chỉnh sửa trước khi nhập hàng"
+        ]
+      },
+      {
+        "title": "Biên bản giao hàng",
+        "description": "Ghi nhận quá trình giao hàng và đồng bộ số lượng nhận để phục vụ theo dõi thực nhận theo PO và PR.",
+        "points": [
+          "Tạo và quản lý biên bản giao hàng",
+          "Thực hiện giao hàng",
+          "Hoàn thành biên bản",
+          "Lấy số lượng nhận cho PO"
+        ]
+      },
+      {
+        "title": "Đề nghị thanh toán",
+        "description": "Tạo đề nghị thanh toán dựa trên biên bản giao hàng và số liệu PO, hỗ trợ duyệt và chốt ngày thanh toán thực tế.",
+        "points": [
+          "Tạo từ Biên bản giao hàng",
+          "So sánh số tiền với PO",
+          "Gửi duyệt và phê duyệt",
+          "Cập nhật ngày thanh toán và hoàn thành"
+        ]
+      },
+      {
+        "title": "Ghi nhận hàng NG",
+        "description": "Cho phép ghi nhận hàng lỗi/hàng NG nhận về theo phiếu nhận hàng để theo dõi lịch sử và chất lượng tiếp nhận.",
+        "points": [
+          "Tạo phiếu hàng NG",
+          "Theo dõi lịch sử hàng NG",
+          "Chỉnh sửa / hủy",
+          "Duyệt và từ chối"
+        ]
+      },
+      {
+        "title": "Đánh giá NCC & Hợp đồng",
+        "description": "Bổ sung các chức năng đánh giá nhà cung cấp hàng năm và quản lý hợp đồng nhằm hoàn thiện vòng đời quản trị mua hàng.",
+        "points": [
+          "Đánh giá NCC thủ công hoặc hàng loạt",
+          "Quản lý hợp đồng",
+          "Chỉnh sửa và theo dõi trạng thái",
+          "Liên kết với hồ sơ nhà cung cấp"
+        ]
+      }
+    ],
+    "workflows": [
+      {
+        "title": "Lập nhu cầu",
+        "description": "Bộ phận yêu cầu khởi tạo yêu cầu hỏi hàng hoặc PR với dữ liệu sản phẩm, số lượng, kỳ mua và thông tin sử dụng."
+      },
+      {
+        "title": "Duyệt nội bộ",
+        "description": "Phiếu đi qua các cấp duyệt theo vai trò, cho phép phê duyệt, từ chối hoặc yêu cầu bổ sung thông tin."
+      },
+      {
+        "title": "Assign Buyer",
+        "description": "Sau khi duyệt xong, Buyer PIC tiếp nhận line PR hoặc yêu cầu hỏi hàng để thực hiện sourcing và mua hàng."
+      },
+      {
+        "title": "Gom và tạo RFQ",
+        "description": "Buyer tạo RFQ thủ công hoặc gom theo tiêu chí Maker, giá trị hoặc nhóm sản phẩm để đi hỏi giá."
+      },
+      {
+        "title": "Nhận và đánh giá báo giá",
+        "description": "Nhà cung cấp phản hồi trên Portal hoặc qua luồng báo giá, Buyer gia hạn, đàm phán hoặc bổ sung NCC nếu cần."
+      },
+      {
+        "title": "So sánh và chọn NCC",
+        "description": "Quotation review / Purchasing hỗ trợ chọn phương án tốt nhất, giải thích lý do chọn và trình duyệt."
+      },
+      {
+        "title": "Phát hành PO",
+        "description": "Tạo và phát hành đơn mua hàng sang nhà cung cấp, đồng thời theo dõi xác nhận giao hàng và tiến độ nhận."
+      },
+      {
+        "title": "Giao hàng - thanh toán - báo cáo",
+        "description": "Ghi nhận giao hàng, đề nghị thanh toán, theo dõi KPI pending, cost saving, amount by category và PO amount."
+      }
+    ],
+    "reports": [
+      {
+        "title": "PO Amount",
+        "description": "Theo dõi tổng giá trị PO theo tháng, nhà cung cấp, Buyer và bộ phận yêu cầu."
+      },
+      {
+        "title": "Amount by Category",
+        "description": "Phân tích chi tiêu theo nhóm sản phẩm L1-L4 và số lượng dòng mua theo từng nhóm."
+      },
+      {
+        "title": "Cost Saving & Free Cash Flow",
+        "description": "Đánh giá hiệu quả đàm phán giá và tác động điều khoản thanh toán đến dòng tiền."
+      },
+      {
+        "title": "Pending & Pareto",
+        "description": "Theo dõi PR pending theo tuổi, Buyer phụ trách và nhóm sản phẩm ưu tiên xử lý."
+      }
+    ],
+    "badge": "PHÂN HỆ PMSX",
+    "heroTitle": "Nền tảng quản lý mua hàng xuyên suốt cho kinh doanh",
+    "heroDescription": "PMSX là trung tâm xử lý toàn bộ hoạt động mua sắm của hệ thống, từ yêu cầu hỏi hàng, yêu cầu mua, hỏi giá, so sánh lựa chọn nhà cung cấp, phát hành PO, theo dõi giao hàng, thanh toán đến báo cáo quản trị và đánh giá hiệu quả mua hàng.",
+    "backHome": "Về trang tổng quan",
+    "viewDatabase": "Xem dữ liệu cơ sở",
+    "moduleSubtitle": "Nhóm chức năng trong chuỗi mua sắm",
+    "workflowHeading": "Luồng nghiệp vụ điển hình của PMSX",
+    "reportsHeading": "Hệ thống báo cáo và phân tích"
+  },
+  "databaseIntro": {
+    "pageTitle": "Giới thiệu dữ liệu cơ sở",
+    "highlights": [
+      {
+        "title": "Dữ liệu có độ tĩnh cao",
+        "description": "Master data được dùng lâu dài, ít thay đổi và là nền tảng cho toàn bộ nghiệp vụ mua hàng trong hệ thống."
+      },
+      {
+        "title": "Chuẩn hóa nhập liệu",
+        "description": "Danh mục dùng chung giúp người dùng chọn đúng maker, NCC, sản phẩm, tiền tệ và nhóm sản phẩm khi làm chứng từ."
+      },
+      {
+        "title": "Liên kết giao dịch",
+        "description": "Dữ liệu master được kế thừa vào PR, RFQ, báo giá, PO và báo cáo để đảm bảo tính nhất quán giữa các bước."
+      }
+    ],
+    "overviewStats": [
+      {
+        "label": "Nhóm danh mục dùng chung"
+      },
+      {
+        "label": "Quản lý theo Part No."
+      },
+      {
+        "label": "Đồng bộ và hoàn thiện hồ sơ"
+      },
+      {
+        "label": "Quản lý mã quản trị, BRAVO, Part No."
+      }
+    ],
+    "sharedCatalogs": [
+      "Danh mục phòng ban",
+      "Danh mục người dùng",
+      "Danh mục công ty",
+      "Danh mục đơn vị tiền tệ",
+      "Danh mục tỷ giá tiền tệ",
+      "Danh mục thuế GTGT",
+      "Danh mục điều khoản thanh toán",
+      "Danh mục phương thức giao hàng",
+      "Danh mục phương thức thanh toán",
+      "Danh mục điều kiện thương mại",
+      "Danh mục quốc gia",
+      "Danh mục nhóm sản phẩm",
+      "Danh mục đơn vị tính",
+      "Danh mục nhóm tiêu chí đánh giá nhà cung cấp",
+      "Danh mục tiêu chí đánh giá nhà cung cấp",
+      "Danh mục template phản hồi báo giá",
+      "Danh mục Maker",
+      "Danh mục nhà cung cấp",
+      "Danh mục sản phẩm"
+    ],
+    "makerFeatures": [
+      "Quản lý tập trung danh sách nhà sản xuất gắn với Part No.",
+      "Không bắt buộc mỗi Part No. phải có Maker ngay từ đầu",
+      "Cho phép gán Maker cho Part No. khi phát sinh trong quá trình hỏi giá",
+      "Cho phép tạo mới Maker nếu nhà cung cấp phản hồi Maker chưa tồn tại trên hệ thống"
+    ],
+    "supplierSections": [
+      {
+        "title": "Đồng bộ và khởi tạo",
+        "points": [
+          "Nhà cung cấp được khởi tạo/cập nhật từ BRAVO",
+          "VTI nhận dữ liệu đồng bộ gần như ngay lập tức",
+          "Mã VTI có thể gộp nhiều mã BRAVO theo suffix A/B/C",
+          "Nhà cung cấp mới được tạo ở trạng thái nháp và hoàn thiện hồ sơ trên VTI"
+        ]
+      },
+      {
+        "title": "Thông tin chính",
+        "points": [
+          "Mã nhà cung cấp",
+          "Tên nhà cung cấp",
+          "Local/Overseas",
+          "Suffix on BRAVO",
+          "Mã số thuế"
+        ]
+      },
+      {
+        "title": "Liên hệ và Portal",
+        "points": [
+          "Quản lý người liên hệ theo vai trò",
+          "Email không được trùng giữa các liên hệ",
+          "Cấp tài khoản đăng nhập Portal supplier",
+          "Cho phép kích hoạt/khóa tài khoản liên hệ"
+        ]
+      },
+      {
+        "title": "Mua hàng và hồ sơ",
+        "points": [
+          "Khai báo thông tin mua hàng mặc định",
+          "Hiển thị hợp đồng nguyên tắc",
+          "Đính kèm hồ sơ nhà cung cấp",
+          "Cho phép upload pdf, xlsx, docx, jpg tối đa 25MB/tệp"
+        ]
+      }
+    ],
+    "productSections": [
+      {
+        "title": "Khởi tạo sản phẩm",
+        "description": "Section PIC tìm kiếm theo Part No., Part Name, Maker; nếu chưa có mã thì phối hợp Admin phòng mua hàng và Buyer để tạo mã quản trị hoặc mã BRAVO trước khi thực hiện PR."
+      },
+      {
+        "title": "Thông tin chung",
+        "description": "Quản lý mã quản trị, mã BRAVO, tên sản phẩm EN/VN, specs, loại sản phẩm, nhóm sản phẩm L4 và đơn vị tính chính."
+      },
+      {
+        "title": "Đơn vị tính và quy cách đóng gói",
+        "description": "Cho phép thêm, sửa, xóa đơn vị tính và quy cách đóng gói khi chưa phát sinh giao dịch liên quan trên hệ thống."
+      },
+      {
+        "title": "Thông tin phụ",
+        "description": "Lưu kích cỡ, khối lượng và hình ảnh sản phẩm để hỗ trợ nhập liệu và tra cứu nhanh hơn."
+      },
+      {
+        "title": "Part No. chi tiết",
+        "description": "Mỗi Part No. thuộc về một cặp Maker - Nhà cung cấp duy nhất để quản lý giá, lead time, MOQ và nguồn nhập."
+      },
+      {
+        "title": "Lịch sử giá",
+        "description": "Lưu đơn vị tính, tiền tệ, đơn giá trước/sau thuế, hiệu lực giá, tham chiếu báo giá và trạng thái còn/hết hiệu lực."
+      }
+    ],
+    "productFields": [
+      "Mã quản trị",
+      "Mã BRAVO (material code)",
+      "Tên sản phẩm (EN/VN)",
+      "Specs",
+      "Loại sản phẩm",
+      "Nhóm sản phẩm (L4)",
+      "Đơn vị tính chính",
+      "Part No.",
+      "Maker",
+      "Nhà cung cấp",
+      "Nguồn nhập",
+      "Lead time",
+      "MOQ"
+    ],
+    "badge": "DỮ LIỆU CƠ SỞ",
+    "heroTitle": "Nền tảng master data cho toàn bộ hệ thống mua sắm",
+    "heroDescription": "Phân hệ dữ liệu cơ sở quản lý toàn bộ danh mục dùng chung và dữ liệu nền của hệ thống, đặc biệt là Maker, nhà cung cấp và sản phẩm. Đây là lớp dữ liệu quan trọng giúp chuẩn hóa nghiệp vụ, giảm sai lệch đầu vào và hỗ trợ liên kết xuyên suốt giữa các chứng từ.",
+    "backHome": "Về trang tổng quan",
+    "viewPmsx": "Xem PMSX",
+    "catalogsHeading": "Danh mục dùng chung của hệ thống",
+    "makerHeading": "Quản lý Maker",
+    "supplierHeading": "Quản lý nhà cung cấp",
+    "productHeading": "Quản lý sản phẩm"
+  },
+  "supplierIntro": {
+    "pageTitle": "Giới thiệu Portal nhà cung cấp",
+    "heroTitle": "Cổng làm việc trực tuyến dành cho nhà cung cấp",
+    "heroDescription": "Portal Supplier là không gian làm việc dành cho nhà cung cấp của kinh doanh, hỗ trợ tiếp nhận yêu cầu báo giá, phản hồi báo giá, xác nhận đơn hàng mua, tạo biên bản giao hàng/nghiệm thu và theo dõi các nghiệp vụ liên quan trong quá trình mua sắm.",
+    "backHome": "Về trang tổng quan",
+    "viewPmsx": "Xem PMSX",
+    "moduleSubtitle": "Chức năng dành cho nhà cung cấp",
+    "workflowHeading": "Luồng làm việc điển hình của nhà cung cấp",
+    "rulesHeading": "Quy tắc xử lý trên Portal",
+    "quickNav": "Điều hướng nhanh",
+    "quickNavTitle": "Truy cập nhanh các khu vực liên quan",
+    "quickNavDescription": "Sử dụng các trang giới thiệu để trình bày tổng quan hệ thống, phân hệ PMSX, dữ liệu cơ sở và phạm vi làm việc của nhà cung cấp trên Portal.",
+    "openPmsx": "Mở PMSX",
+    "viewDatabase": "Xem dữ liệu cơ sở",
+    "highlights": [
+      {
+        "title": "Làm việc trực tuyến với kinh doanh",
+        "description": "Nhà cung cấp có thể tiếp nhận yêu cầu báo giá, phản hồi báo giá, xác nhận PO và gửi thông tin giao hàng trực tiếp trên Portal."
+      },
+      {
+        "title": "Theo dõi đúng phạm vi của mình",
+        "description": "Mỗi tài khoản nhà cung cấp chỉ xem và xử lý các báo giá, đơn hàng và biên bản liên quan đến chính nhà cung cấp đó."
+      },
+      {
+        "title": "Giảm trao đổi thủ công",
+        "description": "Portal giúp giảm phụ thuộc vào email rời rạc, chuẩn hóa thông tin phản hồi và giúp Buyer theo dõi trạng thái xử lý tập trung."
+      }
+    ],
+    "stats": [
+      "Cổng làm việc dành cho nhà cung cấp",
+      "Tiếp nhận và phản hồi yêu cầu báo giá",
+      "Xác nhận hoặc từ chối đơn hàng mua",
+      "Tạo và gửi thông tin giao hàng"
+    ],
+    "modules": [
+      {
+        "title": "Báo giá",
+        "description": "Nhà cung cấp tiếp nhận yêu cầu báo giá từ kinh doanh, nhập thông tin chào giá cho vật tư hàng hóa hoặc dịch vụ và gửi phản hồi về Buyer PIC.",
+        "points": [
+          "Xem danh sách báo giá được gửi đến",
+          "Vào chi tiết từng báo giá",
+          "Phản hồi đơn giá, thuế, lead time, MOQ và remark",
+          "Gửi báo giá về Buyer PIC"
+        ]
+      },
+      {
+        "title": "Không báo giá",
+        "description": "Trong trường hợp không thể cung cấp một sản phẩm hoặc dịch vụ, nhà cung cấp có thể phản hồi không báo giá để hệ thống ghi nhận trạng thái xử lý.",
+        "points": [
+          "Chọn không báo giá cho từng dòng sản phẩm",
+          "Ghi nhận trạng thái dòng báo giá là hủy",
+          "Không tiếp tục phản hồi cho dòng đã không báo giá",
+          "Buyer nhận được thông tin để loại khỏi so sánh"
+        ]
+      },
+      {
+        "title": "Chỉnh sửa và gửi lại báo giá",
+        "description": "Khi báo giá còn trong hạn phản hồi và chưa bị khóa bởi bước so sánh, nhà cung cấp có thể cập nhật lại nội dung báo giá và gửi lại cho Buyer.",
+        "points": [
+          "Gỡ báo giá đã gửi để phản hồi lại",
+          "Cập nhật thông tin báo giá khi còn hạn",
+          "Lưu lịch sử các lần phản hồi",
+          "Bị khóa phản hồi khi hết due date hoặc đã làm Quotation review"
+        ]
+      },
+      {
+        "title": "Đơn hàng mua",
+        "description": "Sau khi PO được phát hành, nhà cung cấp nhận thông báo, kiểm tra nội dung đơn hàng và thực hiện xác nhận hoặc từ chối PO trên Portal.",
+        "points": [
+          "Xem danh sách PO của nhà cung cấp",
+          "Kiểm tra thông tin đơn hàng",
+          "Phê duyệt / xác nhận PO",
+          "Từ chối PO và ghi nhận lý do"
+        ]
+      },
+      {
+        "title": "Biên bản giao hàng",
+        "description": "Nhà cung cấp có thể tạo biên bản giao hàng cho các PO đã xác nhận, nhập thông tin giao hàng và gửi về hệ thống để Buyer theo dõi nhận hàng.",
+        "points": [
+          "Tạo mới biên bản giao hàng",
+          "Chọn PO và PO Line cần giao",
+          "Nhập số lượng giao, số hóa đơn và ngày giao hàng",
+          "Gửi biên bản để hệ thống cập nhật tiến độ nhận hàng"
+        ]
+      },
+      {
+        "title": "Tài khoản và liên hệ",
+        "description": "Tài khoản Portal được cấp theo thông tin liên hệ của nhà cung cấp, gắn với các vai trò như báo giá, PO/giao hàng, hóa đơn hoặc quản lý chất lượng.",
+        "points": [
+          "Đăng nhập bằng tài khoản được kinh doanh cấp",
+          "Email nhận thông báo theo vai trò liên hệ",
+          "Tài khoản có thể được kích hoạt hoặc khóa",
+          "Thông tin xử lý gắn với đúng nhà cung cấp"
+        ]
+      }
+    ],
+    "workflows": [
+      {
+        "title": "Nhận thông báo",
+        "description": "Nhà cung cấp nhận email hoặc truy cập Portal để xem các yêu cầu báo giá, PO hoặc yêu cầu giao hàng liên quan đến mình."
+      },
+      {
+        "title": "Đăng nhập Portal",
+        "description": "Người dùng nhà cung cấp đăng nhập bằng tài khoản được cấp trong hồ sơ liên hệ nhà cung cấp."
+      },
+      {
+        "title": "Xem chi tiết yêu cầu",
+        "description": "Nhà cung cấp mở chi tiết báo giá hoặc PO để kiểm tra thông tin sản phẩm, số lượng, thời hạn phản hồi và các tệp đính kèm."
+      },
+      {
+        "title": "Phản hồi báo giá",
+        "description": "Nhà cung cấp nhập thông tin chào giá, điều khoản, lead time, MOQ hoặc chọn không báo giá cho sản phẩm không thể cung cấp."
+      },
+      {
+        "title": "Gửi về Buyer",
+        "description": "Sau khi hoàn tất, nhà cung cấp gửi phản hồi để Buyer PIC kiểm tra, đánh giá, thương lượng hoặc đưa vào bước so sánh."
+      },
+      {
+        "title": "Xử lý PO",
+        "description": "Khi nhận PO, nhà cung cấp kiểm tra nội dung đơn hàng và thực hiện xác nhận hoặc từ chối trên Portal."
+      },
+      {
+        "title": "Tạo giao hàng",
+        "description": "Nhà cung cấp tạo biên bản giao hàng hoặc nghiệm thu, nhập số lượng giao và thông tin chứng từ liên quan."
+      },
+      {
+        "title": "Theo dõi trạng thái",
+        "description": "Portal giúp nhà cung cấp theo dõi các báo giá, PO và biên bản đã gửi để phối hợp với kinh doanh trong quá trình mua hàng."
+      }
+    ],
+    "rules": [
+      {
+        "title": "Thời hạn phản hồi",
+        "description": "Nhà cung cấp chỉ được phản hồi báo giá khi báo giá còn trong hạn. Khi quá due date, hệ thống khóa không cho gửi thêm."
+      },
+      {
+        "title": "Khóa khi đã so sánh",
+        "description": "Khi dòng báo giá đã được đưa vào Quotation review / Purchasing, hệ thống khóa phản hồi để cố định dữ liệu so sánh."
+      },
+      {
+        "title": "Dữ liệu theo nhà cung cấp",
+        "description": "Portal chỉ hiển thị dữ liệu báo giá, PO và giao hàng thuộc phạm vi của nhà cung cấp đang đăng nhập."
+      },
+      {
+        "title": "Lưu lịch sử phản hồi",
+        "description": "Khi nhà cung cấp gửi lại báo giá, hệ thống ghi nhận lịch sử phản hồi để hỗ trợ Buyer theo dõi quá trình thương lượng."
+      }
+    ]
+  },
   "supplierPortal": {
+    "downloadTemplate": "Tải file Excel mẫu",
+    "importTemplate": "Nhập từ Excel",
+    "templateTitle": "Báo giá nhanh bằng file Excel",
+    "templateDropNow": "Thả file vào đây để nhập giá",
+    "templateStep1": "Tải file Excel mẫu (đã có sẵn các mục hàng cần báo giá).",
+    "templateStep2": "Điền số lượng và đơn giá cho món chào được. Với món từ chối, chọn Từ chối báo giá và điền lý do bên cạnh.",
+    "templateStep3": "Bấm Nhập từ Excel hoặc kéo thả file vào khung này, kiểm tra lại rồi bấm Gửi phản hồi.",
+    "importUploading": "Đang tải lên {{percent}}%",
+    "importReading": "Đang đọc file…",
+    "importFilled": "Đã điền {{count}} mục từ file Excel",
+    "importReviewHint": "Vui lòng kiểm tra lại rồi bấm Gửi phản hồi.",
+    "importErrorsTitle": "{{count}} dòng trong file chưa nhập được",
+    "importVatUnknown": "Dòng {{row}}: không có loại thuế VAT {{rate}}% trong hệ thống.",
+    "importRowNotLoaded": "Dòng {{row}}: mục hàng chưa hiển thị trong bảng, hãy chuyển tới trang có mục đó rồi nhập lại.",
     "currencyLabel": "Loại tiền",
     "currencyPlaceholder": "Chọn loại tiền",
     "currencyRateLabel": "Tỷ giá",

@@ -172,6 +172,7 @@
       "export": "Export",
       "exportingOoo": "Exporting...",
       "filterOoo": "Filter...",
+      "empty": "Choose one",
       "firstPage": "First Page",
       "greaterThan": "Greater than",
       "greaterThanOrEqual": "Greater than or equal",
@@ -1072,9 +1073,20 @@
     "tabRequestItemsShort": "Quotation request products",
     "update": "Save",
     "updateSuccess": "Updated successfully",
-    "itemsTabAll": "All",
-    "itemsTabUnassigned": "No supplier",
-    "itemsTabAssigned": "Supplier assigned",
+    "itemSendStatus": "Send status",
+    "itemSend_unassigned": "No supplier",
+    "itemSend_assigned": "Assigned, not sent",
+    "itemSend_sent": "RFQ sent",
+    "supplierSuggestions": "Suggested",
+    "supplierAll": "All suppliers",
+    "downloadTemplateFailed": "Could not download the Excel template. Please try again.",
+    "downloadTemplateTooltip": "Download Excel template to send to the supplier",
+    "supplierSuggestionLines": "Fits {{lines}}/{{total}} items",
+    "supplierSuggestion_code": "Same item code",
+    "supplierSuggestionBought": "Bought {{count}} time(s)",
+    "supplierSuggestionAsked": "Quoted {{count}} time(s)",
+    "supplierSuggestionLast": "Last {{date}}",
+    "supplierSuggestion_similar": "Similar item",
     "supplierAssignApplied": "Supplier assigned to {{count}} product(s)",
     "supplierAssignSaveHint": "Click Save to keep the changes.",
     "sendPartialConfirm": "{{count}} product(s) have no supplier yet. They won't be sent now and stay on this RFQ to assign and send later. Continue?"
@@ -1192,7 +1204,628 @@
     "portalTitle": "Supplier portal",
     "portalSubtitle": "Bateco Supplier"
   },
+  "overviewIntro": {
+    "pageTitle": "Bateco Suppliers system overview",
+    "systems": [
+      {
+        "title": "PMSX",
+        "subtitle": "Purchasing management module",
+        "description": "Manages the whole purchasing process: inquiries, PR, RFQ, quotations, supplier comparison and selection, purchase orders, delivery, payment and reporting.",
+        "functions": [
+          "Inquiry requests",
+          "PR",
+          "RFQ",
+          "Quotations",
+          "Quotation review / Purchasing",
+          "Purchase orders",
+          "Delivery notes",
+          "Payment requests"
+        ]
+      },
+      {
+        "title": "Master data",
+        "subtitle": "Shared master data",
+        "description": "Manages all base data such as makers, suppliers, products, units of measure, product groups, currencies and other shared catalogs used across the system.",
+        "functions": [
+          "Departments",
+          "Users",
+          "Companies",
+          "Currencies and exchange rates",
+          "Maker",
+          "Suppliers",
+          "Products"
+        ]
+      },
+      {
+        "title": "System setup",
+        "subtitle": "Permissions and operations",
+        "description": "Set up users, access permissions, base units, display language and the rules for operation, approval and control across the system.",
+        "functions": [
+          "Internal and other accounts",
+          "Permissions by department / position / function",
+          "Base units",
+          "System language",
+          "Approval flows",
+          "Operational control",
+          "Portal and RPA integration"
+        ]
+      }
+    ],
+    "highlights": [
+      {
+        "title": "Centralized processes",
+        "description": "All purchasing activities run on one unified platform, reducing disconnected work between departments."
+      },
+      {
+        "title": "Standardized data",
+        "description": "Makers, suppliers, products and shared catalogs are managed consistently to support accurate data entry."
+      },
+      {
+        "title": "Access control",
+        "description": "Permissions by department, position and function; each user only sees the modules and actions granted to them."
+      }
+    ],
+    "implementation": [
+      {
+        "title": "PMSx",
+        "detail": "Purchasing management"
+      },
+      {
+        "title": "Portal",
+        "detail": "Workspace for Bateco Suppliers’ suppliers"
+      },
+      {
+        "title": "RPA",
+        "detail": "BRAVO integration for purchasing"
+      }
+    ],
+    "overviewStats": [
+      {
+        "label": "Platform groups deployed"
+      },
+      {
+        "label": "Operating base unit"
+      },
+      {
+        "label": "Display languages"
+      },
+      {
+        "value": "Centralized",
+        "label": "Unified data and processes"
+      }
+    ],
+    "quickLinks": [
+      {
+        "title": "View PMSX module"
+      },
+      {
+        "title": "View master data"
+      },
+      {
+        "title": "View system setup"
+      }
+    ],
+    "heroTitle": "Purchasing, data and operations management system overview",
+    "heroDescription": "Deployed for Bateco Suppliers to digitize the entire purchasing process, standardize master data, set up permissions and connect internal workflows with the Supplier Portal and BRAVO.",
+    "openPmsx": "Open PMSX module",
+    "viewDatabase": "View master data",
+    "scopeHeading": "Deployment scope",
+    "viewDetails": "View details",
+    "operationsHeading": "System operations",
+    "baseUnitTitle": "Base units",
+    "baseUnitDescription": "Data is organized by independent base unit so that each unit’s data is controlled separately.",
+    "languageTitle": "Language",
+    "languageDescription": "Supports Vietnamese, English and Japanese for multilingual operations.",
+    "permissionTitle": "Permissions",
+    "permissionDescription": "Permissions are managed by department → subsystem, department + position → module, and user → function.",
+    "quickNav": "Quick navigation",
+    "quickNavTitle": "Quick access to the system introduction pages",
+    "quickNavDescription": "Use the introduction pages to present the project scope, the PMSX module, master data and internal operations setup."
+  },
+  "pmsxIntro": {
+    "pageTitle": "PMSX module introduction",
+    "highlights": [
+      {
+        "title": "End-to-end processing",
+        "description": "Manage the purchasing chain from inquiry to ordering, delivery, payment and reporting on a single platform."
+      },
+      {
+        "title": "Status-based control",
+        "description": "Every document has a clear status flow, approval and processing history for better control."
+      },
+      {
+        "title": "Portal and BRAVO integration",
+        "description": "PMSX works with the Supplier Portal and the RPA integration with BRAVO to reduce repeated data entry and keep data in sync."
+      }
+    ],
+    "overviewStats": [
+      {
+        "label": "Main business functions"
+      },
+      {
+        "label": "Multi-level approval and processing"
+      },
+      {
+        "label": "Suppliers can respond online"
+      },
+      {
+        "label": "Purchasing reports and KPI tracking"
+      }
+    ],
+    "modules": [
+      {
+        "title": "Inquiry requests",
+        "description": "Lets departments create inquiry requests by period, estimate budgets, submit for approval and provide input for Buyers to consolidate RFQs.",
+        "points": [
+          "Create / copy / edit inquiry requests",
+          "Select Part No., Maker and product group",
+          "Show reference prices and estimated total",
+          "Show RFQ status and product status"
+        ]
+      },
+      {
+        "title": "PR",
+        "description": "Records purchase requests in the system, syncs PR numbers with BRAVO, supports flexible approval and assigns a Buyer PIC.",
+        "points": [
+          "Department users create PRs",
+          "Multi-level approval by role",
+          "Assign a Buyer PIC per line",
+          "Track RFQ, PO and receiving status"
+        ]
+      },
+      {
+        "title": "RFQ",
+        "description": "Buyers can create RFQs manually or consolidate them from inquiries/PRs by Maker, value or product group to request prices.",
+        "points": [
+          "Create RFQs",
+          "Consolidate from inquiry requests",
+          "Consolidate from PRs",
+          "Add suppliers and track response status"
+        ]
+      },
+      {
+        "title": "Quotations",
+        "description": "Manages quotations for goods and services: receive Supplier Portal responses, extend deadlines, negotiate and control responses.",
+        "points": [
+          "Create from RFQ",
+          "Suppliers respond on the Portal",
+          "Extend due dates and lock/unlock responses",
+          "Return quotations for renegotiation"
+        ]
+      },
+      {
+        "title": "Quotation review / Purchasing",
+        "description": "Compares quotations, recommends the lowest-priced supplier, supports changing the selected supplier and updates price history or Part No.",
+        "points": [
+          "Create from RFQ",
+          "Recommend suppliers by lowest price",
+          "Compare with other quotations, price history and PRs",
+          "Update Price Master, Part No. or management code"
+        ]
+      },
+      {
+        "title": "Purchase orders (PO)",
+        "description": "Creates POs from approved PRs or quotation reviews, issues them to suppliers by email and Portal, and tracks delivery.",
+        "points": [
+          "Create POs",
+          "Send POs to suppliers",
+          "Track receiving",
+          "Control edits before goods receipt"
+        ]
+      },
+      {
+        "title": "Delivery notes",
+        "description": "Records deliveries and syncs received quantities to track actual receipts against POs and PRs.",
+        "points": [
+          "Create and manage delivery notes",
+          "Carry out deliveries",
+          "Complete delivery notes",
+          "Get received quantities for POs"
+        ]
+      },
+      {
+        "title": "Payment requests",
+        "description": "Creates payment requests from delivery notes and PO figures, with approval and confirmation of the actual payment date.",
+        "points": [
+          "Create from delivery notes",
+          "Compare amounts with POs",
+          "Submit and approve",
+          "Update the payment date and complete"
+        ]
+      },
+      {
+        "title": "NG goods records",
+        "description": "Records defective/NG goods by goods receipt to track history and incoming quality.",
+        "points": [
+          "Create NG goods records",
+          "Track NG history",
+          "Edit / cancel",
+          "Approve and reject"
+        ]
+      },
+      {
+        "title": "Supplier evaluation & contracts",
+        "description": "Adds annual supplier evaluation and contract management to complete the purchasing management lifecycle.",
+        "points": [
+          "Evaluate suppliers individually or in bulk",
+          "Manage contracts",
+          "Edit and track status",
+          "Link to supplier profiles"
+        ]
+      }
+    ],
+    "workflows": [
+      {
+        "title": "Raise a request",
+        "description": "The requesting department creates an inquiry or PR with products, quantities, purchasing period and usage details."
+      },
+      {
+        "title": "Internal approval",
+        "description": "Documents go through role-based approval levels where they can be approved, rejected or returned for more information."
+      },
+      {
+        "title": "Assign Buyer",
+        "description": "After approval, the Buyer PIC takes the PR or inquiry lines for sourcing and purchasing."
+      },
+      {
+        "title": "Consolidate and create RFQs",
+        "description": "Buyers create RFQs manually or consolidate them by Maker, value or product group to request prices."
+      },
+      {
+        "title": "Receive and evaluate quotations",
+        "description": "Suppliers respond on the Portal or through the quotation flow; Buyers extend, negotiate or add suppliers if needed."
+      },
+      {
+        "title": "Compare and select suppliers",
+        "description": "Quotation review / Purchasing helps choose the best option, explain the choice and submit it for approval."
+      },
+      {
+        "title": "Issue POs",
+        "description": "Create and issue purchase orders to suppliers, and track delivery confirmation and receiving progress."
+      },
+      {
+        "title": "Delivery - payment - reporting",
+        "description": "Record deliveries and payment requests, and track pending KPIs, cost saving, amount by category and PO amount."
+      }
+    ],
+    "reports": [
+      {
+        "title": "PO Amount",
+        "description": "Track total PO value by month, supplier, Buyer and requesting department."
+      },
+      {
+        "title": "Amount by Category",
+        "description": "Analyze spending by L1-L4 product group and the number of purchase lines in each group."
+      },
+      {
+        "title": "Cost Saving & Free Cash Flow",
+        "description": "Assess price negotiation results and the impact of payment terms on cash flow."
+      },
+      {
+        "title": "Pending & Pareto",
+        "description": "Track pending PRs by age, responsible Buyer and priority product group."
+      }
+    ],
+    "badge": "PMSX MODULE",
+    "heroTitle": "End-to-end purchasing management platform",
+    "heroDescription": "PMSX is the hub for all purchasing activities in the system, from inquiries, purchase requests, price requests, supplier comparison and selection, PO issuance, delivery tracking and payment to management reporting and purchasing performance evaluation.",
+    "backHome": "Back to overview",
+    "viewDatabase": "View master data",
+    "moduleSubtitle": "A function in the purchasing chain",
+    "workflowHeading": "Typical PMSX workflow",
+    "reportsHeading": "Reporting and analytics"
+  },
+  "databaseIntro": {
+    "pageTitle": "Master data introduction",
+    "highlights": [
+      {
+        "title": "Highly stable data",
+        "description": "Master data is long-lived, rarely changes and underpins all purchasing activities in the system."
+      },
+      {
+        "title": "Standardized data entry",
+        "description": "Shared catalogs help users choose the right maker, supplier, product, currency and product group when creating documents."
+      },
+      {
+        "title": "Linked transactions",
+        "description": "Master data carries through to PRs, RFQs, quotations, POs and reports to keep every step consistent."
+      }
+    ],
+    "overviewStats": [
+      {
+        "label": "Shared catalog groups"
+      },
+      {
+        "label": "Managed by Part No."
+      },
+      {
+        "label": "Synced and complete profiles"
+      },
+      {
+        "label": "Management code, BRAVO code and Part No."
+      }
+    ],
+    "sharedCatalogs": [
+      "Departments",
+      "Users",
+      "Companies",
+      "Currencies",
+      "Exchange rates",
+      "VAT",
+      "Payment terms",
+      "Delivery methods",
+      "Payment methods",
+      "Trade terms",
+      "Countries",
+      "Product groups",
+      "Units of measure",
+      "Supplier evaluation criteria groups",
+      "Supplier evaluation criteria",
+      "Quotation response templates",
+      "Makers",
+      "Suppliers",
+      "Products"
+    ],
+    "makerFeatures": [
+      "Centralized list of manufacturers linked to Part No.",
+      "A Part No. does not need a Maker from the start",
+      "Assign a Maker to a Part No. when it comes up during price inquiry",
+      "Create a new Maker when a supplier responds with one that is not in the system yet"
+    ],
+    "supplierSections": [
+      {
+        "title": "Sync and creation",
+        "points": [
+          "Suppliers are created/updated from BRAVO",
+          "VTI receives synced data almost immediately",
+          "One VTI code can group several BRAVO codes by A/B/C suffix",
+          "New suppliers are created as drafts and their profiles completed on VTI"
+        ]
+      },
+      {
+        "title": "Main information",
+        "points": [
+          "Supplier code",
+          "Supplier name",
+          "Local/Overseas",
+          "Suffix on BRAVO",
+          "Tax code"
+        ]
+      },
+      {
+        "title": "Contacts and Portal",
+        "points": [
+          "Manage contacts by role",
+          "Emails must be unique across contacts",
+          "Issue Supplier Portal accounts",
+          "Activate/lock contact accounts"
+        ]
+      },
+      {
+        "title": "Purchasing and documents",
+        "points": [
+          "Set default purchasing information",
+          "Show master contracts",
+          "Attach supplier documents",
+          "Upload pdf, xlsx, docx, jpg up to 25MB per file"
+        ]
+      }
+    ],
+    "productSections": [
+      {
+        "title": "Product creation",
+        "description": "The Section PIC searches by Part No., Part Name or Maker; if no code exists, they work with the Purchasing Admin and Buyer to create a management code or BRAVO code before raising a PR."
+      },
+      {
+        "title": "General information",
+        "description": "Manage management code, BRAVO code, EN/VN product name, specs, product type, L4 product group and main unit of measure."
+      },
+      {
+        "title": "Units of measure and packaging",
+        "description": "Add, edit or delete units of measure and packaging while no related transactions exist in the system."
+      },
+      {
+        "title": "Additional information",
+        "description": "Stores product size, weight and images for faster data entry and lookup."
+      },
+      {
+        "title": "Part No. details",
+        "description": "Each Part No. belongs to a unique Maker - Supplier pair to manage price, lead time, MOQ and source."
+      },
+      {
+        "title": "Price history",
+        "description": "Stores unit, currency, pre-/post-tax price, price validity, quotation reference and active/expired status."
+      }
+    ],
+    "productFields": [
+      "Management code",
+      "BRAVO code (material code)",
+      "Product name (EN/VN)",
+      "Specs",
+      "Product type",
+      "Product group (L4)",
+      "Main unit of measure",
+      "Part No.",
+      "Maker",
+      "Supplier",
+      "Source",
+      "Lead time",
+      "MOQ"
+    ],
+    "badge": "MASTER DATA",
+    "heroTitle": "Master data platform for the entire purchasing system",
+    "heroDescription": "The master data module manages all shared catalogs and base data in the system, especially makers, suppliers and products. This key data layer standardizes operations, reduces input errors and links documents end to end.",
+    "backHome": "Back to overview",
+    "viewPmsx": "View PMSX",
+    "catalogsHeading": "Shared system catalogs",
+    "makerHeading": "Maker management",
+    "supplierHeading": "Supplier management",
+    "productHeading": "Product management"
+  },
+  "supplierIntro": {
+    "pageTitle": "Supplier Portal introduction",
+    "heroTitle": "Online workspace for suppliers",
+    "heroDescription": "The Supplier Portal is the workspace for our suppliers: receive and respond to quotation requests, confirm purchase orders, create delivery/acceptance notes and track related activities throughout the purchasing process.",
+    "backHome": "Back to overview",
+    "viewPmsx": "View PMSX",
+    "moduleSubtitle": "Supplier features",
+    "workflowHeading": "Typical supplier workflow",
+    "rulesHeading": "Portal processing rules",
+    "quickNav": "Quick navigation",
+    "quickNavTitle": "Quick access to related areas",
+    "quickNavDescription": "Use the introduction pages for an overview of the system, the PMSX module, master data and what suppliers can do on the Portal.",
+    "openPmsx": "Open PMSX",
+    "viewDatabase": "View master data",
+    "highlights": [
+      {
+        "title": "Work online with our sales team",
+        "description": "Suppliers can receive quotation requests, submit quotations, confirm POs and send delivery information directly on the Portal."
+      },
+      {
+        "title": "See only what concerns you",
+        "description": "Each supplier account can only view and process the quotations, orders and delivery notes of that supplier."
+      },
+      {
+        "title": "Less manual communication",
+        "description": "The Portal reduces scattered emails, standardizes responses and helps the Buyer track progress in one place."
+      }
+    ],
+    "stats": [
+      "Workspace for suppliers",
+      "Receive and respond to quotation requests",
+      "Confirm or reject purchase orders",
+      "Create and send delivery information"
+    ],
+    "modules": [
+      {
+        "title": "Quotations",
+        "description": "Suppliers receive quotation requests from our sales team, enter their offer for goods or services and send the response to the Buyer PIC.",
+        "points": [
+          "View the list of quotation requests received",
+          "Open the details of each quotation",
+          "Enter unit price, tax, lead time, MOQ and remarks",
+          "Submit the quotation to the Buyer PIC"
+        ]
+      },
+      {
+        "title": "No quote",
+        "description": "If a product or service cannot be supplied, the supplier can respond with no quote so that the system records the status.",
+        "points": [
+          "Choose no quote for each product line",
+          "The quotation line is recorded as cancelled",
+          "No further response on lines marked as no quote",
+          "The Buyer is informed and excludes the line from comparison"
+        ]
+      },
+      {
+        "title": "Edit and resubmit quotations",
+        "description": "While the quotation is still within the response deadline and not locked by the comparison step, the supplier can update it and resubmit it to the Buyer.",
+        "points": [
+          "Withdraw a submitted quotation to respond again",
+          "Update quotation details before the deadline",
+          "Keep a history of responses",
+          "Responses are locked after the due date or once the quotation review has been done"
+        ]
+      },
+      {
+        "title": "Purchase orders",
+        "description": "Once a PO is issued, the supplier is notified, checks the order and confirms or rejects the PO on the Portal.",
+        "points": [
+          "View the list of your POs",
+          "Check order information",
+          "Approve / confirm POs",
+          "Reject POs and record the reason"
+        ]
+      },
+      {
+        "title": "Delivery notes",
+        "description": "Suppliers can create delivery notes for confirmed POs, enter delivery information and submit it so that the Buyer can track receipt.",
+        "points": [
+          "Create a new delivery note",
+          "Select the PO and PO lines to deliver",
+          "Enter delivered quantity, invoice number and delivery date",
+          "Submit the note to update receiving progress"
+        ]
+      },
+      {
+        "title": "Accounts and contacts",
+        "description": "Portal accounts are issued based on the supplier’s contact information and linked to roles such as quotation, PO/delivery, invoicing or quality management.",
+        "points": [
+          "Sign in with the account issued by our sales team",
+          "Receive email notifications by contact role",
+          "Accounts can be activated or locked",
+          "Information is linked to the right supplier"
+        ]
+      }
+    ],
+    "workflows": [
+      {
+        "title": "Get notified",
+        "description": "The supplier receives an email or opens the Portal to see related quotation requests, POs or delivery requests."
+      },
+      {
+        "title": "Sign in to the Portal",
+        "description": "Supplier users sign in with the account issued in the supplier contact profile."
+      },
+      {
+        "title": "View request details",
+        "description": "The supplier opens the quotation or PO to check products, quantities, response deadline and attachments."
+      },
+      {
+        "title": "Respond to the quotation",
+        "description": "The supplier enters prices, terms, lead time and MOQ, or chooses no quote for products that cannot be supplied."
+      },
+      {
+        "title": "Send to the Buyer",
+        "description": "When finished, the supplier submits the response for the Buyer PIC to check, evaluate, negotiate or compare."
+      },
+      {
+        "title": "Process the PO",
+        "description": "On receiving a PO, the supplier checks the order and confirms or rejects it on the Portal."
+      },
+      {
+        "title": "Create a delivery",
+        "description": "The supplier creates a delivery or acceptance note, entering the delivered quantity and related document details."
+      },
+      {
+        "title": "Track status",
+        "description": "The Portal helps suppliers track submitted quotations, POs and delivery notes and coordinate with our sales team during purchasing."
+      }
+    ],
+    "rules": [
+      {
+        "title": "Response deadline",
+        "description": "Suppliers can only respond before the deadline. After the due date, the system blocks further submissions."
+      },
+      {
+        "title": "Locked after comparison",
+        "description": "Once a quotation line is in Quotation review / Purchasing, the system locks responses to preserve the comparison data."
+      },
+      {
+        "title": "Data by supplier",
+        "description": "The Portal only shows the quotations, POs and deliveries of the signed-in supplier."
+      },
+      {
+        "title": "Response history",
+        "description": "When a supplier resubmits a quotation, the system records the response history so the Buyer can follow the negotiation."
+      }
+    ]
+  },
   "supplierPortal": {
+    "downloadTemplate": "Download Excel template",
+    "importTemplate": "Import from Excel",
+    "templateTitle": "Quote quickly with an Excel file",
+    "templateDropNow": "Drop the file here to import prices",
+    "templateStep1": "Download the Excel template (it already lists the items to quote).",
+    "templateStep2": "Enter quantity and unit price for items you can quote. For declined items, select Decline to quote and enter the reason next to it.",
+    "templateStep3": "Click Import from Excel or drop the file into this box, review, then click Submit reply.",
+    "importUploading": "Uploading {{percent}}%",
+    "importReading": "Reading the file…",
+    "importFilled": "Filled {{count}} item(s) from the Excel file",
+    "importReviewHint": "Please review, then click Submit reply.",
+    "importErrorsTitle": "{{count}} row(s) in the file could not be imported",
+    "importVatUnknown": "Row {{row}}: no VAT tax of {{rate}}% exists in the system.",
+    "importRowNotLoaded": "Row {{row}}: the item is not shown in the table yet; go to its page and import again.",
     "currencyLabel": "Currency",
     "currencyPlaceholder": "Select currency",
     "currencyRateLabel": "Exchange rate",

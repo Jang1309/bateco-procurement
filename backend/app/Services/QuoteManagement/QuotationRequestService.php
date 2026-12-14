@@ -415,20 +415,13 @@ class QuotationRequestService
         $items = $this->applyHydratedItemFilters($items, $filters, self::EDIT_ITEMS_SORTABLE_COLUMNS);
         $items = $this->applyHydratedItemSort($items, $sort, $order, self::EDIT_ITEMS_SORTABLE_COLUMNS);
 
-        // Tab "Chưa gán NCC" / "Đã gán NCC": a line is assigned once it has any quotation_item.
-        // The draft UI keeps unsaved assignments client-side and sends them as assigned_item_ids.
-        $assigned = (string) ($params['assigned'] ?? '');
-        if (in_array($assigned, ['yes', 'no'], true) && $items !== []) {
-            $assignedIds = array_fill_keys(
-                array_key_exists('assigned_item_ids', $params)
-                    ? array_map('intval', array_filter(explode(',', (string) $params['assigned_item_ids'])))
-                    : $this->quotationRepository->itemIdsWithQuotationItemsForRequest($id),
-                true
-            );
-            $items = array_values(array_filter(
-                $items,
-                static fn (array $item): bool => isset($assignedIds[(int) $item['id']]) === ($assigned === 'yes')
-            ));
+        $sendStatus = $filters['send_status']['type'] ?? null;
+        if (in_array($sendStatus, ['unassigned', 'assigned', 'sent'], true)) {
+            // The UI sends assigned_item_ids so unsaved assignments count too.
+            $assignedIds = array_key_exists('assigned_item_ids', $params)
+                ? array_map('intval', explode(',', (string) $params['assigned_item_ids']))
+                : array_keys($this->quotationRepository->groupSuppliersByItemIds(array_map('intval', array_column($items, 'id'))));
+            $items = self::filterItemsBySendStatus($items, $sendStatus, $assignedIds);
         }
 
         $paginated = $this->paginateHydratedItems($items, $page, $perPage);
@@ -444,6 +437,29 @@ class QuotationRequestService
         }, $items);
 
         return ['items' => $items, 'total' => $total];
+    }
+
+    /**
+     * Mirrors editItemSendStatus() in useQuotationRequestPage.ts.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @param  list<int>  $assignedIds
+     * @return list<array<string, mixed>>
+     */
+    public static function filterItemsBySendStatus(array $items, string $sendStatus, array $assignedIds): array
+    {
+        $assigned = array_fill_keys($assignedIds, true);
+
+        return array_values(array_filter($items, static function (array $item) use ($sendStatus, $assigned): bool {
+            if ($item['status'] === QuotationStatus::SLUG_CANCELLED) {
+                return false;
+            }
+            if (! isset($assigned[(int) $item['id']])) {
+                return $sendStatus === 'unassigned';
+            }
+
+            return $sendStatus === ($item['status'] === QuotationStatus::SLUG_DRAFT ? 'assigned' : 'sent');
+        }));
     }
 
     /**
@@ -1099,6 +1115,8 @@ class QuotationRequestService
                     $this->quoteMailLocale($recipient->language ?? null),
                     $listUrl,
                     $sentByUsername,
+                    quotationId: $quotation['id'],
+                    customerId: $customerId,
                 ),
                 'quotation_sent_supplier_mail_failed',
                 [

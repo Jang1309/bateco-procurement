@@ -3,6 +3,7 @@
 namespace App\Notifications\QuoteManagement;
 
 use App\Notifications\QuoteManagement\Concerns\BuildsQuoteMailMessage;
+use App\Services\QuoteManagement\QuotationTemplateService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
@@ -18,6 +19,8 @@ class QuotationSentToSupplierNotification extends Notification
         private readonly string $mailLocale,
         private readonly string $listUrl,
         private readonly string $sentByUsername,
+        private readonly ?int $quotationId = null,
+        private readonly ?int $customerId = null,
     ) {}
 
     public function via(object $notifiable): array
@@ -27,7 +30,7 @@ class QuotationSentToSupplierNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return $this->quoteMailMessage(
+        $message = $this->quoteMailMessage(
             mailKey: 'quotation_sent_supplier',
             locale: $this->mailLocale,
             viewData: [
@@ -40,5 +43,17 @@ class QuotationSentToSupplierNotification extends Notification
             htmlView: 'emails.quote-management.quotation-sent-to-supplier',
             plainView: 'emails.quote-management.quotation-sent-to-supplier-plain',
         );
+
+        // Notifications already in the queue may predate the template attachment.
+        if (isset($this->quotationId, $this->customerId)) {
+            $attachment = app(QuotationTemplateService::class)->attachmentForSupplier(
+                $this->quotationId,
+                $this->customerId,
+                $this->mailLocale,
+            );
+            $message->attachData($attachment['data'], $attachment['name'], ['mime' => QuotationTemplateService::MIME_TYPE]);
+        }
+
+        return $message;
     }
 }

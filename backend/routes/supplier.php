@@ -49,6 +49,8 @@ Route::middleware(['supplier', 'app.bound:procurement'])->group(function () {
     Route::get('supplier/quotations', [QuoteManagementController::class, 'supplierList']);
     Route::get('supplier/quotations/{id}', [QuoteManagementController::class, 'supplierShow'])->whereNumber('id');
     Route::get('supplier/quotations/{id}/items', [QuoteManagementController::class, 'supplierQuotationItemsForReply'])->whereNumber('id');
+    Route::get('supplier/quotations/{id}/template', [QuoteManagementController::class, 'supplierTemplate'])->whereNumber('id');
+    Route::middleware('uploads.scan:xlsx')->post('supplier/quotations/{id}/template', [QuoteManagementController::class, 'supplierTemplateRead'])->whereNumber('id');
     Route::put('supplier/quotations/{id}/respond', [QuoteManagementController::class, 'respond'])->whereNumber('id');
     Route::get('supplier/quotation-request/{id}/items', [QuoteManagementController::class, 'supplierQuotationItems'])->whereNumber('id');
 });
@@ -103,6 +105,7 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('list', [QuoteManagementController::class, 'index']);
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}', [QuoteManagementController::class, 'edit'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}/items', [QuoteManagementController::class, 'editItems'])->whereNumber('id');
+            Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}/supplier-suggestions', [QuoteManagementController::class, 'supplierSuggestions'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION_REQUEST,UPDATE')->put('update', [QuoteManagementController::class, 'update']);
             Route::middleware('internal.fn:QUOTATION_REQUEST,DELETE_LINE')->delete('delete/items', [QuoteManagementController::class, 'deleteItems']);
             Route::middleware('internal.fn:QUOTATION_REQUEST,DELETE_LINE')->delete('delete/{id}/item', [QuoteManagementController::class, 'deleteItem'])->whereNumber('id');
@@ -118,6 +121,7 @@ Route::middleware(['internal'])->group(function () {
         Route::prefix('quotations')->group(function () {
             Route::middleware('internal.fn:QUOTATION,VIEW')->get('list', [QuoteManagementController::class, 'quotationList']);
             Route::middleware('internal.fn:QUOTATION,VIEW')->get('{id}/items', [QuoteManagementController::class, 'quotationItems'])->whereNumber('id');
+            Route::middleware('internal.fn:QUOTATION,VIEW')->get('{id}/template', [QuoteManagementController::class, 'quotationTemplate'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION,CANCEL')->post('{id}/cancel', [QuoteManagementController::class, 'cancelQuotation'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION,EXTEND')->put('{id}/extend', [QuoteManagementController::class, 'extendQuotation'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION,RETURN')->put('{id}/return', [QuoteManagementController::class, 'returnQuotation'])->whereNumber('id');

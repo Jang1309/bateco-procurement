@@ -540,6 +540,7 @@ const AG_GRID_LOCALE_KEYS = [
   'sortDescending',
   'sortUnSort',
   'filterOoo',
+  'empty',
   'equals',
   'notEqual',
   'lessThan',

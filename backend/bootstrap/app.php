@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAppBoundToken;
 use App\Http\Middleware\EnsureInternalFunction;
 use App\Http\Middleware\EnsureInternalUser;
 use App\Http\Middleware\EnsureSupplierUser;
+use App\Http\Middleware\RequireUploadScanning;
 use App\Http\Middleware\ScanUploads;
 use App\Http\Middleware\SetApiLocale;
 use App\Http\Responses\ApiJson;
@@ -37,12 +38,16 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->web(append: [RequireUploadScanning::class]);
+
         $middleware->api(prepend: [
             SetApiLocale::class,
+            RequireUploadScanning::class,
         ]);
 
         $middleware->group('mobile', [
             SetApiLocale::class,
+            RequireUploadScanning::class,
             SubstituteBindings::class,
         ]);
 

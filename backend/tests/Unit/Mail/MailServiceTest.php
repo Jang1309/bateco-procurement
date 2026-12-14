@@ -68,7 +68,7 @@ class MailServiceTest extends TestCase
         \Illuminate\Support\Facades\Queue::assertNothingPushed();
     }
 
-    public function test_graph_payload_includes_to_and_cc_recipients(): void
+    public function test_graph_payload_includes_to_and_cc_recipients_and_attachment(): void
     {
         Event::fake();
         config([
@@ -90,7 +90,13 @@ class MailServiceTest extends TestCase
 
         $this->service->send(
             ['a@company.com', 'b@company.com'],
-            new TestMailNotification,
+            new class extends TestMailNotification
+            {
+                public function toMail(object $notifiable): \Illuminate\Notifications\Messages\MailMessage
+                {
+                    return parent::toMail($notifiable)->attachData("\x00\xff", 'quote.xlsx', ['mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+                }
+            },
             ['c@company.com'],
         );
 
@@ -102,6 +108,11 @@ class MailServiceTest extends TestCase
             $payload = $request->data();
             $to = $payload['message']['toRecipients'] ?? [];
             $cc = $payload['message']['ccRecipients'] ?? [];
+
+            $attachment = collect($payload['message']['attachments'])->firstWhere('name', 'quote.xlsx');
+            $this->assertSame('#microsoft.graph.fileAttachment', $attachment['@odata.type']);
+            $this->assertSame('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', $attachment['contentType']);
+            $this->assertSame("\x00\xff", base64_decode($attachment['contentBytes'], true));
 
             return ($to[0]['emailAddress']['address'] ?? null) === 'a@company.com'
                 && ($to[1]['emailAddress']['address'] ?? null) === 'b@company.com'

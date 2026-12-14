@@ -6,6 +6,7 @@ use App\Http\Middleware\AuthenticateViaAuth;
 use App\Http\Middleware\EnsureAppBoundToken;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureSupplierUser;
+use App\Http\Middleware\RequireUploadScanning;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -31,6 +32,7 @@ class MobileLifecycleRouteContractTest extends TestCase
 
         $this->assertSame([
             \App\Http\Middleware\SetApiLocale::class,
+            RequireUploadScanning::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             AuthenticateViaAuth::class,
             EnsureSupplierUser::class,

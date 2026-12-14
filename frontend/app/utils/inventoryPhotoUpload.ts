@@ -1,6 +1,8 @@
 import { prepareInventoryPhoto } from './inventoryPhoto'
 import { getApiErrorDisplay } from './response'
-import { hasSingleFileExtension } from './uploadName'
+import { hasSafeUploadPath } from './uploadName'
+
+const PHOTO_SOURCE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif', 'avif', 'gif'])
 
 type Translate = (key: string, options?: Record<string, unknown>) => string
 
@@ -24,7 +26,9 @@ export interface InventoryPhotoUploadResult {
  */
 export async function uploadInventoryPhotos(files: File[], options: InventoryPhotoUploadOptions): Promise<InventoryPhotoUploadResult> {
   const { t } = options
-  const invalid = files.find(file => !hasSingleFileExtension(file.name))
+  const invalid = files.find(file =>
+    !hasSafeUploadPath(file.webkitRelativePath || file.name, file.name) || !PHOTO_SOURCE_EXTENSIONS.has(file.name.split('.').at(-1)?.toLowerCase() ?? '')
+  )
   if (invalid) {
     return { uploaded: 0, errors: [`${invalid.name}: ${t('uploads.invalidName')}`] }
   }
@@ -41,7 +45,7 @@ export async function uploadInventoryPhotos(files: File[], options: InventoryPho
     }
     const body = new FormData()
     body.append('file', prepared, prepared.name)
-    body.append('original_filename', original.name)
+    body.append('original_filename', original.webkitRelativePath || original.name)
     try {
       await postPhoto(body, options)
       uploaded++

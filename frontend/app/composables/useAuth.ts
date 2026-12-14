@@ -534,7 +534,8 @@ export const useAuth = () => {
       digital_signature_password: me.digital_signature_password ?? null,
       misa_signature_images: me.misa_signature_images ?? null,
       organization,
-      access: normalizeAccess(me.access),
+      // Auth does not know Procurement permissions: keep the ones fetchMe loaded for this user.
+      access: user.value?.id === me.id ? (user.value.access ?? emptyAccess()) : normalizeAccess(me.access),
       system_access: normalizeSystemAccess(me.system_access),
       supplier,
       profile: me.profile

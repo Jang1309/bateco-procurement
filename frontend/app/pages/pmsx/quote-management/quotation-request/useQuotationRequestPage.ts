@@ -32,6 +32,7 @@ import {
   type StepTwoRequestPayload,
   type StepTwoRow,
   type StepTwoSourceRow,
+  type SupplierSuggestion,
   type SupplierQuotationRow
 } from '~/composables/useQuotationManagement'
 import { useFormat } from '~/composables/useFormat'
@@ -380,7 +381,6 @@ export function useQuotationRequestPage() {
     const id = getRowId(row)
     if (id == null) return
     editRequestId.value = id
-    editItemsAssignedTab.value = 'all'
     editModalOpen.value = true
   }
 
@@ -1052,6 +1052,7 @@ export function useQuotationRequestPage() {
   const supplierPickerOpen = ref(false)
   const supplierPickerSearch = ref('')
   const supplierPickerRows = ref<SupplierCompanyLookupItem[]>([])
+  const supplierSuggestions = ref<SupplierSuggestion[]>([])
   const supplierPickerLoading = ref(false)
   const supplierPickerDraftTaxNos = ref<string[]>([])
   const supplierPickerPage = ref(1)
@@ -1065,7 +1066,6 @@ export function useQuotationRequestPage() {
   const supplierPickerProductLabelById = ref<Record<number, string>>({})
   const supplierPickerTaxNoToProductLabels = ref<Record<string, string[]>>({})
   const editItemsSelectedCount = ref(0)
-  const editItemsAssignedTab = ref<'all' | 'no' | 'yes'>('all')
   const editItemsSelectedCancellableCount = ref(0)
   const editItemsSelectedDeletableCount = ref(0)
   const addItemsDrawerOpen = ref(false)
@@ -2655,8 +2655,24 @@ export function useQuotationRequestPage() {
       message: t('quotation.cancelQuotationListPopoverHint'),
       show: row => buyerQuotationCanCancel(getQuotationRowStatus(row as SupplierQuotationRow), rfqSavedExpiredDate.value),
       onConfirm: row => openEvaluationTabCancelQuotationModal(row as SupplierQuotationRow)
-    }
+    },
+    extraActions: [{
+      key: 'download-template',
+      icon: 'i-lucide-file-down',
+      tooltip: t('quotation.downloadTemplateTooltip'),
+      // Only while the supplier can still answer: the template holds just the lines open for a reply.
+      show: row => ['pending_response', 'returned'].includes(getQuotationRowStatus(row as SupplierQuotationRow)),
+      onClick: row => void downloadQuotationTemplate(row as SupplierQuotationRow)
+    }]
   }))
+
+  async function downloadQuotationTemplate(row: SupplierQuotationRow) {
+    try {
+      saveQuotationTemplate(await quotationApi.downloadQuotationTemplate(row.id), row.quotation_request_code || editForm.value.code)
+    } catch (err: unknown) {
+      toast.add({ title: getApiErrorDisplay(err) || t('quotation.downloadTemplateFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
+    }
+  }
 
   const quotationItemsGridActions = computed<AgGridActionsConfig>(() => {
     const extraActions: NonNullable<AgGridActionsConfig['extraActions']> = []
@@ -3196,9 +3212,31 @@ export function useQuotationRequestPage() {
     }
   }
 
+  let supplierSuggestionSeq = 0
+
+  async function loadSupplierSuggestions(itemIds: number[]) {
+    const seq = ++supplierSuggestionSeq
+    supplierSuggestions.value = []
+    const requestId = editRequestId.value
+    if (!requestId) return
+    try {
+      const res = await quotationApi.getSupplierSuggestions(requestId, itemIds)
+      if (seq !== supplierSuggestionSeq) return
+      supplierSuggestions.value = res.data ?? []
+      supplierNameCache.value = {
+        ...supplierNameCache.value,
+        ...Object.fromEntries(supplierSuggestions.value.map(s => [supplierCompanyPickerValue(s), s.name]))
+      }
+    } catch {
+      // Suggestions are optional: manual search still works.
+    }
+  }
+
   const supplierPickerGroups = computed<CommandPaletteGroup[]>(() => {
-    const rows = supplierPickerRows.value
-    const seen = new Set(rows.map(r => supplierCompanyPickerValue(r)))
+    const suggestions = supplierPickerSearch.value.trim() ? [] : supplierSuggestions.value
+    const suggested = new Set(suggestions.map(s => supplierCompanyPickerValue(s)))
+    const rows = supplierPickerRows.value.filter(r => !suggested.has(supplierCompanyPickerValue(r)))
+    const seen = new Set([...suggested, ...rows.map(r => supplierCompanyPickerValue(r))])
     const extras: SupplierCompanyLookupItem[] = []
     for (const taxNo of supplierPickerDraftTaxNos.value) {
       if (!seen.has(taxNo)) {
@@ -3210,8 +3248,27 @@ export function useQuotationRequestPage() {
       }
     }
     const merged = [...extras, ...rows]
-    return [{
+    const suggestionGroup: CommandPaletteGroup[] = suggestions.length === 0
+      ? []
+      : [{
+          id: 'suggestions',
+          label: t('quotation.supplierSuggestions'),
+          ignoreFilter: true,
+          items: suggestions.map(s => ({
+            label: s.name,
+            value: supplierCompanyPickerValue(s),
+            suffix: [
+              ...(s.total > 1 ? [t('quotation.supplierSuggestionLines', { lines: s.lines, total: s.total })] : []),
+              t(`quotation.supplierSuggestion_${s.match}`),
+              ...(s.bought > 0 ? [t('quotation.supplierSuggestionBought', { count: s.bought })] : []),
+              ...(s.count > 0 ? [t('quotation.supplierSuggestionAsked', { count: s.count })] : []),
+              t('quotation.supplierSuggestionLast', { date: formatDate(s.last_date) })
+            ].join(' · ')
+          }))
+        }]
+    return [...suggestionGroup, {
       id: 'suppliers',
+      label: suggestions.length > 0 ? t('quotation.supplierAll') : undefined,
       ignoreFilter: true,
       items: merged.map(s => ({ label: s.name, value: supplierCompanyPickerValue(s) }))
     }]
@@ -3385,6 +3442,7 @@ export function useQuotationRequestPage() {
 
     supplierPickerOpen.value = true
     void fetchSuppliersForPicker('', 'reset')
+    void loadSupplierSuggestions(itemIds)
   }
 
   function openSupplierPickerForRow(row: QuotationRequestItemRow) {
@@ -3884,6 +3942,10 @@ export function useQuotationRequestPage() {
     }
 
     supplierTaxNosByItemId.value = nextMap
+    if (!api.isDestroyed()) {
+      if (api.getFilterModel().send_status) api.purgeInfiniteCache()
+      else api.refreshCells({ columns: ['send_status'], force: true })
+    }
     void ensureSupplierNames(
       Array.from(new Set(itemIds.flatMap(id => nextMap[id] ?? [])))
     )
@@ -3934,6 +3996,32 @@ export function useQuotationRequestPage() {
     void intlLocale.value
     void cancelReasonInputRevision.value
     return [
+      {
+        colId: 'send_status',
+        headerName: t('quotation.itemSendStatus'),
+        headerTooltip: t('quotation.itemSendStatus'),
+        minWidth: 170,
+        sortable: false,
+        filter: 'agTextColumnFilter',
+        filterParams: {
+          maxNumConditions: 1,
+          // Filtering runs on the server; AG Grid only requires the predicate to exist.
+          filterOptions: ['empty', ...(['unassigned', 'assigned', 'sent'] as const).map(status => ({
+            displayKey: status,
+            displayName: t(`quotation.itemSend_${status}`),
+            numberOfInputs: 0 as const,
+            predicate: () => true
+          }))]
+        },
+        valueGetter: ({ data }) => editItemSendStatus(data),
+        valueFormatter: ({ value }) => value ? t(`quotation.itemSend_${value}`) : '',
+        tooltipValueGetter: ({ value }) => value ? t(`quotation.itemSend_${value}`) : '',
+        cellClassRules: {
+          'text-muted': ({ value }) => value === 'unassigned',
+          'font-medium text-warning': ({ value }) => value === 'assigned',
+          'font-medium text-success': ({ value }) => value === 'sent'
+        }
+      },
       {
         field: 'project_code',
         headerName: colLabel('request_inquiry_code'),
@@ -4094,6 +4182,14 @@ export function useQuotationRequestPage() {
     return itemId > 0
       ? (supplierTaxNosByItemId.value[itemId] ?? normalizeSupplierTaxNoList(row.arr_company_code))
       : normalizeSupplierTaxNoList(row.arr_company_code)
+  }
+
+  function editItemSendStatus(row: QuotationRequestItemRow | undefined): '' | 'unassigned' | 'assigned' | 'sent' {
+    const status = normalizeQuotationStatus(row?.status)
+    if (!row || status === 'cancelled') return ''
+    if (getEditItemSupplierTaxNos(row).length === 0) return 'unassigned'
+    // A line leaves draft only once its request has gone out to a supplier.
+    return status === 'draft' ? 'assigned' : 'sent'
   }
 
   function resolveEditItemSupplierNames(row: QuotationRequestItemRow): string[] {
@@ -4577,9 +4673,8 @@ export function useQuotationRequestPage() {
         return {
           ...payload,
           filters: Object.keys(filterModel).length > 0 ? filterModel : undefined,
-          assigned: editItemsAssignedTab.value === 'all' ? undefined : editItemsAssignedTab.value,
-          // include unsaved (draft) assignments so the tabs match what the user sees
-          assigned_item_ids: editItemsAssignedTab.value === 'all' ? undefined : editItemsAssignedIdsCsv.value
+          // include unsaved assignments so the filter matches what the user sees
+          assigned_item_ids: filterModel.send_status ? editItemsAssignedIdsCsv() : undefined
         }
       },
       async (payload) => {
@@ -4592,31 +4687,12 @@ export function useQuotationRequestPage() {
     )
   }
 
-  const editItemsAssignedIdsCsv = computed(() =>
-    Object.entries(currentSupplierAssignments.value)
+  function editItemsAssignedIdsCsv(): string {
+    return Object.entries(currentSupplierAssignments.value)
       .filter(([, taxNos]) => normalizeSupplierTaxNoList(taxNos).length > 0)
       .map(([itemId]) => itemId)
       .join(',')
-  )
-
-  // shortcut: counts cover active (non-cancelled) lines only, so "Tất cả" can differ from the grid total when lines were cancelled.
-  const editItemsTabCounts = computed(() => {
-    const ids = editBaseline.value.activeItemIds
-    const assigned = ids.filter(id =>
-      normalizeSupplierTaxNoList(currentSupplierAssignments.value[id]).length > 0
-    ).length
-    return { all: ids.length, no: ids.length - assigned, yes: assigned }
-  })
-
-  watch(editItemsAssignedTab, () => {
-    clearEditItemsSelection()
-    editGridApi.value?.purgeInfiniteCache()
-  })
-
-  // Move rows between tabs right after assigning (Xác nhận) without saving first.
-  watch(editItemsAssignedIdsCsv, () => {
-    if (editItemsAssignedTab.value !== 'all') editGridApi.value?.purgeInfiniteCache()
-  })
+  }
 
   function onEditGridReady(params: GridReadyEvent) {
     editGridApi.value = params.api
@@ -5554,8 +5630,6 @@ export function useQuotationRequestPage() {
     supplierPickerBulkMode,
     supplierPickerShowProductTooltips,
     editItemsSelectedCount,
-    editItemsAssignedTab,
-    editItemsTabCounts,
     editItemsSelectedCancellableCount,
     editItemsSelectedDeletableCount,
     editItemsRowSelection,

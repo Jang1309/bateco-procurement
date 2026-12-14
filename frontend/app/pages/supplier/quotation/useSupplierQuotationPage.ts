@@ -20,7 +20,9 @@ import {
   useAgGridInfiniteList
 } from '~/composables/useAgGrid'
 import {
+  SUPPLIER_PENDING_QUOTATIONS_KEY,
   useQuotationManagement,
+  type ImportedReplyItem,
   type QuotationItemForReply,
   type SupplierQuotationRow
 } from '~/composables/useQuotationManagement'
@@ -143,7 +145,8 @@ export function useSupplierQuotationPage() {
 
   const listGrid = useAgGridInfiniteList({
     createDatasource,
-    reloadDeps: [activeStatus]
+    // status labels come from the server in the request language
+    reloadDeps: [activeStatus, intlLocale]
   })
 
   const listGridApi = shallowRef<GridApi | null>(null)
@@ -1468,6 +1471,7 @@ export function useSupplierQuotationPage() {
   watch(intlLocale, () => {
     if (selectedRow.value) {
       void loadReplyHeaderLookups()
+      void loadTaxes()
       void loadOrigins()
     }
   })
@@ -1767,6 +1771,99 @@ export function useSupplierQuotationPage() {
     )
   }
 
+  const replyTemplateBusy = ref(false)
+  /** Upload percent while sending the file; 100 means the server is reading it. */
+  const replyImportProgress = ref<number | null>(null)
+  const replyImportErrors = ref<string[]>([])
+
+  async function downloadReplyTemplate() {
+    const row = selectedRow.value
+    if (!row || replyTemplateBusy.value) return
+    replyTemplateBusy.value = true
+    try {
+      saveQuotationTemplate(await quotationApi.downloadSupplierQuotationTemplate(row.id), row.quotation_request_code)
+    } catch (err: unknown) {
+      toast.add({ title: getApiErrorDisplay(err) || t('quotation.downloadTemplateFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
+    } finally {
+      replyTemplateBusy.value = false
+    }
+  }
+
+  /** Fills the reply grid from the supplier's Excel; nothing is saved until they submit. */
+  async function importReplyTemplate(file: File | null | undefined) {
+    const row = selectedRow.value
+    const api = replyGridApi.value
+    if (!file || !row || !api || api.isDestroyed() || replyTemplateBusy.value || replyReadOnly.value) return
+    replyTemplateBusy.value = true
+    try {
+      replyImportProgress.value = 0
+      const res = await quotationApi.readSupplierQuotationTemplate(row.id, file, (percent) => {
+        replyImportProgress.value = percent
+      })
+      const errors = [...(res.data?.errors ?? [])]
+      const pending = new Map<number, ImportedReplyItem>((res.data?.items ?? []).map(item => [item.id, item]))
+      const modes = new Map(rowResponseModeById.value)
+      let filled = 0
+      api.forEachNode((node) => {
+        const data = node.data as QuotationItemForReply | undefined
+        const item = data ? pending.get(Number(data.id)) : undefined
+        if (!data || !item) return
+        pending.delete(item.id)
+        if (!quotationItemSupplierCanRespond(data.status)) return
+        if (item.response_type === 'no_quote') {
+          clearQuoteForRow(data)
+          data.no_quote_reason = item.no_quote_reason
+          modes.set(item.id, 'no_quote')
+          filled++
+          return
+        }
+        const vatRate = item.vat_rate
+        const tax = item.tax_code
+          ? findTaxByCode(item.tax_code)
+          : vatRate == null ? undefined : taxOptions.value.find(option => Math.abs(option.rate - vatRate) < 1e-9)
+        if (!item.tax_code && vatRate != null && !tax) {
+          errors.push(t('supplierPortal.importVatUnknown', { row: item.row, rate: vatRate }))
+          return
+        }
+        clearNoQuoteReasonForRow(data)
+        Object.assign(data, {
+          moq: item.moq,
+          unit_price_before_tax: item.unit_price_before_tax,
+          tax_code: item.tax_code ?? tax?.code ?? null,
+          tax_name: tax?.name || item.tax_name || null,
+          vat_rate: item.tax_code ? vatRate : tax?.rate ?? null,
+          lead_time_days: item.lead_time_days,
+          origin: item.origin,
+          origin_name: item.origin ? (findOriginByCode(item.origin)?.name ?? null) : null,
+          manufacturer: item.manufacturer,
+          specification: item.specification,
+          remark: item.remark
+        })
+        modes.set(item.id, 'quote')
+        filled++
+      })
+      // shortcut: only rows already loaded in the grid (first 200) are filled; page through first for longer requests.
+      for (const item of pending.values()) {
+        errors.push(t('supplierPortal.importRowNotLoaded', { row: item.row }))
+      }
+      rowResponseModeById.value = modes
+      bumpReplyItemsInputRevision()
+      api.refreshCells({ force: true })
+      replyImportErrors.value = errors
+      toast.add({
+        title: t('supplierPortal.importFilled', { count: filled }),
+        description: filled > 0 ? t('supplierPortal.importReviewHint') : undefined,
+        color: errors.length > 0 ? 'warning' : 'success',
+        icon: errors.length > 0 ? 'i-lucide-circle-alert' : 'i-lucide-circle-check'
+      })
+    } catch (err: unknown) {
+      toast.add({ title: getApiErrorDisplay(err), color: 'error', icon: 'i-lucide-circle-alert' })
+    } finally {
+      replyTemplateBusy.value = false
+      replyImportProgress.value = null
+    }
+  }
+
   function onReplyGridReady(params: GridReadyEvent) {
     replyGridApi.value = params.api
     params.api.addEventListener('cellValueChanged', onReplyCellValueChanged)
@@ -1787,6 +1884,7 @@ export function useSupplierQuotationPage() {
     replyItemsGridInitialized.value = false
     replyItemsLoading.value = false
     replyItemsError.value = null
+    replyImportErrors.value = []
     currencyRateFieldError.value = undefined
     currencyOptions.value = []
     taxOptions.value = []
@@ -1840,6 +1938,7 @@ export function useSupplierQuotationPage() {
   })
 
   function markReplyModalSubmitted() {
+    void refreshNuxtData(SUPPLIER_PENDING_QUOTATIONS_KEY)
     replyReadOnly.value = true
     if (!selectedRow.value) return
 
@@ -2105,6 +2204,11 @@ export function useSupplierQuotationPage() {
     replyItemColumnDefs,
     createReplyItemsDatasource,
     onReplyGridReady,
+    replyTemplateBusy,
+    replyImportProgress,
+    replyImportErrors,
+    downloadReplyTemplate,
+    importReplyTemplate,
     resetReplyModalState,
     prepareEditFromRow,
     markReplyModalSubmitted,

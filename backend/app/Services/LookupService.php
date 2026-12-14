@@ -9,6 +9,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Intl\Countries;
+use Symfony\Component\Intl\Data\Bundle\Reader\PhpBundleReader;
+use Symfony\Component\Intl\Intl;
 
 class LookupService
 {
@@ -19,6 +21,9 @@ class LookupService
     private const CONNECTION = 'bravo';
 
     private const TTL = 300;
+
+    /** @var array<string, array<string, string>> */
+    private array $bundledCountryNames = [];
 
     /**
      * @return list<array{code: string, name: string}>
@@ -545,7 +550,7 @@ class LookupService
 
         return Cache::remember($cacheKey, self::TTL, function () use ($locale): array {
             $items = [];
-            foreach (Countries::getNames($locale) as $code => $name) {
+            foreach ($this->countryNames($locale) as $code => $name) {
                 $items[] = [
                     'code' => (string) $code,
                     'name' => (string) $name,
@@ -561,11 +566,34 @@ class LookupService
     public function originName(?string $code, ?string $userLanguage = null): ?string
     {
         $normalized = strtoupper(trim((string) $code));
-        if ($normalized === '' || ! Countries::exists($normalized)) {
+        if ($normalized === '') {
             return null;
         }
 
-        return Countries::getName($normalized, $this->resolveIntlLocale($userLanguage));
+        $locale = $this->resolveIntlLocale($userLanguage);
+        if (! extension_loaded('intl')) {
+            return $this->countryNames($locale)[$normalized] ?? null;
+        }
+
+        return Countries::exists($normalized) ? Countries::getName($normalized, $locale) : null;
+    }
+
+    /** @return array<string, string> */
+    private function countryNames(string $locale): array
+    {
+        if (extension_loaded('intl')) {
+            return Countries::getNames($locale);
+        }
+
+        // Symfony ships complete country names for vi and en. Read them without ICU locale fallback or sorting.
+        if (! isset($this->bundledCountryNames[$locale])) {
+            $bundle = (new PhpBundleReader)->read(Intl::getDataDirectory().'/'.Intl::REGION_DIR, $locale);
+            $this->bundledCountryNames[$locale] = Countries::withUserAssigned()
+                ? $bundle['Names'] + ($bundle['UserAssignedNames'] ?? [])
+                : $bundle['Names'];
+        }
+
+        return $this->bundledCountryNames[$locale];
     }
 
     /**

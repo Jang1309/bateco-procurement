@@ -1,223 +1,55 @@
 <script setup lang="ts">
+import { useTranslation } from 'i18next-vue'
+
 definePageMeta({
   layout: 'supplier',
   middleware: 'auth'
 })
 
-useHead({
-  title: 'Giới thiệu Portal nhà cung cấp'
-})
+const { t } = useTranslation()
 
-const highlights = [
-  {
-    title: 'Làm việc trực tuyến với kinh doanh',
-    description:
-      'Nhà cung cấp có thể tiếp nhận yêu cầu báo giá, phản hồi báo giá, xác nhận PO và gửi thông tin giao hàng trực tiếp trên Portal.',
-    icon: 'i-lucide-globe'
-  },
-  {
-    title: 'Theo dõi đúng phạm vi của mình',
-    description:
-      'Mỗi tài khoản nhà cung cấp chỉ xem và xử lý các báo giá, đơn hàng và biên bản liên quan đến chính nhà cung cấp đó.',
-    icon: 'i-lucide-eye'
-  },
-  {
-    title: 'Giảm trao đổi thủ công',
-    description:
-      'Portal giúp giảm phụ thuộc vào email rời rạc, chuẩn hóa thông tin phản hồi và giúp Buyer theo dõi trạng thái xử lý tập trung.',
-    icon: 'i-lucide-refresh-cw'
-  }
-]
+useHead(() => ({ title: t('supplierIntro.pageTitle') }))
 
-const overviewStats = [
-  {
-    value: 'Portal',
-    label: 'Cổng làm việc dành cho nhà cung cấp'
-  },
-  {
-    value: 'RFQ',
-    label: 'Tiếp nhận và phản hồi yêu cầu báo giá'
-  },
-  {
-    value: 'PO',
-    label: 'Xác nhận hoặc từ chối đơn hàng mua'
-  },
-  {
-    value: 'Delivery',
-    label: 'Tạo và gửi thông tin giao hàng'
+function introCard(key: string) {
+  return {
+    title: t(`supplierIntro.${key}.title`),
+    description: t(`supplierIntro.${key}.description`)
   }
-]
+}
 
-const supplierModules = [
-  {
-    title: 'Báo giá',
-    description:
-      'Nhà cung cấp tiếp nhận yêu cầu báo giá từ kinh doanh, nhập thông tin chào giá cho vật tư hàng hóa hoặc dịch vụ và gửi phản hồi về Buyer PIC.',
-    icon: 'i-lucide-file-text',
-    points: [
-      'Xem danh sách báo giá được gửi đến',
-      'Vào chi tiết từng báo giá',
-      'Phản hồi đơn giá, thuế, lead time, MOQ và remark',
-      'Gửi báo giá về Buyer PIC'
-    ]
-  },
-  {
-    title: 'Không báo giá',
-    description:
-      'Trong trường hợp không thể cung cấp một sản phẩm hoặc dịch vụ, nhà cung cấp có thể phản hồi không báo giá để hệ thống ghi nhận trạng thái xử lý.',
-    icon: 'i-lucide-circle-minus',
-    points: [
-      'Chọn không báo giá cho từng dòng sản phẩm',
-      'Ghi nhận trạng thái dòng báo giá là hủy',
-      'Không tiếp tục phản hồi cho dòng đã không báo giá',
-      'Buyer nhận được thông tin để loại khỏi so sánh'
-    ]
-  },
-  {
-    title: 'Chỉnh sửa và gửi lại báo giá',
-    description:
-      'Khi báo giá còn trong hạn phản hồi và chưa bị khóa bởi bước so sánh, nhà cung cấp có thể cập nhật lại nội dung báo giá và gửi lại cho Buyer.',
-    icon: 'i-lucide-file-pen',
-    points: [
-      'Gỡ báo giá đã gửi để phản hồi lại',
-      'Cập nhật thông tin báo giá khi còn hạn',
-      'Lưu lịch sử các lần phản hồi',
-      'Bị khóa phản hồi khi hết due date hoặc đã làm Quotation review'
-    ]
-  },
-  {
-    title: 'Đơn hàng mua',
-    description:
-      'Sau khi PO được phát hành, nhà cung cấp nhận thông báo, kiểm tra nội dung đơn hàng và thực hiện xác nhận hoặc từ chối PO trên Portal.',
-    icon: 'i-lucide-shopping-cart',
-    points: [
-      'Xem danh sách PO của nhà cung cấp',
-      'Kiểm tra thông tin đơn hàng',
-      'Phê duyệt / xác nhận PO',
-      'Từ chối PO và ghi nhận lý do'
-    ]
-  },
-  {
-    title: 'Biên bản giao hàng',
-    description:
-      'Nhà cung cấp có thể tạo biên bản giao hàng cho các PO đã xác nhận, nhập thông tin giao hàng và gửi về hệ thống để Buyer theo dõi nhận hàng.',
-    icon: 'i-lucide-truck',
-    points: [
-      'Tạo mới biên bản giao hàng',
-      'Chọn PO và PO Line cần giao',
-      'Nhập số lượng giao, số hóa đơn và ngày giao hàng',
-      'Gửi biên bản để hệ thống cập nhật tiến độ nhận hàng'
-    ]
-  },
-  {
-    title: 'Tài khoản và liên hệ',
-    description:
-      'Tài khoản Portal được cấp theo thông tin liên hệ của nhà cung cấp, gắn với các vai trò như báo giá, PO/giao hàng, hóa đơn hoặc quản lý chất lượng.',
-    icon: 'i-lucide-users-round',
-    points: [
-      'Đăng nhập bằng tài khoản được kinh doanh cấp',
-      'Email nhận thông báo theo vai trò liên hệ',
-      'Tài khoản có thể được kích hoạt hoặc khóa',
-      'Thông tin xử lý gắn với đúng nhà cung cấp'
-    ]
-  }
-]
+const highlights = computed(() =>
+  ['i-lucide-globe', 'i-lucide-eye', 'i-lucide-refresh-cw']
+    .map((icon, i) => ({ icon, ...introCard(`highlights.${i}`) }))
+)
 
-const workflows = [
-  {
-    step: '01',
-    title: 'Nhận thông báo',
-    description:
-      'Nhà cung cấp nhận email hoặc truy cập Portal để xem các yêu cầu báo giá, PO hoặc yêu cầu giao hàng liên quan đến mình.'
-  },
-  {
-    step: '02',
-    title: 'Đăng nhập Portal',
-    description:
-      'Người dùng nhà cung cấp đăng nhập bằng tài khoản được cấp trong hồ sơ liên hệ nhà cung cấp.'
-  },
-  {
-    step: '03',
-    title: 'Xem chi tiết yêu cầu',
-    description:
-      'Nhà cung cấp mở chi tiết báo giá hoặc PO để kiểm tra thông tin sản phẩm, số lượng, thời hạn phản hồi và các tệp đính kèm.'
-  },
-  {
-    step: '04',
-    title: 'Phản hồi báo giá',
-    description:
-      'Nhà cung cấp nhập thông tin chào giá, điều khoản, lead time, MOQ hoặc chọn không báo giá cho sản phẩm không thể cung cấp.'
-  },
-  {
-    step: '05',
-    title: 'Gửi về Buyer',
-    description:
-      'Sau khi hoàn tất, nhà cung cấp gửi phản hồi để Buyer PIC kiểm tra, đánh giá, thương lượng hoặc đưa vào bước so sánh.'
-  },
-  {
-    step: '06',
-    title: 'Xử lý PO',
-    description:
-      'Khi nhận PO, nhà cung cấp kiểm tra nội dung đơn hàng và thực hiện xác nhận hoặc từ chối trên Portal.'
-  },
-  {
-    step: '07',
-    title: 'Tạo giao hàng',
-    description:
-      'Nhà cung cấp tạo biên bản giao hàng hoặc nghiệm thu, nhập số lượng giao và thông tin chứng từ liên quan.'
-  },
-  {
-    step: '08',
-    title: 'Theo dõi trạng thái',
-    description:
-      'Portal giúp nhà cung cấp theo dõi các báo giá, PO và biên bản đã gửi để phối hợp với kinh doanh trong quá trình mua hàng.'
-  }
-]
+const overviewStats = computed(() =>
+  ['Portal', 'RFQ', 'PO', 'Delivery']
+    .map((value, i) => ({ value, label: t(`supplierIntro.stats.${i}`) }))
+)
 
-const rules = [
-  {
-    title: 'Thời hạn phản hồi',
-    description:
-      'Nhà cung cấp chỉ được phản hồi báo giá khi báo giá còn trong hạn. Khi quá due date, hệ thống khóa không cho gửi thêm.',
-    icon: 'i-lucide-timer'
-  },
-  {
-    title: 'Khóa khi đã so sánh',
-    description:
-      'Khi dòng báo giá đã được đưa vào Quotation review / Purchasing, hệ thống khóa phản hồi để cố định dữ liệu so sánh.',
-    icon: 'i-lucide-lock'
-  },
-  {
-    title: 'Dữ liệu theo nhà cung cấp',
-    description:
-      'Portal chỉ hiển thị dữ liệu báo giá, PO và giao hàng thuộc phạm vi của nhà cung cấp đang đăng nhập.',
-    icon: 'i-lucide-shield-check'
-  },
-  {
-    title: 'Lưu lịch sử phản hồi',
-    description:
-      'Khi nhà cung cấp gửi lại báo giá, hệ thống ghi nhận lịch sử phản hồi để hỗ trợ Buyer theo dõi quá trình thương lượng.',
-    icon: 'i-lucide-history'
-  }
-]
+const supplierModules = computed(() =>
+  ['i-lucide-file-text', 'i-lucide-circle-minus', 'i-lucide-file-pen', 'i-lucide-shopping-cart', 'i-lucide-truck', 'i-lucide-users-round']
+    .map((icon, i) => ({
+      icon,
+      ...introCard(`modules.${i}`),
+      points: [0, 1, 2, 3].map(p => t(`supplierIntro.modules.${i}.points.${p}`))
+    }))
+)
 
-const quickLinks = [
-  {
-    title: 'Mở PMSX',
-    to: '/pmsx',
-    icon: 'i-lucide-shopping-cart'
-  },
-  {
-    title: 'Xem dữ liệu cơ sở',
-    to: '/database',
-    icon: 'i-lucide-database'
-  },
-  {
-    title: 'Về trang tổng quan',
-    to: '/',
-    icon: 'i-lucide-house'
-  }
-]
+const workflows = computed(() =>
+  Array.from({ length: 8 }, (_, i) => ({ step: `0${i + 1}`, ...introCard(`workflows.${i}`) }))
+)
+
+const rules = computed(() =>
+  ['i-lucide-timer', 'i-lucide-lock', 'i-lucide-shield-check', 'i-lucide-history']
+    .map((icon, i) => ({ icon, ...introCard(`rules.${i}`) }))
+)
+
+const quickLinks = computed(() => [
+  { title: t('supplierIntro.openPmsx'), to: '/pmsx', icon: 'i-lucide-shopping-cart' },
+  { title: t('supplierIntro.viewDatabase'), to: '/database', icon: 'i-lucide-database' },
+  { title: t('supplierIntro.backHome'), to: '/', icon: 'i-lucide-house' }
+])
 </script>
 
 <template>
@@ -240,14 +72,11 @@ const quickLinks = [
           </UBadge>
 
           <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
-            Cổng làm việc trực tuyến dành cho nhà cung cấp
+            {{ t('supplierIntro.heroTitle') }}
           </h1>
 
           <p class="mt-4 text-sm leading-6 text-muted sm:text-base">
-            Portal Supplier là không gian làm việc dành cho nhà cung cấp của kinh doanh,
-            hỗ trợ tiếp nhận yêu cầu báo giá, phản hồi báo giá, xác nhận đơn hàng mua,
-            tạo biên bản giao hàng/nghiệm thu và theo dõi các nghiệp vụ liên quan trong
-            quá trình mua sắm.
+            {{ t('supplierIntro.heroDescription') }}
           </p>
 
           <div class="mt-6 flex flex-wrap gap-3">
@@ -257,7 +86,7 @@ const quickLinks = [
               variant="solid"
               icon="i-lucide-house"
             >
-              Về trang tổng quan
+              {{ t('supplierIntro.backHome') }}
             </UButton>
             <UButton
               to="/pmsx"
@@ -265,7 +94,7 @@ const quickLinks = [
               variant="outline"
               icon="i-lucide-shopping-cart"
             >
-              Xem PMSX
+              {{ t('supplierIntro.viewPmsx') }}
             </UButton>
           </div>
         </div>
@@ -328,7 +157,7 @@ const quickLinks = [
                   {{ module.title }}
                 </h2>
                 <p class="mt-1 text-sm leading-6 text-gray-500 dark:text-gray-400">
-                  Chức năng dành cho nhà cung cấp
+                  {{ t('supplierIntro.moduleSubtitle') }}
                 </p>
               </div>
             </div>
@@ -361,7 +190,7 @@ const quickLinks = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-arrow-left-right" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Luồng làm việc điển hình của nhà cung cấp
+            {{ t('supplierIntro.workflowHeading') }}
           </h2>
         </div>
       </template>
@@ -393,7 +222,7 @@ const quickLinks = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-scale" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Quy tắc xử lý trên Portal
+            {{ t('supplierIntro.rulesHeading') }}
           </h2>
         </div>
       </template>
@@ -428,16 +257,15 @@ const quickLinks = [
         <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div class="max-w-3xl">
             <UBadge color="primary" variant="soft" class="mb-3">
-              Điều hướng nhanh
+              {{ t('supplierIntro.quickNav') }}
             </UBadge>
 
             <h2 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">
-              Truy cập nhanh các khu vực liên quan
+              {{ t('supplierIntro.quickNavTitle') }}
             </h2>
 
             <p class="mt-3 text-sm leading-6 text-gray-600 dark:text-gray-300">
-              Sử dụng các trang giới thiệu để trình bày tổng quan hệ thống,
-              phân hệ PMSX, dữ liệu cơ sở và phạm vi làm việc của nhà cung cấp trên Portal.
+              {{ t('supplierIntro.quickNavDescription') }}
             </p>
           </div>
 

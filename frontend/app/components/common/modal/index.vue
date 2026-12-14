@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import './modal.page.css'
 
-type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full' | 'fullscreen'
+type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '5xl' | 'full' | 'fullscreen'
 
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ closed: [] }>()
@@ -75,6 +75,7 @@ const SIZE_CONTENT_CLASS: Record<ModalSize, string | undefined> = {
   'lg': 'sm:max-w-lg',
   'xl': 'sm:max-w-xl',
   '2xl': 'sm:max-w-2xl',
+  '5xl': 'sm:max-w-5xl',
   'full': 'w-[calc(100vw-2rem)] max-w-none',
   'fullscreen': undefined
 }

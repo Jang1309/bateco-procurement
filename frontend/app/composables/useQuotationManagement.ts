@@ -1,5 +1,8 @@
 import { expandGridHttpQuery, type GridListResponse, type GridRequestPayload } from '~/composables/useAgGrid'
 
+/** useAsyncData key of the supplier sidebar's "needs a reply" count. */
+export const SUPPLIER_PENDING_QUOTATIONS_KEY = 'supplier-pending-quotations'
+
 export function buildTimestampedCode(prefix: string, index: number): string {
   const now = new Date()
   const date = [
@@ -82,6 +85,37 @@ export interface QuotationRequestItemRow {
   created_at?: string
   updated_at?: string
 }
+
+export interface SupplierSuggestion {
+  id: number
+  name: string
+  match: 'code' | 'similar'
+  /** Times asked for a quote / times bought, within the history window. */
+  count: number
+  bought: number
+  /** How many of the `total` selected lines this supplier was asked about before. */
+  lines: number
+  total: number
+  last_date: string
+}
+
+/** A line read from the supplier's filled Excel template (see QuotationTemplateService). */
+export type ImportedReplyItem = { row: number, id: number } & (
+  | { response_type: 'no_quote', no_quote_reason: string }
+  | {
+    response_type: 'quote'
+    moq: number
+    unit_price_before_tax: number
+    vat_rate: number | null
+    tax_code?: string
+    tax_name?: string
+    lead_time_days: number | null
+    origin: string | null
+    manufacturer: string | null
+    specification: string | null
+    remark: string | null
+  }
+)
 
 export interface QuotationRequestEditResponse {
   success: boolean
@@ -493,6 +527,9 @@ export function useQuotationReview(): QuotationReviewApi {
 
 export function useQuotationManagement() {
   const { $api } = useNuxtApp()
+  const config = useRuntimeConfig()
+  const auth = useAuth()
+  const { language } = useAppLanguage()
   const review = createQuotationReviewApi($api)
 
   return {
@@ -512,6 +549,11 @@ export function useQuotationManagement() {
 
     listQuotationRequestEditItems: (id: number, params: Record<string, unknown>) =>
       $api<GridListResponse<QuotationRequestItemRow>>(`/quotation-request/edit/${id}/items`, { params }),
+
+    getSupplierSuggestions: (id: number, itemIds: number[]) =>
+      $api<{ data: SupplierSuggestion[] }>(`/quotation-request/edit/${id}/supplier-suggestions`, {
+        params: { item_ids: itemIds.join(',') }
+      }),
 
     updateQuotationRequest: (payload: Record<string, unknown>) =>
       $api<{ success: boolean, message: string, data: unknown }>('/quotation-request/update', { method: 'PUT', body: payload }),
@@ -668,6 +710,40 @@ export function useQuotationManagement() {
 
     listQuotationItemsForReply: (quotationId: number, params: Record<string, unknown>) =>
       $api<GridListResponse<QuotationItemForReply>>(`/supplier/quotations/${quotationId}/items`, { params }),
+
+    downloadQuotationTemplate: (quotationId: number) =>
+      $api<Blob>(`/quotations/${quotationId}/template`),
+
+    downloadSupplierQuotationTemplate: (quotationId: number) =>
+      $api<Blob>(`/supplier/quotations/${quotationId}/template`),
+
+    /** XHR instead of $api because fetch cannot report upload progress. */
+    readSupplierQuotationTemplate: (quotationId: number, file: File, onProgress?: (percent: number) => void) =>
+      new Promise<{ message: string, data: { items: ImportedReplyItem[], errors: string[] } }>((resolve, reject) => {
+        const body = new FormData()
+        body.append('file', file)
+        const xhr = new XMLHttpRequest()
+        xhr.open('POST', `${config.public.apiBase}/supplier/quotations/${quotationId}/template`)
+        xhr.withCredentials = Boolean(config.public.authRefreshHttpOnly)
+        xhr.setRequestHeader('Accept', 'application/json')
+        xhr.setRequestHeader('Accept-Language', language.value === 'en' ? 'en' : 'vi')
+        if (auth.accessToken.value) xhr.setRequestHeader('Authorization', `Bearer ${auth.accessToken.value}`)
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100))
+        }
+        xhr.onload = () => {
+          let payload: unknown
+          try {
+            payload = xhr.responseText ? JSON.parse(xhr.responseText) : null
+          } catch {
+            payload = null
+          }
+          if (xhr.status >= 200 && xhr.status < 300 && payload) resolve(payload as never)
+          else reject({ status: xhr.status, statusCode: xhr.status, data: payload })
+        }
+        xhr.onerror = () => reject({ status: 0, data: null })
+        xhr.send(body)
+      }),
 
     respondToQuotation: (
       quotationId: number,

@@ -1092,3 +1092,12 @@ export function quotationReviewStatusTextColDef<T>(
     filterParams: { debounceMs: 400 }
   }
 }
+
+/** Saves a downloaded quotation Excel template as Bao_gia_<RFQ code>.xlsx. */
+export function saveQuotationTemplate(blob: Blob, requestCode: string | null | undefined) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = `Bao_gia_${String(requestCode ?? '').replace(/[^\w-]/g, '') || 'RFQ'}.xlsx`
+  link.click()
+  URL.revokeObjectURL(link.href)
+}

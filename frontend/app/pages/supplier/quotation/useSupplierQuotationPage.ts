@@ -143,7 +143,8 @@ export function useSupplierQuotationPage() {
 
   const listGrid = useAgGridInfiniteList({
     createDatasource,
-    reloadDeps: [activeStatus]
+    // status labels come from the server in the request language
+    reloadDeps: [activeStatus, intlLocale]
   })
 
   const listGridApi = shallowRef<GridApi | null>(null)
@@ -1468,6 +1469,7 @@ export function useSupplierQuotationPage() {
   watch(intlLocale, () => {
     if (selectedRow.value) {
       void loadReplyHeaderLookups()
+      void loadTaxes()
       void loadOrigins()
     }
   })

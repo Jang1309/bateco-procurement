@@ -128,16 +128,18 @@ function escapeHtml(value: string): string {
  * Matches `.auth-portal__page-bg` + gateway loading panel.
  * Background image served by GET /sso/portal-bg (same asset as system picker).
  */
-function renderOverlayHtml(destination: string, theme: AppTheme): string {
+function renderOverlayHtml(destination: string, theme: AppTheme, lang: 'vi' | 'en'): string {
+  const title = lang === 'en' ? 'Signing in' : 'Đang đăng nhập'
+  const message = lang === 'en' ? 'Verifying, please wait a moment...' : 'Đang xác thực, vui lòng đợi trong giây lát...'
   const destJs = JSON.stringify(destination)
   const destAttr = escapeHtml(destination)
 
   return `<!DOCTYPE html>
-<html lang="vi">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Đang đăng nhập</title>
+  <title>${title}</title>
   <noscript><meta http-equiv="refresh" content="0;url=${destAttr}" /></noscript>
   <style>
     :root {
@@ -215,8 +217,8 @@ function renderOverlayHtml(destination: string, theme: AppTheme): string {
   <div class="page-bg" aria-hidden="true"></div>
   <div class="panel" aria-busy="true" aria-live="polite">
     <div class="spinner" aria-hidden="true"></div>
-    <h1>Đang đăng nhập</h1>
-    <p>Đang xác thực, vui lòng đợi trong giây lát...</p>
+    <h1>${title}</h1>
+    <p>${message}</p>
   </div>
   <script>
     window.location.replace(${destJs});
@@ -311,7 +313,7 @@ export default defineEventHandler(async (event) => {
     const destination = remembered ?? resolvePostLoginPath(userType)
     setHeader(event, 'content-type', 'text/html; charset=utf-8')
     setHeader(event, 'cache-control', 'no-store')
-    return renderOverlayHtml(destination, theme)
+    return renderOverlayHtml(destination, theme, getCookie(event, 'app-language') === 'en' ? 'en' : 'vi')
   } catch {
     clearAuthCookies(event)
     return sendRedirect(event, loginFailedUrl(), 302)

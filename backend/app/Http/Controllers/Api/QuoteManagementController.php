@@ -17,6 +17,7 @@ use App\Http\Requests\QuoteManagement\UpdateQuotationItemRequest;
 use App\Http\Requests\QuoteManagement\UpdateRequest;
 use App\Services\QuoteManagement\QuotationRequestService;
 use App\Services\QuoteManagement\QuotationService;
+use App\Services\QuoteManagement\SupplierSuggestionService;
 use App\Services\SupplierAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -75,6 +76,23 @@ class QuoteManagementController extends Controller
         $result = $this->quotationRequestService->listEditItems($id, $validated);
 
         return $this->paginatedResponse($result, $validated, __('api.common.data_ok'));
+    }
+
+    public function supplierSuggestions(Request $request, SupplierSuggestionService $suggestions, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'item_ids' => ['required', 'string', 'max:20000', 'regex:/^\d+(,\d+)*$/'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $suggestions->suggest(
+                $request->user(),
+                $id,
+                // shortcut: first 200 lines only, raise if people bulk-assign more at once.
+                array_map('intval', array_slice(explode(',', $validated['item_ids']), 0, 200))
+            ),
+        ], 200, [], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     public function update(UpdateRequest $request): JsonResponse

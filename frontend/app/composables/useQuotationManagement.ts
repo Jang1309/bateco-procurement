@@ -83,6 +83,17 @@ export interface QuotationRequestItemRow {
   updated_at?: string
 }
 
+export interface SupplierSuggestion {
+  id: number
+  name: string
+  match: 'code' | 'similar'
+  count: number
+  /** How many of the `total` selected lines this supplier was asked about before. */
+  lines: number
+  total: number
+  last_date: string
+}
+
 export interface QuotationRequestEditResponse {
   success: boolean
   message: string
@@ -512,6 +523,11 @@ export function useQuotationManagement() {
 
     listQuotationRequestEditItems: (id: number, params: Record<string, unknown>) =>
       $api<GridListResponse<QuotationRequestItemRow>>(`/quotation-request/edit/${id}/items`, { params }),
+
+    getSupplierSuggestions: (id: number, itemIds: number[]) =>
+      $api<{ data: SupplierSuggestion[] }>(`/quotation-request/edit/${id}/supplier-suggestions`, {
+        params: { item_ids: itemIds.join(',') }
+      }),
 
     updateQuotationRequest: (payload: Record<string, unknown>) =>
       $api<{ success: boolean, message: string, data: unknown }>('/quotation-request/update', { method: 'PUT', body: payload }),

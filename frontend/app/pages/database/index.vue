@@ -1,176 +1,178 @@
 <script setup lang="ts">
+import { useTranslation } from 'i18next-vue'
+
 definePageMeta({
   layout: 'default',
   middleware: 'auth'
 })
 
-useHead({
-  title: 'Giới thiệu dữ liệu cơ sở'
-})
+const { t } = useTranslation()
 
-const highlights = [
+useHead(() => ({ title: t('databaseIntro.pageTitle') }))
+
+const highlights = computed(() => [
   {
-    title: 'Dữ liệu có độ tĩnh cao',
+    title: t('databaseIntro.highlights.0.title'),
     description:
-      'Master data được dùng lâu dài, ít thay đổi và là nền tảng cho toàn bộ nghiệp vụ mua hàng trong hệ thống.',
+      t('databaseIntro.highlights.0.description'),
     icon: 'i-lucide-database'
   },
   {
-    title: 'Chuẩn hóa nhập liệu',
+    title: t('databaseIntro.highlights.1.title'),
     description:
-      'Danh mục dùng chung giúp người dùng chọn đúng maker, NCC, sản phẩm, tiền tệ và nhóm sản phẩm khi làm chứng từ.',
+      t('databaseIntro.highlights.1.description'),
     icon: 'i-lucide-sliders-horizontal'
   },
   {
-    title: 'Liên kết giao dịch',
+    title: t('databaseIntro.highlights.2.title'),
     description:
-      'Dữ liệu master được kế thừa vào PR, RFQ, báo giá, PO và báo cáo để đảm bảo tính nhất quán giữa các bước.',
+      t('databaseIntro.highlights.2.description'),
     icon: 'i-lucide-link'
   }
-]
+])
 
-const overviewStats = [
+const overviewStats = computed(() => [
   {
     value: '20',
-    label: 'Nhóm danh mục dùng chung'
+    label: t('databaseIntro.overviewStats.0.label')
   },
   {
     value: 'Maker',
-    label: 'Quản lý theo Part No.'
+    label: t('databaseIntro.overviewStats.1.label')
   },
   {
     value: 'Supplier',
-    label: 'Đồng bộ và hoàn thiện hồ sơ'
+    label: t('databaseIntro.overviewStats.2.label')
   },
   {
     value: 'Item',
-    label: 'Quản lý mã quản trị, BRAVO, Part No.'
+    label: t('databaseIntro.overviewStats.3.label')
   }
-]
+])
 
-const sharedCatalogs = [
-  'Danh mục phòng ban',
-  'Danh mục người dùng',
-  'Danh mục công ty',
-  'Danh mục đơn vị tiền tệ',
-  'Danh mục tỷ giá tiền tệ',
-  'Danh mục thuế GTGT',
-  'Danh mục điều khoản thanh toán',
-  'Danh mục phương thức giao hàng',
-  'Danh mục phương thức thanh toán',
-  'Danh mục điều kiện thương mại',
-  'Danh mục quốc gia',
-  'Danh mục nhóm sản phẩm',
-  'Danh mục đơn vị tính',
-  'Danh mục nhóm tiêu chí đánh giá nhà cung cấp',
-  'Danh mục tiêu chí đánh giá nhà cung cấp',
-  'Danh mục template phản hồi báo giá',
-  'Danh mục Maker',
-  'Danh mục nhà cung cấp',
-  'Danh mục sản phẩm'
-]
+const sharedCatalogs = computed(() => [
+  t('databaseIntro.sharedCatalogs.0'),
+  t('databaseIntro.sharedCatalogs.1'),
+  t('databaseIntro.sharedCatalogs.2'),
+  t('databaseIntro.sharedCatalogs.3'),
+  t('databaseIntro.sharedCatalogs.4'),
+  t('databaseIntro.sharedCatalogs.5'),
+  t('databaseIntro.sharedCatalogs.6'),
+  t('databaseIntro.sharedCatalogs.7'),
+  t('databaseIntro.sharedCatalogs.8'),
+  t('databaseIntro.sharedCatalogs.9'),
+  t('databaseIntro.sharedCatalogs.10'),
+  t('databaseIntro.sharedCatalogs.11'),
+  t('databaseIntro.sharedCatalogs.12'),
+  t('databaseIntro.sharedCatalogs.13'),
+  t('databaseIntro.sharedCatalogs.14'),
+  t('databaseIntro.sharedCatalogs.15'),
+  t('databaseIntro.sharedCatalogs.16'),
+  t('databaseIntro.sharedCatalogs.17'),
+  t('databaseIntro.sharedCatalogs.18')
+])
 
-const makerFeatures = [
-  'Quản lý tập trung danh sách nhà sản xuất gắn với Part No.',
-  'Không bắt buộc mỗi Part No. phải có Maker ngay từ đầu',
-  'Cho phép gán Maker cho Part No. khi phát sinh trong quá trình hỏi giá',
-  'Cho phép tạo mới Maker nếu nhà cung cấp phản hồi Maker chưa tồn tại trên hệ thống'
-]
+const makerFeatures = computed(() => [
+  t('databaseIntro.makerFeatures.0'),
+  t('databaseIntro.makerFeatures.1'),
+  t('databaseIntro.makerFeatures.2'),
+  t('databaseIntro.makerFeatures.3')
+])
 
-const supplierSections = [
+const supplierSections = computed(() => [
   {
-    title: 'Đồng bộ và khởi tạo',
+    title: t('databaseIntro.supplierSections.0.title'),
     points: [
-      'Nhà cung cấp được khởi tạo/cập nhật từ BRAVO',
-      'VTI nhận dữ liệu đồng bộ gần như ngay lập tức',
-      'Mã VTI có thể gộp nhiều mã BRAVO theo suffix A/B/C',
-      'Nhà cung cấp mới được tạo ở trạng thái nháp và hoàn thiện hồ sơ trên VTI'
+      t('databaseIntro.supplierSections.0.points.0'),
+      t('databaseIntro.supplierSections.0.points.1'),
+      t('databaseIntro.supplierSections.0.points.2'),
+      t('databaseIntro.supplierSections.0.points.3')
     ]
   },
   {
-    title: 'Thông tin chính',
+    title: t('databaseIntro.supplierSections.1.title'),
     points: [
-      'Mã nhà cung cấp',
-      'Tên nhà cung cấp',
-      'Local/Overseas',
-      'Suffix on BRAVO',
-      'Mã số thuế'
+      t('databaseIntro.supplierSections.1.points.0'),
+      t('databaseIntro.supplierSections.1.points.1'),
+      t('databaseIntro.supplierSections.1.points.2'),
+      t('databaseIntro.supplierSections.1.points.3'),
+      t('databaseIntro.supplierSections.1.points.4')
     ]
   },
   {
-    title: 'Liên hệ và Portal',
+    title: t('databaseIntro.supplierSections.2.title'),
     points: [
-      'Quản lý người liên hệ theo vai trò',
-      'Email không được trùng giữa các liên hệ',
-      'Cấp tài khoản đăng nhập Portal supplier',
-      'Cho phép kích hoạt/khóa tài khoản liên hệ'
+      t('databaseIntro.supplierSections.2.points.0'),
+      t('databaseIntro.supplierSections.2.points.1'),
+      t('databaseIntro.supplierSections.2.points.2'),
+      t('databaseIntro.supplierSections.2.points.3')
     ]
   },
   {
-    title: 'Mua hàng và hồ sơ',
+    title: t('databaseIntro.supplierSections.3.title'),
     points: [
-      'Khai báo thông tin mua hàng mặc định',
-      'Hiển thị hợp đồng nguyên tắc',
-      'Đính kèm hồ sơ nhà cung cấp',
-      'Cho phép upload pdf, xlsx, docx, jpg tối đa 25MB/tệp'
+      t('databaseIntro.supplierSections.3.points.0'),
+      t('databaseIntro.supplierSections.3.points.1'),
+      t('databaseIntro.supplierSections.3.points.2'),
+      t('databaseIntro.supplierSections.3.points.3')
     ]
   }
-]
+])
 
-const productSections = [
+const productSections = computed(() => [
   {
-    title: 'Khởi tạo sản phẩm',
+    title: t('databaseIntro.productSections.0.title'),
     description:
-      'Section PIC tìm kiếm theo Part No., Part Name, Maker; nếu chưa có mã thì phối hợp Admin phòng mua hàng và Buyer để tạo mã quản trị hoặc mã BRAVO trước khi thực hiện PR.',
+      t('databaseIntro.productSections.0.description'),
     icon: 'i-lucide-layout-grid'
   },
   {
-    title: 'Thông tin chung',
+    title: t('databaseIntro.productSections.1.title'),
     description:
-      'Quản lý mã quản trị, mã BRAVO, tên sản phẩm EN/VN, specs, loại sản phẩm, nhóm sản phẩm L4 và đơn vị tính chính.',
+      t('databaseIntro.productSections.1.description'),
     icon: 'i-lucide-info'
   },
   {
-    title: 'Đơn vị tính và quy cách đóng gói',
+    title: t('databaseIntro.productSections.2.title'),
     description:
-      'Cho phép thêm, sửa, xóa đơn vị tính và quy cách đóng gói khi chưa phát sinh giao dịch liên quan trên hệ thống.',
+      t('databaseIntro.productSections.2.description'),
     icon: 'i-lucide-package'
   },
   {
-    title: 'Thông tin phụ',
+    title: t('databaseIntro.productSections.3.title'),
     description:
-      'Lưu kích cỡ, khối lượng và hình ảnh sản phẩm để hỗ trợ nhập liệu và tra cứu nhanh hơn.',
+      t('databaseIntro.productSections.3.description'),
     icon: 'i-lucide-image'
   },
   {
-    title: 'Part No. chi tiết',
+    title: t('databaseIntro.productSections.4.title'),
     description:
-      'Mỗi Part No. thuộc về một cặp Maker - Nhà cung cấp duy nhất để quản lý giá, lead time, MOQ và nguồn nhập.',
+      t('databaseIntro.productSections.4.description'),
     icon: 'i-lucide-tag'
   },
   {
-    title: 'Lịch sử giá',
+    title: t('databaseIntro.productSections.5.title'),
     description:
-      'Lưu đơn vị tính, tiền tệ, đơn giá trước/sau thuế, hiệu lực giá, tham chiếu báo giá và trạng thái còn/hết hiệu lực.',
+      t('databaseIntro.productSections.5.description'),
     icon: 'i-lucide-clock'
   }
-]
+])
 
-const productFields = [
-  'Mã quản trị',
-  'Mã BRAVO (material code)',
-  'Tên sản phẩm (EN/VN)',
-  'Specs',
-  'Loại sản phẩm',
-  'Nhóm sản phẩm (L4)',
-  'Đơn vị tính chính',
-  'Part No.',
-  'Maker',
-  'Nhà cung cấp',
-  'Nguồn nhập',
-  'Lead time',
-  'MOQ'
-]
+const productFields = computed(() => [
+  t('databaseIntro.productFields.0'),
+  t('databaseIntro.productFields.1'),
+  t('databaseIntro.productFields.2'),
+  t('databaseIntro.productFields.3'),
+  t('databaseIntro.productFields.4'),
+  t('databaseIntro.productFields.5'),
+  t('databaseIntro.productFields.6'),
+  t('databaseIntro.productFields.7'),
+  t('databaseIntro.productFields.8'),
+  t('databaseIntro.productFields.9'),
+  t('databaseIntro.productFields.10'),
+  t('databaseIntro.productFields.11'),
+  t('databaseIntro.productFields.12')
+])
 </script>
 
 <template>
@@ -187,17 +189,15 @@ const productFields = [
       <div class="relative overflow-hidden border-b border-default bg-elevated/50 px-6 py-10 sm:px-8 lg:px-10">
         <div class="relative z-10 max-w-4xl">
           <UBadge color="neutral" variant="soft" class="mb-4">
-            DỮ LIỆU CƠ SỞ
+            {{ t('databaseIntro.badge') }}
           </UBadge>
 
           <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
-            Nền tảng master data cho toàn bộ hệ thống mua sắm
+            {{ t('databaseIntro.heroTitle') }}
           </h1>
 
           <p class="mt-4 text-sm leading-6 text-muted sm:text-base">
-            Phân hệ dữ liệu cơ sở quản lý toàn bộ danh mục dùng chung và dữ liệu nền của hệ thống,
-            đặc biệt là Maker, nhà cung cấp và sản phẩm. Đây là lớp dữ liệu quan trọng giúp chuẩn hóa
-            nghiệp vụ, giảm sai lệch đầu vào và hỗ trợ liên kết xuyên suốt giữa các chứng từ.
+            {{ t('databaseIntro.heroDescription') }}
           </p>
 
           <div class="mt-6 flex flex-wrap gap-3">
@@ -207,7 +207,7 @@ const productFields = [
               variant="solid"
               icon="i-lucide-house"
             >
-              Về trang tổng quan
+              {{ t('databaseIntro.backHome') }}
             </UButton>
             <UButton
               to="/pmsx"
@@ -215,7 +215,7 @@ const productFields = [
               variant="outline"
               icon="i-lucide-shopping-cart"
             >
-              Xem PMSX
+              {{ t('databaseIntro.viewPmsx') }}
             </UButton>
           </div>
         </div>
@@ -266,7 +266,7 @@ const productFields = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-list" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Danh mục dùng chung của hệ thống
+            {{ t('databaseIntro.catalogsHeading') }}
           </h2>
         </div>
       </template>
@@ -292,7 +292,7 @@ const productFields = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-hammer" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Quản lý Maker
+            {{ t('databaseIntro.makerHeading') }}
           </h2>
         </div>
       </template>
@@ -318,7 +318,7 @@ const productFields = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-store" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Quản lý nhà cung cấp
+            {{ t('databaseIntro.supplierHeading') }}
           </h2>
         </div>
       </template>
@@ -354,7 +354,7 @@ const productFields = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-box" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Quản lý sản phẩm
+            {{ t('databaseIntro.productHeading') }}
           </h2>
         </div>
       </template>

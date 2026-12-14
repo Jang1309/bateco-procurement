@@ -103,6 +103,7 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('list', [QuoteManagementController::class, 'index']);
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}', [QuoteManagementController::class, 'edit'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}/items', [QuoteManagementController::class, 'editItems'])->whereNumber('id');
+            Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}/supplier-suggestions', [QuoteManagementController::class, 'supplierSuggestions'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION_REQUEST,UPDATE')->put('update', [QuoteManagementController::class, 'update']);
             Route::middleware('internal.fn:QUOTATION_REQUEST,DELETE_LINE')->delete('delete/items', [QuoteManagementController::class, 'deleteItems']);
             Route::middleware('internal.fn:QUOTATION_REQUEST,DELETE_LINE')->delete('delete/{id}/item', [QuoteManagementController::class, 'deleteItem'])->whereNumber('id');

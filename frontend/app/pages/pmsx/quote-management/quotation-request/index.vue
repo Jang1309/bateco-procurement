@@ -109,8 +109,6 @@ const {
   supplierPickerBulkMode,
   supplierPickerShowProductTooltips,
   editItemsSelectedCount,
-  editItemsAssignedTab,
-  editItemsTabCounts,
   editItemsSelectedDeletableCount,
   editItemsRowSelection,
   supplierTaxNosByItemId,
@@ -812,7 +810,7 @@ watch(relatedQuotationsDrawerOpen, (open) => {
         <div ref="tabContentRef" class="flex flex-col gap-3">
           <CommonModal
             v-model:open="supplierPickerOpen"
-            size="md"
+            size="5xl"
             :title="t('quotation.addSupplierTooltip')"
             :show-close="true"
             :dismissible="true"
@@ -864,23 +862,15 @@ watch(relatedQuotationsDrawerOpen, (open) => {
                     >
                       <span class="block max-w-full truncate font-medium text-default">{{ item.label }}</span>
                     </UTooltip>
+                    <span
+                      v-if="item.suffix"
+                      class="block truncate text-xs text-muted"
+                    >{{ item.suffix }}</span>
                   </template>
                 </CommonCommandPalette>
               </div>
             </template>
           </CommonModal>
-
-          <UTabs
-            v-model="editItemsAssignedTab"
-            :items="[
-              { label: t('quotation.itemsTabAll'), value: 'all', badge: editItemsTabCounts.all },
-              { label: t('quotation.itemsTabUnassigned'), value: 'no', badge: editItemsTabCounts.no },
-              { label: t('quotation.itemsTabAssigned'), value: 'yes', badge: editItemsTabCounts.yes }
-            ]"
-            :content="false"
-            variant="link"
-            size="sm"
-          />
 
           <CommonAgGrid
             :pagination="true"

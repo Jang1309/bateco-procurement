@@ -40,7 +40,7 @@ Chạy `composer install` ở backend và `pnpm install --frozen-lockfile` rồi
 
 Cài ClamAV trên máy chạy PHP và cập nhật cơ sở mẫu nhận diện bằng FreshClam. Trên Windows, cài `clamscan.exe` ngoài thư mục web và thư mục lưu tệp người dùng. Trong `backend/.env`, đặt `UPLOAD_SCANNER_PATH="C:/Program Files/ClamAV/clamscan.exe"` theo đường dẫn thực tế, sau đó làm mới cache cấu hình Laravel. Tài khoản chạy PHP cần quyền chạy ClamAV và đọc tệp upload tạm thời. [Tài liệu ClamAV](https://docs.clamav.net/manual/Usage/Scanning.html)
 
-API Procurement trên web và mobile quét tệp tạm trước khi lưu ảnh hoặc tạo lô import. Tệp phải có đúng một dấu chấm trong tên. API trả `422` nếu tệp sai quy tắc hoặc bị ClamAV từ chối, và trả `503` nếu không thể xác nhận tệp sạch. Để kiểm tra trên staging, thử một tệp hợp lệ, một tên như `app.exe.jpg` và một bản sao của [mẫu EICAR](https://www.eicar.org/download-anti-malware-testfile/) đặt tên `scan-test.xlsx` để kiểm tra riêng bước quét nội dung.
+Procurement chỉ nhận tệp trên các tuyến có khai báo quy tắc upload. API quét từng tệp tạm bằng ClamAV trước khi kiểm tra định dạng thật và chuyển cho chức năng nhập Excel hoặc lưu ảnh. Tên tệp phải có đúng một dấu chấm và phần mở rộng thuộc danh sách của tuyến. Tải thư mục áp dụng cùng quy tắc cho từng tệp. API trả `422` nếu tên, định dạng hoặc nội dung không hợp lệ, và trả `503` nếu không xác nhận được tệp sạch. Để kiểm tra trên staging, thử một tệp hợp lệ, một tên như `app.exe.jpg` và một bản sao của [mẫu EICAR](https://www.eicar.org/download-anti-malware-testfile/) đặt tên `scan-test.xlsx` để kiểm tra riêng bước quét nội dung.
 
 Ảnh đại diện nhân sự nhà cung cấp được lưu ở Bateco Auth. Dịch vụ đó cần quét nội dung ảnh ở phía máy chủ trước khi lưu.
 

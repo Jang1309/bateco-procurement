@@ -1,3 +1,4 @@
+import { hasSingleFileExtension } from '~/utils/uploadName'
 import type { TabsItem } from '@nuxt/ui'
 import type {
   CellClickedEvent,
@@ -1794,6 +1795,10 @@ export function useSupplierQuotationPage() {
     const row = selectedRow.value
     const api = replyGridApi.value
     if (!file || !row || !api || api.isDestroyed() || replyTemplateBusy.value || replyReadOnly.value) return
+    if (!hasSingleFileExtension(file.name) || !file.name.toLowerCase().endsWith('.xlsx')) {
+      toast.add({ title: t('uploads.invalidName'), color: 'error', icon: 'i-lucide-circle-alert' })
+      return
+    }
     replyTemplateBusy.value = true
     try {
       replyImportProgress.value = 0

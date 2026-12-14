@@ -235,6 +235,15 @@ class MailService
             ]];
         }
 
+        foreach ($content['raw_attachments'] as $attachment) {
+            $graphMessage['attachments'][] = [
+                '@odata.type' => '#microsoft.graph.fileAttachment',
+                'name' => $attachment['name'],
+                'contentType' => $attachment['options']['mime'] ?? 'application/octet-stream',
+                'contentBytes' => base64_encode($attachment['data']),
+            ];
+        }
+
         if ($cc !== []) {
             $graphMessage['ccRecipients'] = array_map(
                 static fn (string $email): array => ['emailAddress' => ['address' => $email]],
@@ -307,7 +316,7 @@ class MailService
     }
 
     /**
-     * @return array{subject: string, html: string, text: string, logo_path: string|null}
+     * @return array{subject: string, html: string, text: string, logo_path: string|null, raw_attachments: list<array{data: string, name: string, options: array}>}
      */
     private function resolveMailContent(Notification $notification, string $email): array
     {
@@ -344,6 +353,7 @@ class MailService
             'html' => $html,
             'text' => $text,
             'logo_path' => $logoPath,
+            'raw_attachments' => $message->rawAttachments,
         ];
     }
 }

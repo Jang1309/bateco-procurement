@@ -1246,7 +1246,7 @@ class QuotationRepository
      *       moq (từ quotation_items — input của NCC).
      *
      * @param  array<string, mixed>  $filters
-     * @return array{items: list<array<string, mixed>>, total: int}|null null nếu không có quyền
+     * @return array{items: list<array<string, mixed>>, total: int, currency: array{code: string, exchange_rate: ?float}}|null null nếu không có quyền
      */
     public function listItemsForReply(
         int $quotationId,
@@ -1321,7 +1321,13 @@ class QuotationRepository
         $items = $requestService->applyHydratedItemSort($items, $sort, $order, $sortableFields);
         $items = $requestService->appendOriginNames($items);
 
-        return $requestService->paginateHydratedItems($items, $page, $perPage);
+        $currencyCode = $currencyContext['currency_code'];
+        $exchangeRate = $currencyContext['map'][$currencyContext['biz_doc_id_qr']]['exchange_rate'] ?? null;
+
+        return [
+            ...$requestService->paginateHydratedItems($items, $page, $perPage),
+            'currency' => ['code' => $currencyCode, 'exchange_rate' => $currencyCode === 'VND' ? 1.0 : $exchangeRate],
+        ];
     }
 
     public function assignResponder(int $quotationId, int $responderId, string $currencyCode, ?float $currencyRate = null): void
@@ -2368,13 +2374,13 @@ class QuotationRepository
     }
 
     /**
-     * @return array{map: array<string, array{exchange_rate: ?float, is_foreign: bool}>, biz_doc_id_qr: string}
+     * @return array{map: array<string, array{exchange_rate: ?float, is_foreign: bool}>, biz_doc_id_qr: string, currency_code: string}
      */
     public function currencyContextForQuotation(int $quotationId): array
     {
         $bizDocIdQr = trim((string) (DB::connection('procurement')->table('quotations')->where('id', $quotationId)->value('biz_doc_id_qr') ?? ''));
         if ($bizDocIdQr === '') {
-            return ['map' => [], 'biz_doc_id_qr' => ''];
+            return ['map' => [], 'biz_doc_id_qr' => '', 'currency_code' => 'VND'];
         }
 
         $biz = $this->mapBizDocFields([$bizDocIdQr])[$bizDocIdQr] ?? [];
@@ -2390,6 +2396,7 @@ class QuotationRepository
                 ],
             ],
             'biz_doc_id_qr' => $bizDocIdQr,
+            'currency_code' => $isForeign ? $code : 'VND',
         ];
     }
 

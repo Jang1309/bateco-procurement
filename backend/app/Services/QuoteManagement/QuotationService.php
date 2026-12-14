@@ -234,7 +234,7 @@ class QuotationService
     /**
      * Danh sách sản phẩm cần báo giá (hỗ trợ pagination / sort / filter cho AG Grid).
      *
-     * @return array{items: list<array<string, mixed>>, total: int}
+     * @return array{items: list<array<string, mixed>>, total: int, currency: array{code: string, exchange_rate: ?float}}
      */
     public function listQuotationItemsForReply(int $quotationId, int $customerId, array $params = []): array
     {

@@ -1115,6 +1115,8 @@ class QuotationRequestService
                     $this->quoteMailLocale($recipient->language ?? null),
                     $listUrl,
                     $sentByUsername,
+                    quotationId: $quotation['id'],
+                    customerId: $customerId,
                 ),
                 'quotation_sent_supplier_mail_failed',
                 [

@@ -2655,8 +2655,24 @@ export function useQuotationRequestPage() {
       message: t('quotation.cancelQuotationListPopoverHint'),
       show: row => buyerQuotationCanCancel(getQuotationRowStatus(row as SupplierQuotationRow), rfqSavedExpiredDate.value),
       onConfirm: row => openEvaluationTabCancelQuotationModal(row as SupplierQuotationRow)
-    }
+    },
+    extraActions: [{
+      key: 'download-template',
+      icon: 'i-lucide-file-down',
+      tooltip: t('quotation.downloadTemplateTooltip'),
+      // Only while the supplier can still answer: the template holds just the lines open for a reply.
+      show: row => ['pending_response', 'returned'].includes(getQuotationRowStatus(row as SupplierQuotationRow)),
+      onClick: row => void downloadQuotationTemplate(row as SupplierQuotationRow)
+    }]
   }))
+
+  async function downloadQuotationTemplate(row: SupplierQuotationRow) {
+    try {
+      saveQuotationTemplate(await quotationApi.downloadQuotationTemplate(row.id), row.quotation_request_code || editForm.value.code)
+    } catch (err: unknown) {
+      toast.add({ title: getApiErrorDisplay(err) || t('quotation.downloadTemplateFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
+    }
+  }
 
   const quotationItemsGridActions = computed<AgGridActionsConfig>(() => {
     const extraActions: NonNullable<AgGridActionsConfig['extraActions']> = []
@@ -3243,7 +3259,10 @@ export function useQuotationRequestPage() {
             value: supplierCompanyPickerValue(s),
             suffix: [
               ...(s.total > 1 ? [t('quotation.supplierSuggestionLines', { lines: s.lines, total: s.total })] : []),
-              t(`quotation.supplierSuggestion_${s.match}`, { count: s.count, date: formatDate(s.last_date) })
+              t(`quotation.supplierSuggestion_${s.match}`),
+              ...(s.bought > 0 ? [t('quotation.supplierSuggestionBought', { count: s.bought })] : []),
+              ...(s.count > 0 ? [t('quotation.supplierSuggestionAsked', { count: s.count })] : []),
+              t('quotation.supplierSuggestionLast', { date: formatDate(s.last_date) })
             ].join(' · ')
           }))
         }]

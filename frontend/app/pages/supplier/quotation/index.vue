@@ -40,6 +40,11 @@ const {
   selectedRow,
   showSubmitReplyButton,
   submitReply,
+  replyTemplateBusy,
+  replyImportProgress,
+  replyImportErrors,
+  downloadReplyTemplate,
+  importReplyTemplate,
   assignedQuoterLabel,
   currencyRateFieldError,
   selectedCurrency,
@@ -80,6 +85,22 @@ const {
   saveReplyTextFieldModal,
   onListGridReady,
 } = useSupplierQuotationPage()
+
+const importFileInput = ref<HTMLInputElement | null>(null)
+
+function onImportFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  void importReplyTemplate(input.files?.[0])
+  input.value = ''
+}
+
+const importDragOver = ref(false)
+
+function onImportDrop(event: DragEvent) {
+  importDragOver.value = false
+  if (replyReadOnly.value) return
+  void importReplyTemplate(event.dataTransfer?.files?.[0])
+}
 </script>
 
 <template>
@@ -634,7 +655,104 @@ const {
             {{ (row as SupplierQuotationRow).cancel_reason }}
           </div>
 
-          <div class="sq-reply-modal__grid-wrap">
+          <div
+            v-if="!replyReadOnly"
+            class="flex flex-col gap-4 rounded-lg border-2 border-dashed px-5 py-5 transition-colors sm:flex-row sm:items-center"
+            :class="importDragOver ? 'border-primary bg-primary/10' : 'border-accented bg-elevated/40'"
+            @dragover.prevent="importDragOver = true"
+            @dragleave="importDragOver = false"
+            @drop.prevent="onImportDrop"
+          >
+            <div class="flex min-w-0 flex-1 items-center gap-4">
+              <div class="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10">
+                <UIcon
+                  :name="importDragOver ? 'i-lucide-file-down' : 'i-lucide-file-spreadsheet'"
+                  class="size-6 text-primary"
+                />
+              </div>
+              <div class="min-w-0">
+                <p class="text-base font-semibold text-highlighted">
+                  {{ importDragOver ? t('supplierPortal.templateDropNow') : t('supplierPortal.templateTitle') }}
+                </p>
+                <div
+                  v-if="replyImportProgress !== null"
+                  class="mt-2 flex items-center gap-3"
+                >
+                  <UProgress
+                    :model-value="replyImportProgress < 100 ? replyImportProgress : null"
+                    class="w-64 max-w-full"
+                  />
+                  <span class="text-sm font-medium text-primary tabular-nums">
+                    {{ replyImportProgress < 100
+                      ? t('supplierPortal.importUploading', { percent: replyImportProgress })
+                      : t('supplierPortal.importReading') }}
+                  </span>
+                </div>
+                <ol
+                  v-else
+                  class="mt-1 list-decimal ps-4 text-sm text-muted"
+                >
+                  <li>{{ t('supplierPortal.templateStep1') }}</li>
+                  <li>{{ t('supplierPortal.templateStep2') }}</li>
+                  <li>{{ t('supplierPortal.templateStep3') }}</li>
+                </ol>
+              </div>
+            </div>
+            <div class="flex shrink-0 flex-wrap gap-2">
+              <UButton
+                :label="t('supplierPortal.downloadTemplate')"
+                icon="i-lucide-file-down"
+                color="neutral"
+                variant="outline"
+                size="lg"
+                :disabled="replyTemplateBusy"
+                @click="downloadReplyTemplate"
+              />
+              <UButton
+                :label="t('supplierPortal.importTemplate')"
+                icon="i-lucide-file-up"
+                color="primary"
+                size="lg"
+                :loading="replyTemplateBusy"
+                :disabled="replyTemplateBusy || replyItemsLoading"
+                @click="importFileInput?.click()"
+              />
+            </div>
+            <input
+              ref="importFileInput"
+              type="file"
+              accept=".xlsx"
+              class="hidden"
+              @change="onImportFileChange"
+            >
+          </div>
+          <UAlert
+            v-if="replyImportErrors.length > 0"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :title="t('supplierPortal.importErrorsTitle', { count: replyImportErrors.length })"
+            :close="true"
+            @update:open="replyImportErrors.splice(0)"
+          >
+            <template #description>
+              <ul class="list-disc ps-4">
+                <li
+                  v-for="(message, index) in replyImportErrors"
+                  :key="index"
+                >
+                  {{ message }}
+                </li>
+              </ul>
+            </template>
+          </UAlert>
+
+          <div
+            class="sq-reply-modal__grid-wrap"
+            @dragover.prevent="importDragOver = !replyReadOnly"
+            @dragleave="importDragOver = false"
+            @drop.prevent="onImportDrop"
+          >
             <UAlert
               v-if="replyItemsError"
               color="error"

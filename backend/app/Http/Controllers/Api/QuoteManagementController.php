@@ -17,10 +17,12 @@ use App\Http\Requests\QuoteManagement\UpdateQuotationItemRequest;
 use App\Http\Requests\QuoteManagement\UpdateRequest;
 use App\Services\QuoteManagement\QuotationRequestService;
 use App\Services\QuoteManagement\QuotationService;
+use App\Services\QuoteManagement\QuotationTemplateService;
 use App\Services\QuoteManagement\SupplierSuggestionService;
 use App\Services\SupplierAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class QuoteManagementController extends Controller
 {
@@ -333,6 +335,28 @@ class QuoteManagementController extends Controller
         $result = $this->quotationService->listQuotationItemsForReply($id, $customerId, $validated);
 
         return $this->paginatedResponse($result, $validated, __('api.supplier_portal.items_ok'));
+    }
+
+    public function supplierTemplate(Request $request, QuotationTemplateService $templates, int $id): StreamedResponse
+    {
+        return $templates->downloadForSupplier($id, $this->abortUnlessSupplierCustomer($request));
+    }
+
+    public function supplierTemplateRead(Request $request, QuotationTemplateService $templates, int $id): JsonResponse
+    {
+        $customerId = $this->abortUnlessSupplierCustomer($request);
+        $request->validate(['file' => ['required', 'file', 'max:10240']]);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('api.quote_template.read_ok'),
+            'data' => $templates->read($request->file('file'), $id, $customerId),
+        ], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    public function quotationTemplate(Request $request, QuotationTemplateService $templates, int $id): StreamedResponse
+    {
+        return $templates->downloadForInternal($request->user(), $id);
     }
 
     public function respond(RespondToQuotationRequest $request, int $id): JsonResponse

@@ -120,7 +120,8 @@ export function getSupplierBreadcrumbItems(
 
 export function createSupplierLinks(
   t: (key: string) => string,
-  closeMenu?: () => void
+  closeMenu?: () => void,
+  pendingQuotations = 0
 ): NavigationMenuItem[] {
   return [
     {
@@ -139,6 +140,7 @@ export function createSupplierLinks(
       label: t('supplierPortal.quotePageTitle'),
       icon: 'i-lucide-file-text',
       to: '/supplier/quotation',
+      badge: pendingQuotations > 0 ? { label: String(pendingQuotations), color: 'warning' as const, variant: 'solid' as const } : undefined,
       onSelect: closeMenu
     },
     {

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Suggests suppliers for RFQ lines from past Bravo quotation requests (QR).
+ * Suggests suppliers for RFQ lines from past Bravo quotation requests (QR) and purchase orders (PO).
  * Most PR lines have no item code, so the line description is matched too.
  */
 class SupplierSuggestionService
@@ -21,6 +21,9 @@ class SupplierSuggestionService
     /** Below this similarity two descriptions are treated as different goods. */
     private const MIN_SIMILARITY = 0.3;
 
+    /** A supplier we actually bought from beats one we only asked: several are asked, one wins. */
+    private const BOUGHT_WEIGHT = 2.0;
+
     public function __construct(
         private readonly InternalQuoteAccessService $accessService,
         private readonly QuotationRequestService $quotationRequestService,
@@ -28,7 +31,7 @@ class SupplierSuggestionService
 
     /**
      * @param  list<int>  $itemIds
-     * @return list<array{id: int, name: string, match: string, count: int, lines: int, total: int, last_date: string}>
+     * @return list<array{id: int, name: string, match: string, count: int, bought: int, lines: int, total: int, last_date: string}>
      */
     public function suggest(User $user, int $requestId, array $itemIds): array
     {
@@ -84,11 +87,12 @@ class SupplierSuggestionService
 
     /**
      * @param  list<array{code: string, text: string}>  $lines
-     * @param  list<array{supplier: int, doc: string, date: string, code: string, text: string}>  $history
-     * @return array<int, array{match: string, count: int, lines: int, last_date: string}> best supplier first
+     * @param  list<array{supplier: int, doc: string, date: string, code: string, text: string, bought: bool}>  $history
+     * @return array<int, array{match: string, count: int, bought: int, lines: int, last_date: string}> best supplier first
      */
-    public static function rank(array $lines, array $history): array
+    public static function rank(array $lines, array $history, ?string $today = null): array
     {
+        $today = strtotime($today ?? date('Y-m-d'));
         $tokens = [];
         $index = [];
         foreach ($history as $i => $past) {
@@ -124,8 +128,11 @@ class SupplierSuggestionService
                     continue;
                 }
                 $supplier = $past['supplier'];
-                $best[$supplier] = max($best[$supplier] ?? 0, $exact ? 1.5 : $similarity);
-                $found[$supplier]['docs'][$past['doc']] = $past['date'];
+                // Recent history counts more: one year old weighs 2/3, two years 1/2.
+                $ageYears = max(0, $today - strtotime($past['date'])) / (365 * 86400);
+                $value = ($exact ? 1.5 : $similarity) * ($past['bought'] ? self::BOUGHT_WEIGHT : 1) / (1 + $ageYears / 2);
+                $best[$supplier] = max($best[$supplier] ?? 0, $value);
+                $found[$supplier][$past['bought'] ? 'bought' : 'asked'][$past['doc']] = $past['date'];
                 $found[$supplier]['exact'] = ($found[$supplier]['exact'] ?? false) || $exact;
             }
             foreach ($best as $supplier => $value) {
@@ -135,15 +142,17 @@ class SupplierSuggestionService
         }
 
         foreach ($score as $supplier => $value) {
-            $score[$supplier] = $value + 0.05 * min(5, count($found[$supplier]['docs']));
+            $docs = count($found[$supplier]['asked'] ?? []) + count($found[$supplier]['bought'] ?? []);
+            $score[$supplier] = $value + 0.05 * min(5, $docs);
         }
         arsort($score);
 
         return array_map(static fn (array $info): array => [
             'match' => $info['exact'] ? 'code' : 'similar',
-            'count' => count($info['docs']),
+            'count' => count($info['asked'] ?? []),
+            'bought' => count($info['bought'] ?? []),
             'lines' => $info['lines'],
-            'last_date' => max($info['docs']),
+            'last_date' => max([...array_values($info['asked'] ?? []), ...array_values($info['bought'] ?? [])]),
         ], array_replace($score, array_intersect_key($found, $score)));
     }
 
@@ -155,14 +164,23 @@ class SupplierSuggestionService
         return array_values(array_unique($matches[0]));
     }
 
-    /** @return list<array{supplier: int, doc: string, date: string, code: string, text: string}> */
+    /** @return list<array{supplier: int, doc: string, date: string, code: string, text: string, bought: bool}> */
     private function history(): array
     {
-        return Cache::remember('supplier_suggestions:history', self::CACHE_SECONDS, static fn (): array => DB::connection('bravo')
-            ->table(DB::raw('B30BizDocDetail AS d WITH (NOLOCK)'))
+        return Cache::remember('supplier_suggestions:history:v2', self::CACHE_SECONDS, fn (): array => [
+            ...$this->historyFrom('QR', 'B30BizDocDetail', false),
+            ...$this->historyFrom('PO', 'B30BizDocDetailPO', true),
+        ]);
+    }
+
+    /** @return list<array{supplier: int, doc: string, date: string, code: string, text: string, bought: bool}> */
+    private function historyFrom(string $docCode, string $detailTable, bool $bought): array
+    {
+        return DB::connection('bravo')
+            ->table(DB::raw($detailTable.' AS d WITH (NOLOCK)'))
             ->join(DB::raw('B30BizDoc AS h WITH (NOLOCK)'), 'h.BizDocId', '=', 'd.BizDocId')
             ->leftJoin(DB::raw('B20Item AS i WITH (NOLOCK)'), 'i.Id', '=', 'd.ItemId')
-            ->where('h.DocCode', 'QR')
+            ->where('h.DocCode', $docCode)
             ->where('h.IsActive', 1)
             ->where('d.IsActive', 1)
             ->where('h.CustomerId', '>', 0)
@@ -175,9 +193,10 @@ class SupplierSuggestionService
                 'date' => substr((string) $row->DocDate, 0, 10),
                 'code' => trim((string) $row->Code),
                 'text' => trim($row->Name.' '.$row->Specifications),
+                'bought' => $bought,
             ])
             ->filter(static fn (array $row): bool => $row['code'] !== '' || $row['text'] !== '')
             ->values()
-            ->all());
+            ->all();
     }
 }

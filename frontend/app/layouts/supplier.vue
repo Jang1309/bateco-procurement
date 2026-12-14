@@ -4,6 +4,7 @@ import logoBateco from '~/assets/img/logo-circle.png'
 import flagUk from '~/assets/img/united-kingdom.png'
 import flagVietnam from '~/assets/img/vietnam.png'
 import { createSupplierLinks, getSupplierBreadcrumbItems } from '~/utils/sidebarItems'
+import { SUPPLIER_PENDING_QUOTATIONS_KEY, useQuotationManagement } from '~/composables/useQuotationManagement'
 import { useTranslation } from 'i18next-vue'
 
 const route = useRoute()
@@ -84,9 +85,20 @@ watch(open, (isOpen) => {
   }
 })
 
+const quotationApi = useQuotationManagement()
+// Quotations waiting for the supplier: new requests and ones returned for correction.
+const { data: pendingQuotations } = useAsyncData(SUPPLIER_PENDING_QUOTATIONS_KEY, async () => {
+  const totals = await Promise.all(['pending_response', 'returned'].map(status =>
+    quotationApi.listQuotations({ status, page: 1, per_page: 1 })
+      .then(res => res.data?.pagination?.total ?? 0)
+      .catch(() => 0)
+  ))
+  return totals.reduce((sum, n) => sum + n, 0)
+}, { server: false, default: () => 0, watch: [() => route.path] })
+
 const links = computed(() => createSupplierLinks(t, () => {
   open.value = false
-}))
+}, pendingQuotations.value))
 const linksStatic = computed(() => createSupplierLinks(t))
 const hasGroupedLinks = computed(() =>
   links.value.some(item => Array.isArray(item.children) && item.children.length > 0)

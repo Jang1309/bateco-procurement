@@ -213,20 +213,6 @@ class QuotationRepository
     }
 
     /**
-     * @return list<int> quotation_request_item ids of the RFQ that have at least one quotation_item (supplier assigned)
-     */
-    public function itemIdsWithQuotationItemsForRequest(int $requestId): array
-    {
-        return DB::connection('procurement')->table('quotation_items as qi')
-            ->join('quotation_request_items as qri', 'qri.id', '=', 'qi.quotation_request_item_id')
-            ->where('qri.quotation_request_id', $requestId)
-            ->distinct()
-            ->pluck('qi.quotation_request_item_id')
-            ->map(static fn ($id) => (int) $id)
-            ->all();
-    }
-
-    /**
      * Map [quotation_request_item_id => [company_code, ...]] cho nhiều items.
      * Dùng để hiển thị nhà cung cấp đã được chọn cho từng sản phẩm.
      *

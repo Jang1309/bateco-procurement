@@ -1,143 +1,145 @@
 <script setup lang="ts">
+import { useTranslation } from 'i18next-vue'
+
 definePageMeta({
   layout: 'default',
   middleware: 'auth'
 })
 
-useHead({
-  title: 'Tổng quan hệ thống Bateco Suppliers'
-})
+const { t } = useTranslation()
 
-const systems = [
+useHead(() => ({ title: t('overviewIntro.pageTitle') }))
+
+const systems = computed(() => [
   {
-    title: 'PMSX',
-    subtitle: 'Phân hệ quản lý mua hàng',
+    title: t('overviewIntro.systems.0.title'),
+    subtitle: t('overviewIntro.systems.0.subtitle'),
     description:
-      'Quản lý xuyên suốt nghiệp vụ mua sắm từ yêu cầu hỏi hàng, PR, RFQ, báo giá, so sánh lựa chọn nhà cung cấp, đơn mua hàng, giao hàng, thanh toán và báo cáo.',
+      t('overviewIntro.systems.0.description'),
     icon: 'i-lucide-shopping-cart',
     to: '/pmsx',
     functions: [
-      'Yêu cầu hỏi hàng',
-      'PR',
-      'RFQ',
-      'Báo giá',
-      'Quotation review / Purchasing',
-      'Đơn hàng mua',
-      'Biên bản giao hàng',
-      'Đề nghị thanh toán'
+      t('overviewIntro.systems.0.functions.0'),
+      t('overviewIntro.systems.0.functions.1'),
+      t('overviewIntro.systems.0.functions.2'),
+      t('overviewIntro.systems.0.functions.3'),
+      t('overviewIntro.systems.0.functions.4'),
+      t('overviewIntro.systems.0.functions.5'),
+      t('overviewIntro.systems.0.functions.6'),
+      t('overviewIntro.systems.0.functions.7')
     ]
   },
   {
-    title: 'Dữ liệu cơ sở',
-    subtitle: 'Master data dùng chung',
+    title: t('overviewIntro.systems.1.title'),
+    subtitle: t('overviewIntro.systems.1.subtitle'),
     description:
-      'Quản trị toàn bộ dữ liệu nền như maker, nhà cung cấp, sản phẩm, đơn vị tính, nhóm sản phẩm, tiền tệ và các danh mục dùng chung phục vụ hệ thống.',
+      t('overviewIntro.systems.1.description'),
     icon: 'i-lucide-database',
     to: '/database',
     functions: [
-      'Danh mục phòng ban',
-      'Danh mục người dùng',
-      'Danh mục công ty',
-      'Đơn vị tiền tệ và tỷ giá',
-      'Maker',
-      'Nhà cung cấp',
-      'Sản phẩm'
+      t('overviewIntro.systems.1.functions.0'),
+      t('overviewIntro.systems.1.functions.1'),
+      t('overviewIntro.systems.1.functions.2'),
+      t('overviewIntro.systems.1.functions.3'),
+      t('overviewIntro.systems.1.functions.4'),
+      t('overviewIntro.systems.1.functions.5'),
+      t('overviewIntro.systems.1.functions.6')
     ]
   },
   {
-    title: 'Thiết lập hệ thống',
-    subtitle: 'Phân quyền và vận hành',
+    title: t('overviewIntro.systems.2.title'),
+    subtitle: t('overviewIntro.systems.2.subtitle'),
     description:
-      'Thiết lập người dùng, phân quyền truy cập, đơn vị cơ sở, ngôn ngữ hiển thị và các quy tắc vận hành, duyệt và kiểm soát trên hệ thống.',
+      t('overviewIntro.systems.2.description'),
     icon: 'i-lucide-settings',
     to: '/system-setup',
     functions: [
-      'Tài khoản nội bộ và khác',
-      'Phân quyền theo phòng ban / chức vụ / chức năng',
-      'Đơn vị cơ sở',
-      'Ngôn ngữ hệ thống',
-      'Luồng phê duyệt',
-      'Kiểm soát vận hành',
-      'Kết nối Portal và RPA'
+      t('overviewIntro.systems.2.functions.0'),
+      t('overviewIntro.systems.2.functions.1'),
+      t('overviewIntro.systems.2.functions.2'),
+      t('overviewIntro.systems.2.functions.3'),
+      t('overviewIntro.systems.2.functions.4'),
+      t('overviewIntro.systems.2.functions.5'),
+      t('overviewIntro.systems.2.functions.6')
     ]
   }
-]
+])
 
-const highlights = [
+const highlights = computed(() => [
   {
-    title: 'Tập trung quy trình',
+    title: t('overviewIntro.highlights.0.title'),
     description:
-      'Toàn bộ hoạt động mua sắm được tổ chức trên một nền tảng thống nhất, giảm thao tác rời rạc giữa các bộ phận.',
+      t('overviewIntro.highlights.0.description'),
     icon: 'i-lucide-layout-dashboard'
   },
   {
-    title: 'Chuẩn hóa dữ liệu',
+    title: t('overviewIntro.highlights.1.title'),
     description:
-      'Dữ liệu maker, nhà cung cấp, sản phẩm và các danh mục dùng chung được quản lý đồng bộ để hỗ trợ nhập liệu chính xác.',
+      t('overviewIntro.highlights.1.description'),
     icon: 'i-lucide-sliders-horizontal'
   },
   {
-    title: 'Kiểm soát phân quyền',
+    title: t('overviewIntro.highlights.2.title'),
     description:
-      'Phân quyền theo phòng ban, chức vụ và chức năng; mỗi user chỉ thấy module và thao tác được cấp.',
+      t('overviewIntro.highlights.2.description'),
     icon: 'i-lucide-badge-check'
   }
-]
+])
 
-const implementation = [
+const implementation = computed(() => [
   {
-    title: 'PMSx',
-    detail: 'Quản lý mua hàng',
+    title: t('overviewIntro.implementation.0.title'),
+    detail: t('overviewIntro.implementation.0.detail'),
     icon: 'i-lucide-shopping-cart'
   },
   {
-    title: 'Portal',
-    detail: 'Cổng làm việc cho nhà cung cấp Bateco Suppliers',
+    title: t('overviewIntro.implementation.1.title'),
+    detail: t('overviewIntro.implementation.1.detail'),
     icon: 'i-lucide-globe'
   },
   {
-    title: 'RPA',
-    detail: 'Tích hợp BRAVO cho nghiệp vụ mua hàng',
+    title: t('overviewIntro.implementation.2.title'),
+    detail: t('overviewIntro.implementation.2.detail'),
     icon: 'i-lucide-refresh-cw'
   }
-]
+])
 
-const overviewStats = [
+const overviewStats = computed(() => [
   {
     value: '03',
-    label: 'Nhóm nền tảng triển khai'
+    label: t('overviewIntro.overviewStats.0.label')
   },
   {
     value: '01',
-    label: 'Đơn vị cơ sở vận hành'
+    label: t('overviewIntro.overviewStats.1.label')
   },
   {
     value: '03',
-    label: 'Ngôn ngữ hiển thị'
+    label: t('overviewIntro.overviewStats.2.label')
   },
   {
-    value: 'Tập trung',
-    label: 'Dữ liệu và quy trình thống nhất'
+    value: t('overviewIntro.overviewStats.3.value'),
+    label: t('overviewIntro.overviewStats.3.label')
   }
-]
+])
 
-const quickLinks = [
+const quickLinks = computed(() => [
   {
-    title: 'Xem phân hệ PMSX',
+    title: t('overviewIntro.quickLinks.0.title'),
     to: '/pmsx',
     icon: 'i-lucide-shopping-cart'
   },
   {
-    title: 'Xem dữ liệu cơ sở',
+    title: t('overviewIntro.quickLinks.1.title'),
     to: '/database',
     icon: 'i-lucide-database'
   },
   {
-    title: 'Xem thiết lập hệ thống',
+    title: t('overviewIntro.quickLinks.2.title'),
     to: '/system-setup',
     icon: 'i-lucide-settings'
   }
-]
+])
 </script>
 
 <template>
@@ -158,13 +160,11 @@ const quickLinks = [
           </UBadge>
 
           <h1 class="text-2xl font-semibold tracking-tight text-highlighted sm:text-3xl">
-            Tổng quan hệ thống quản lý mua sắm, dữ liệu và vận hành
+            {{ t('overviewIntro.heroTitle') }}
           </h1>
 
           <p class="mt-4 text-sm leading-6 text-muted sm:text-base">
-            Hệ thống được triển khai cho Bateco Suppliers nhằm số hóa toàn bộ chuỗi nghiệp vụ mua hàng,
-            đồng thời chuẩn hóa dữ liệu nền, thiết lập phân quyền và kết nối quy trình nội bộ
-            với Portal nhà cung cấp và tích hợp BRAVO.
+            {{ t('overviewIntro.heroDescription') }}
           </p>
 
           <div class="mt-6 flex flex-wrap gap-3">
@@ -174,7 +174,7 @@ const quickLinks = [
               variant="solid"
               icon="i-lucide-arrow-right"
             >
-              Mở phân hệ PMSX
+              {{ t('overviewIntro.openPmsx') }}
             </UButton>
             <UButton
               to="/database"
@@ -182,7 +182,7 @@ const quickLinks = [
               variant="outline"
               icon="i-lucide-database"
             >
-              Xem dữ liệu cơ sở
+              {{ t('overviewIntro.viewDatabase') }}
             </UButton>
           </div>
         </div>
@@ -234,7 +234,7 @@ const quickLinks = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-building-2" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Phạm vi triển khai
+            {{ t('overviewIntro.scopeHeading') }}
           </h2>
         </div>
       </template>
@@ -296,7 +296,7 @@ const quickLinks = [
                 variant="soft"
                 icon="i-lucide-arrow-right"
               >
-                Xem chi tiết
+                {{ t('overviewIntro.viewDetails') }}
               </UButton>
             </div>
           </div>
@@ -327,7 +327,7 @@ const quickLinks = [
         <div class="flex items-center gap-3">
           <UIcon name="i-lucide-languages" class="h-5 w-5 text-primary-500" />
           <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-            Vận hành hệ thống
+            {{ t('overviewIntro.operationsHeading') }}
           </h2>
         </div>
       </template>
@@ -335,28 +335,28 @@ const quickLinks = [
       <div class="grid gap-4 md:grid-cols-3">
         <div class="rounded-lg bg-gray-50 p-4 dark:bg-gray-900">
           <p class="font-semibold text-gray-900 dark:text-white">
-            Đơn vị cơ sở
+            {{ t('overviewIntro.baseUnitTitle') }}
           </p>
           <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-            Hệ thống tổ chức dữ liệu theo đơn vị cơ sở độc lập để kiểm soát dữ liệu phát sinh riêng biệt.
+            {{ t('overviewIntro.baseUnitDescription') }}
           </p>
         </div>
 
         <div class="rounded-lg bg-gray-50 p-4 dark:bg-gray-900">
           <p class="font-semibold text-gray-900 dark:text-white">
-            Ngôn ngữ
+            {{ t('overviewIntro.languageTitle') }}
           </p>
           <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-            Hỗ trợ hiển thị tiếng Việt, tiếng Anh và tiếng Nhật để phù hợp môi trường vận hành đa ngôn ngữ.
+            {{ t('overviewIntro.languageDescription') }}
           </p>
         </div>
 
         <div class="rounded-lg bg-gray-50 p-4 dark:bg-gray-900">
           <p class="font-semibold text-gray-900 dark:text-white">
-            Phân quyền
+            {{ t('overviewIntro.permissionTitle') }}
           </p>
           <p class="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-            Quản lý quyền theo phòng ban → phân hệ, phòng ban + chức vụ → module và người dùng → chức năng.
+            {{ t('overviewIntro.permissionDescription') }}
           </p>
         </div>
       </div>
@@ -373,16 +373,15 @@ const quickLinks = [
         <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div class="max-w-3xl">
             <UBadge color="primary" variant="soft" class="mb-3">
-              Điều hướng nhanh
+              {{ t('overviewIntro.quickNav') }}
             </UBadge>
 
             <h2 class="text-xl font-bold text-gray-900 dark:text-white sm:text-2xl">
-              Truy cập nhanh các trang giới thiệu của hệ thống
+              {{ t('overviewIntro.quickNavTitle') }}
             </h2>
 
             <p class="mt-3 text-sm leading-6 text-gray-600 dark:text-gray-300">
-              Sử dụng các trang giới thiệu để trình bày phạm vi dự án, phân hệ PMSX,
-              dữ liệu cơ sở và thiết lập vận hành nội bộ.
+              {{ t('overviewIntro.quickNavDescription') }}
             </p>
           </div>
 

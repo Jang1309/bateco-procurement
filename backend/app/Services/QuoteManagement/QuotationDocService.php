@@ -4,6 +4,7 @@ namespace App\Services\QuoteManagement;
 
 use App\Models\QuotationStatus;
 use App\Repositories\QuoteManagement\QuotationDocRepository;
+use App\Repositories\QuoteManagement\QuotationRepository;
 use App\Repositories\RequestInquiryRepository;
 use App\Services\PrDocumentService;
 use Illuminate\Support\Facades\DB;

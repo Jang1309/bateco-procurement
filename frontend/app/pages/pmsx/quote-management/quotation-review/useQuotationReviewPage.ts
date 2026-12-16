@@ -187,6 +187,40 @@ export function useQuotationReviewPage() {
     ]
   })
 
+  const quickView = useListQuickView<QuotationReviewListRow, QuotationReviewItemDetail>({
+    rowId: row => row.id,
+    load: async (row) => {
+      const items = (await reviewApi.getDetail(row.id)).data?.items ?? []
+      return { items, total: items.length }
+    }
+  })
+  const quickViewColumnDefs = computed<ColDef<QuotationReviewItemDetail>[]>(() => {
+    void intlLocale.value
+    const column = (
+      headerName: string,
+      value: (item: QuotationReviewItemDetail) => unknown
+    ): ColDef<QuotationReviewItemDetail> => ({
+      headerName,
+      headerTooltip: headerName,
+      valueGetter: ({ data }) => data ? String(value(data) ?? '') : '',
+      tooltipValueGetter: ({ value }) => String(value ?? '')
+    })
+    const supplier = (item: QuotationReviewItemDetail, quotationItemId?: number | null) => {
+      const candidate = item.candidates.find(c => c.quotation_item_id === quotationItemId)
+      return candidate?.company_name || candidate?.company_code
+    }
+    return [
+      column(colLabel('item_code'), item => item.item_code),
+      column(colLabel('item_name'), item => item.item_name),
+      column(colLabel('unit'), item => item.unit),
+      column(t('common.quantity'), item => formatNumber(item.quantity)),
+      column(t('quotationReview.summaryCandidates'), item => item.candidates.length),
+      column(t('quotationReview.quickViewRecommended'), item => supplier(item, item.recommended_quotation_item_id)),
+      column(t('quotationReview.summarySelected'), item => supplier(item, item.selected_quotation_item_id)),
+      column(t('quotationReview.fieldSelectionReason'), item => item.remark)
+    ]
+  })
+
   const workModalOpen = ref(false)
   const workReviewId = ref<number | null>(null)
   const workMode = ref<QuotationReviewWorkMode>('view')
@@ -1299,6 +1333,8 @@ export function useQuotationReviewPage() {
     selectedStatusItem,
     statusSelectWidthCh,
     columnDefs,
+    quickView,
+    quickViewColumnDefs,
     getRowId,
     gridActions,
     gridCreate,

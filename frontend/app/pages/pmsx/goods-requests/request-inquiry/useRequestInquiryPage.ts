@@ -460,6 +460,15 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     ]
   })
   
+  const quickView = useListQuickView<RequestInquiryRow, RequestInquiryDetailRow>({
+    rowId: resolveBizDocId,
+    load: async (row) => {
+      const res = await requestInquiryApi.listItems(resolveBizDocId(row)!, { page: 1, per_page: 200 })
+      const items = res.data?.items ?? []
+      return { items, total: res.data?.pagination?.total ?? items.length }
+    }
+  })
+
   function getDetailRowId(params: { data?: RequestInquiryDetailRow }): string {
     const row = params.data
     if (!row) return ''
@@ -1237,6 +1246,7 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
     onListFilterChanged,
     detailGridActions,
     detailColumnDefs,
+    quickView,
     getDetailRowId,
     onDetailGridReady,
     onDetailFilterChanged,

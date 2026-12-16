@@ -1214,6 +1214,9 @@ class QuotationRepository
                 'qi.lead_time_days',
                 'qi.origin',
                 'qi.manufacturer',
+                'qi.invoice_item_name',
+                'qi.quote_valid_until',
+                'qi.supplier_unit',
             ])
             ->selectRaw($itemStatusSelect)
             ->selectRaw($itemStatusLabelSelect)
@@ -1299,6 +1302,9 @@ class QuotationRepository
                 'qi.lead_time_days',
                 'qi.origin',
                 'qi.manufacturer',
+                'qi.invoice_item_name',
+                'qi.quote_valid_until',
+                'qi.supplier_unit',
             ])
             ->selectRaw($itemStatusSelect)
             ->selectRaw($itemStatusLabelSelect)
@@ -1439,12 +1445,20 @@ class QuotationRepository
                 $update['lead_time_days'] = null;
                 $update['origin'] = null;
                 $update['manufacturer'] = null;
+                $update['invoice_item_name'] = null;
+                $update['quote_valid_until'] = null;
+                $update['supplier_unit'] = null;
             } else {
                 $update['lead_time_days'] = $item['lead_time_days'] ?? null;
                 $origin = strtoupper(trim((string) ($item['origin'] ?? '')));
                 $update['origin'] = $origin !== '' ? $origin : null;
                 $manufacturer = trim((string) ($item['manufacturer'] ?? ''));
                 $update['manufacturer'] = $manufacturer !== '' ? $manufacturer : null;
+                $update['quote_valid_until'] = $item['quote_valid_until'] ?? null;
+                $supplierUnit = trim((string) ($item['unit'] ?? ''));
+                $update['supplier_unit'] = $supplierUnit !== '' ? $supplierUnit : null;
+                $invoiceItemName = trim((string) ($item['invoice_item_name'] ?? ''));
+                $update['invoice_item_name'] = $invoiceItemName !== '' ? $invoiceItemName : null;
             }
 
             DB::connection('procurement')->table('quotation_items')
@@ -1493,6 +1507,7 @@ class QuotationRepository
             ->where('id', $quotationId)
             ->update([
                 'responder' => $responderId,
+                'payment_terms_note' => trim((string) ($header['payment_terms_note'] ?? '')) ?: null,
                 'updated_at' => $now,
             ]);
     }
@@ -2044,12 +2059,36 @@ class QuotationRepository
         ];
     }
 
+    /** Bravo only takes payment terms from its own list, so terms the supplier typed go at the end of the description. */
+    public static function descriptionWithPaymentNote(string $description, ?string $note): string
+    {
+        $description = trim($description);
+        $note = trim((string) preg_replace('/\s+/u', ' ', (string) $note));
+        if ($note === '') {
+            return $description;
+        }
+
+        return ($description === '' ? '' : $description.' | ').'Thanh toán: '.$note;
+    }
+
+    /** PMSX shows the typed terms in their own field, and the supplier's next reply would otherwise add them twice. */
+    public static function descriptionWithoutPaymentNote(string $description, ?string $note): string
+    {
+        $description = trim($description);
+        $suffix = self::descriptionWithPaymentNote('', $note);
+        if ($suffix === '' || $description === $suffix) {
+            return $suffix === '' ? $description : '';
+        }
+
+        return str_ends_with($description, ' | '.$suffix) ? substr($description, 0, -strlen(' | '.$suffix)) : $description;
+    }
+
     private static function mapSupplierHeaderToBravoFields(array $header): array
     {
         $fields = [];
 
         if (array_key_exists('description', $header)) {
-            $fields['Description'] = trim((string) $header['description']);
+            $fields['Description'] = self::descriptionWithPaymentNote((string) $header['description'], $header['payment_terms_note'] ?? null);
         }
         if (array_key_exists('payment_terms_code', $header)) {
             $fields['PaymentTermsCode'] = trim((string) $header['payment_terms_code']);
@@ -2205,6 +2244,21 @@ class QuotationRepository
         }
 
         return $map;
+    }
+
+    /**
+     * Payment terms the supplier typed. Bravo has no field for them; it only gets a copy in the description.
+     *
+     * @param  list<string>  $bizDocIds
+     * @return array<string, string>
+     */
+    public function paymentTermsNotes(array $bizDocIds): array
+    {
+        return DB::connection('procurement')->table('quotations')
+            ->whereIn('biz_doc_id_qr', $bizDocIds)
+            ->whereNotNull('payment_terms_note')
+            ->pluck('payment_terms_note', 'biz_doc_id_qr')
+            ->all();
     }
 
     /** @param  array<string, mixed>  $fields */
@@ -2475,6 +2529,7 @@ class QuotationRepository
             static fn (array $row) => (string) ($row['biz_doc_id_qr'] ?? ''),
             $rows
         ));
+        $paymentNotes = $this->paymentTermsNotes(array_keys($bizMap));
         $userIds = [];
         foreach ($rows as $row) {
             $userIds[] = (int) ($row['person_in_charge_user_id'] ?? 0);
@@ -2482,7 +2537,7 @@ class QuotationRepository
         }
         $usernames = User::usernamesByIds($userIds);
 
-        return array_map(function (array $row) use ($bizMap, $usernames): array {
+        return array_map(function (array $row) use ($bizMap, $usernames, $paymentNotes): array {
             $bizDocId = trim((string) ($row['biz_doc_id_qr'] ?? ''));
             $biz = $bizMap[$bizDocId] ?? [
                 'customer_id' => 0,
@@ -2506,7 +2561,7 @@ class QuotationRepository
             ];
 
             $docNo = (string) ($biz['doc_no'] ?? '');
-            $description = trim((string) ($biz['description'] ?? ''));
+            $description = self::descriptionWithoutPaymentNote((string) ($biz['description'] ?? ''), $paymentNotes[$bizDocId] ?? null);
             $statusSlug = trim((string) ($row['status'] ?? ''));
             $cancelReason = $statusSlug === QuotationStatus::SLUG_CANCELLED && $description !== ''
                 ? $description
@@ -2522,6 +2577,7 @@ class QuotationRepository
                 'description' => $description,
                 'cancel_reason' => $cancelReason,
                 'payment_terms_code' => $biz['payment_terms_code'] ?? '',
+                'payment_terms_note' => $paymentNotes[$bizDocId] ?? null,
                 'ship_via_code' => $biz['ship_via_code'] ?? '',
                 'freight_terms_code' => $biz['freight_terms_code'] ?? '',
                 'fob_point_code' => $biz['fob_point_code'] ?? '',

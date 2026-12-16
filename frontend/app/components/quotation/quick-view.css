@@ -1,0 +1,23 @@
+@import "../../assets/css/main.css" reference;
+
+/* The scrolling page body keeps the picked row above the quick view. */
+.dashboard-main .overflow-y-auto:has(.qr-quick-view) {
+  --qr-quick-view-height: clamp(18rem, 45vh, 34rem);
+  scroll-padding-bottom: calc(var(--qr-quick-view-height) + 2.5rem);
+}
+
+/* The list keeps its natural height; the quick view takes the rest of the screen. */
+div:has(> .qr-quick-view) {
+  flex: 1 0 auto;
+}
+
+div:has(> .qr-quick-view) > .ag-grid-shell {
+  flex: none;
+  height: auto;
+}
+
+/* Stays in view at the bottom while a list longer than the screen scrolls. */
+.qr-quick-view {
+  @apply sticky bottom-0 z-20 mt-4 flex flex-col gap-3 rounded-lg border border-default bg-default p-4 shadow-lg;
+  flex: 1 0 var(--qr-quick-view-height);
+}

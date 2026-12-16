@@ -70,7 +70,7 @@ return [
         'steps' => [
             'Đăng nhập :system.',
             'Vào menu Báo giá.',
-            'Tìm báo giá theo mã bên dưới và mở chi tiết. Nhập phản hồi trực tiếp hoặc tải lên file Excel đã điền, rồi nhấn Gửi phản hồi.',
+            'Tìm báo giá theo mã bên dưới và mở chi tiết. Nhập phản hồi trực tiếp hoặc điền một trong hai file Excel đính kèm (tiếng Việt hoặc tiếng Anh) và tải lên, rồi nhấn Gửi phản hồi.',
         ],
         'cta' => 'Mở trang Báo giá',
         'note' => 'User nào gửi phản hồi sẽ được ghi là người báo giá.',

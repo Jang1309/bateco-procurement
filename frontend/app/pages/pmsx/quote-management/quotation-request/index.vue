@@ -47,6 +47,8 @@ const {
   statusTabItems,
   activeStatusTab,
   listColumnDefs,
+  quickView,
+  quickViewColumnDefs,
   gridCreate,
   gridActions,
   createActiveStep,
@@ -218,6 +220,9 @@ const {
   onItemPickerUpdateOpen,
   applyItemPickerSelection,
   editItemColumnDefs,
+  editSourceDocs,
+  activeSourceDocCode,
+  toggleSourceDocFilter,
   expiredDateValueModel,
   quotationExpiredDateValueModel,
   editItemsGridActions,
@@ -399,6 +404,7 @@ watch(relatedQuotationsDrawerOpen, (open) => {
 <template>
   <div class="qr-page">
     <CommonAgGrid
+      v-bind="quickView.grid"
       :pagination="true"
       :filters="true"
       :sortable="true"
@@ -579,6 +585,14 @@ watch(relatedQuotationsDrawerOpen, (open) => {
         </div>
       </template>
     </CommonAgGrid>
+
+    <QuotationQuickView
+      v-if="quickView.row"
+      :view="quickView"
+      :code="String(quickView.row.quotation_request_code ?? '')"
+      :subtitle="Array.isArray(quickView.row.source_codes) && quickView.row.source_codes.length ? `${t('quotation.columnSourceCode')}: ${quickView.row.source_codes.join(', ')}` : undefined"
+      :column-defs="quickViewColumnDefs"
+    />
   </div>
 
   <CommonModal
@@ -805,6 +819,76 @@ watch(relatedQuotationsDrawerOpen, (open) => {
               </template>
             </div>
           </div>
+        </UCard>
+
+        <UCard
+          v-if="editSourceDocs.length > 0"
+          :ui="{ body: 'p-0 sm:p-0' }"
+        >
+          <template #header>
+            <p class="text-sm font-semibold text-highlighted">
+              {{ t('quotation.sourceDocsTitle', { count: editSourceDocs.length }) }}
+            </p>
+          </template>
+          <!-- About three blocks tall, with the next one peeking out, so many sources never push the item grid away -->
+          <ul class="max-h-80 divide-y divide-default overflow-y-auto">
+            <li
+              v-for="doc in editSourceDocs"
+              :key="doc.code"
+              class="relative space-y-3 px-4 py-3"
+              :class="doc.code && activeSourceDocCode === doc.code ? 'bg-primary/10' : ''"
+            >
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span class="text-sm font-semibold text-primary">{{ doc.code || '—' }}</span>
+                <span class="text-sm font-semibold text-highlighted">{{ doc.projectName || '—' }}</span>
+                <!-- after:inset-0 stretches the button so the whole block is clickable -->
+                <UButton
+                  v-if="doc.code && (editSourceDocs.length > 1 || activeSourceDocCode === doc.code)"
+                  class="ms-auto after:absolute after:inset-0"
+                  size="xs"
+                  color="primary"
+                  :variant="activeSourceDocCode === doc.code ? 'solid' : 'soft'"
+                  :icon="activeSourceDocCode === doc.code ? 'i-lucide-filter-x' : 'i-lucide-filter'"
+                  :label="t(activeSourceDocCode === doc.code ? 'quotation.sourceDocFilterClear' : 'quotation.sourceDocFilter')"
+                  @click="toggleSourceDocFilter(doc.code)"
+                />
+              </div>
+              <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-[2fr_3fr_auto_auto]">
+                <div>
+                  <dt class="text-xs text-muted">
+                    {{ colLabel('customer_name') }}
+                  </dt>
+                  <dd class="mt-0.5 text-highlighted">
+                    {{ doc.customerName || '—' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-xs text-muted">
+                    {{ colLabel('request_description') }}
+                  </dt>
+                  <dd class="mt-0.5 text-highlighted">
+                    {{ doc.description || '—' }}
+                  </dd>
+                </div>
+                <div class="whitespace-nowrap">
+                  <dt class="text-xs text-muted">
+                    {{ colLabel('estimated_quotation_date') }}
+                  </dt>
+                  <dd class="mt-0.5 text-highlighted">
+                    {{ formatDate(doc.quoteBy) || '—' }}
+                  </dd>
+                </div>
+                <div class="whitespace-nowrap">
+                  <dt class="text-xs text-muted">
+                    {{ colLabel('estimated_time_delivery') }}
+                  </dt>
+                  <dd class="mt-0.5 text-highlighted">
+                    {{ formatDate(doc.deliverBy) || '—' }}
+                  </dd>
+                </div>
+              </dl>
+            </li>
+          </ul>
         </UCard>
 
         <div ref="tabContentRef" class="flex flex-col gap-3">
@@ -1205,6 +1289,11 @@ watch(relatedQuotationsDrawerOpen, (open) => {
                     </div>
                   </div>
                 </UCard>
+
+                <QuotationAttachments
+                  :quotation-id="focusQuotation.id"
+                  scope="internal"
+                />
 
                 <CommonModal
                   v-model:open="itemPickerOpen"

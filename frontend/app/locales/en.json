@@ -989,6 +989,8 @@
     "columnNoQuoteReason": "No-quote reason",
     "columnNoQuoteReasonInternal": "Supplier no-quote reason",
     "columnReturnReason": "Return reason",
+    "assignedSuppliers": "Assigned suppliers",
+    "columnSource": "Source",
     "columnReturnReasonSupplier": "Buyer return reason",
     "compareSupplierDetailTitle": "Product quote information from supplier",
     "completeBlockedHint": "Cannot complete yet — some quotations or lines are still awaiting a response.",

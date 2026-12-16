@@ -13,6 +13,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Conditional;
 use PhpOffice\PhpSpreadsheet\Style\Protection;
+use PhpOffice\PhpSpreadsheet\Worksheet\Drawing;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -82,6 +83,15 @@ class QuotationTemplateService
 
     private const MAX_ROWS = 2000;
 
+    /** Rows above hold the branded header; files issued before it have the table header on row 1. */
+    private const HEADER_ROW = 10;
+
+    private const FIRST_ROW = self::HEADER_ROW + 1;
+
+    private const NAVY = '1F3864';
+
+    private const GOLD = 'C8A22C';
+
     public function __construct(
         private readonly QuotationService $quotationService,
         private readonly QuotationRequestService $requestService,
@@ -136,7 +146,30 @@ class QuotationTemplateService
             static fn (array $item): bool => (bool) ($item['can_respond'] ?? false)
         ));
 
-        return $this->build($quotationId, $items, $locale, $quotation['currency']);
+        return $this->build($quotationId, $items, $locale, $quotation['currency'], $this->headerInfo($quotationId, $customerId));
+    }
+
+    /** @return array<string, string> */
+    private function headerInfo(int $quotationId, int $customerId): array
+    {
+        $row = $this->quotationService->findForSupplier($quotationId, $customerId) ?? [];
+        $date = static fn (mixed $value): string => ($time = strtotime((string) $value)) ? date('d/m/Y', $time) : '';
+        try {
+            $name = (string) DB::connection('bravo')->table(DB::raw('B20Customer WITH (NOLOCK)'))->where('Id', $customerId)->value('Name');
+        } catch (Throwable) {
+            // The supplier name only decorates the header; never fail the file for it.
+            $name = '';
+        }
+        $code = trim((string) ($row['company_code'] ?? ''));
+
+        return [
+            'request_code' => (string) ($row['quotation_request_code'] ?? ''),
+            'quotation_code' => (string) ($row['quotation_code'] ?? ''),
+            // Bravo names often already start with the tax code.
+            'supplier' => $code === '' || str_contains($name, $code) ? trim($name) : trim($name.' ('.$code.')'),
+            'deadline' => $date($row['expired_date'] ?? null),
+            'person_in_charge' => (string) ($row['person_in_charge_username'] ?? ''),
+        ];
     }
 
     public function downloadForInternal(User $user, int $quotationId): StreamedResponse
@@ -168,10 +201,9 @@ class QuotationTemplateService
         $sheet = $book->getSheet(0);
         abort_unless(trim((string) $sheet->getCell('A1')->getValue()) === 'ID:'.$quotationId, 422, __('api.quote_template.wrong_file'));
         // An inserted or deleted column would shift prices into the wrong field, so headers must match exactly.
-        $headers = array_map(static fn ($v): string => trim((string) $v), $sheet->rangeToArray('B1:AC1', null, false, false, true)[1]);
         $previousDomestic = self::DOMESTIC_COLUMNS + ['T' => 'status', 'U' => 'return_reason'];
         $previousForeign = self::FOREIGN_COLUMNS + ['V' => 'status', 'W' => 'return_reason'];
-        $columns = match (true) {
+        $layoutOf = static fn (array $headers): ?array => match (true) {
             self::webHeadersMatch($headers, self::DOMESTIC_COLUMNS, 'T') => self::DOMESTIC_COLUMNS,
             self::webHeadersMatch($headers, self::FOREIGN_COLUMNS, 'V') => self::FOREIGN_COLUMNS,
             self::headersMatch($headers, $previousDomestic, 'V') => $previousDomestic,
@@ -183,9 +215,18 @@ class QuotationTemplateService
             self::headersMatch($headers, self::LEGACY_COLUMNS, 'P', 'Q') => self::LEGACY_COLUMNS,
             default => null,
         };
+        $columns = null;
+        foreach ([self::HEADER_ROW, 1] as $headerRow) {
+            $headers = $sheet->rangeToArray('B'.$headerRow.':AC'.$headerRow, null, false, false, true)[$headerRow];
+            $columns = $layoutOf(array_map(static fn ($v): string => trim((string) $v), $headers));
+            if ($columns !== null) {
+                break;
+            }
+        }
         abort_if($columns === null, 422, __('api.quote_template.wrong_columns'));
-        $lastRow = min($sheet->getHighestDataRow(), self::MAX_ROWS + 1);
-        $rows = $lastRow < 2 ? [] : $sheet->rangeToArray('A2:'.array_key_last($columns).$lastRow, null, true, false, true);
+        $firstRow = $headerRow + 1;
+        $lastRow = min($sheet->getHighestDataRow(), self::MAX_ROWS + $headerRow);
+        $rows = $lastRow < $firstRow ? [] : $sheet->rangeToArray('A'.$firstRow.':'.array_key_last($columns).$lastRow, null, true, false, true);
         $book->disconnectWorksheets();
 
         $taxes = $columns === self::LEGACY_COLUMNS ? null : $this->taxesByCode(app()->getLocale());
@@ -473,8 +514,9 @@ class QuotationTemplateService
     /**
      * @param  list<array<string, mixed>>  $items
      * @param  array{code: string, exchange_rate: ?float}  $currency
+     * @param  array<string, string>  $info
      */
-    private function build(int $quotationId, array $items, string $locale, array $currency): Spreadsheet
+    private function build(int $quotationId, array $items, string $locale, array $currency, array $info): Spreadsheet
     {
         $taxLabels = [];
         $taxRates = [];
@@ -492,6 +534,9 @@ class QuotationTemplateService
         $declineLabel = self::responseLabels($locale)['no_quote'];
         $book = new Spreadsheet;
         $book->getDefaultStyle()->getProtection()->setLocked(Protection::PROTECTION_PROTECTED);
+        $book->getDefaultStyle()->getFont()->setName('Arial')->setSize(10);
+        $book->getProperties()->setCreator('Bateco Group')->setCompany('Bateco Group')
+            ->setTitle(__('api.quote_template.title', [], $locale).' '.($info['request_code'] ?? ''));
         $sheet = $book->getActiveSheet();
         $sheet->setTitle(mb_substr(__('api.quote_template.sheet', [], $locale), 0, 31));
         $sheet->setCellValue('A1', 'ID:'.$quotationId);
@@ -499,10 +544,10 @@ class QuotationTemplateService
         $layout = $foreign ? self::FOREIGN_COLUMNS : self::DOMESTIC_COLUMNS;
         $columns = array_flip($layout);
         foreach ($layout as $column => $field) {
-            $sheet->setCellValue($column.'1', self::webHeader($field, $currency['code'], $locale));
+            $sheet->setCellValue($column.self::HEADER_ROW, self::webHeader($field, $currency['code'], $locale));
         }
 
-        $row = 2;
+        $row = self::FIRST_ROW;
         foreach ($items as $item) {
             $reason = trim((string) ($item['no_quote_reason'] ?? ''));
             $sheet->setCellValue('A'.$row, (int) $item['id']);
@@ -531,7 +576,9 @@ class QuotationTemplateService
             }
             $row++;
         }
-        $last = max(2, $row - 1);
+        $first = self::FIRST_ROW;
+        $last = max($first, $row - 1);
+        $lastColumn = array_key_last($layout);
 
         $widths = [
             'item_name' => 40, 'requirement' => 50, 'unit' => 10, 'request_quantity' => 12, 'request_remark' => 30,
@@ -542,41 +589,56 @@ class QuotationTemplateService
         foreach ($layout as $column => $field) {
             $sheet->getColumnDimension($column)->setWidth($widths[$field]);
         }
-        $header = $sheet->getStyle('B1:'.array_key_last($layout).'1');
-        $header->getFont()->setBold(true);
-        $header->getAlignment()->setWrapText(true)->setVertical('center');
-        $header->getFill()->setFillType('solid')->getStartColor()->setRGB('E7E6E6');
+        $this->writeBanner($sheet, $lastColumn, $locale, $currency['code'], $info);
+        $headerRow = self::HEADER_ROW;
+        $header = $sheet->getStyle('B'.$headerRow.':'.$lastColumn.$headerRow);
+        $header->getFont()->setBold(true)->getColor()->setRGB('FFFFFF');
+        $header->getAlignment()->setWrapText(true)->setVertical('center')->setHorizontal('center');
+        $header->getFill()->setFillType('solid')->getStartColor()->setRGB(self::NAVY);
+        $sheet->getRowDimension($headerRow)->setRowHeight(36);
+        $table = $sheet->getStyle('B'.$headerRow.':'.$lastColumn.$last);
+        $table->getBorders()->getAllBorders()->setBorderStyle('thin')->getColor()->setRGB('BFC7D5');
+        $sheet->getStyle('B'.$first.':'.$lastColumn.$last)->getAlignment()->setVertical('top');
         $editableFields = ['decline', 'no_quote_reason', 'moq', 'unit_price_before_tax', 'tax_name', 'specification', 'manufacturer', 'origin', 'lead_time_days', 'remark'];
         foreach ($editableFields as $field) {
             $column = $columns[$field];
-            $sheet->getStyle($column.'1')->getFill()->setFillType('solid')->getStartColor()->setRGB('FFF2CC');
-            $sheet->getStyle($column.'2:'.$column.$last)->getProtection()->setLocked(Protection::PROTECTION_UNPROTECTED);
+            // Gold headers and cream cells mark what the supplier fills in.
+            $sheet->getStyle($column.$headerRow)->getFill()->getStartColor()->setRGB(self::GOLD);
+            $sheet->getStyle($column.$headerRow)->getFont()->getColor()->setRGB(self::NAVY);
+            $cells = $sheet->getStyle($column.$first.':'.$column.$last);
+            $cells->getFill()->setFillType('solid')->getStartColor()->setRGB('FFF8E1');
+            $cells->getProtection()->setLocked(Protection::PROTECTION_UNPROTECTED);
         }
         $sheet->getProtection()
             ->setSheet(true)
             ->setSelectLockedCells(false)
             ->setSelectUnlockedCells(false)
             ->setFormatColumns(true);
-        $sheet->getStyle('B2:C'.$last)->getAlignment()->setWrapText(true)->setVertical('top');
+        $sheet->getStyle('B'.$first.':C'.$last)->getAlignment()->setWrapText(true)->setVertical('top');
         foreach (['unit_price_before_tax', 'subtotal', 'tax_amount', 'subtotal_vnd', 'tax_amount_vnd'] as $field) {
             if (isset($columns[$field])) {
                 $code = str_ends_with($field, '_vnd') ? 'VND' : $currency['code'];
                 $format = preg_match('/^[A-Z]{3}$/D', $code) === 1 ? '#,##0.## "'.$code.'"' : '#,##0.##';
                 $column = $columns[$field];
-                $sheet->getStyle($column.'2:'.$column.$last)->getNumberFormat()->setFormatCode($format);
+                $sheet->getStyle($column.$first.':'.$column.$last)->getNumberFormat()->setFormatCode($format);
             }
         }
-        $sheet->freezePane('C2');
+        $sheet->freezePane('C'.$first);
+        $sheet->setShowGridlines(false);
+        $sheet->getPageSetup()->setOrientation('landscape')->setPaperSize(9)->setFitToWidth(1)->setFitToHeight(0)
+            ->setRowsToRepeatAtTopByStartAndEnd($headerRow, $headerRow);
+        $sheet->getPageMargins()->setLeft(0.3)->setRight(0.3)->setTop(0.4)->setBottom(0.5);
+        $sheet->getHeaderFooter()->setOddFooter('&L&8Bateco Group&R&8&P / &N');
 
         // Keep list ranges on the same worksheet for compatibility with spreadsheet clients.
         foreach (['A', 'AD', 'AE', 'AF', 'AG', 'AH'] as $column) {
             $sheet->getColumnDimension($column)->setVisible(false);
         }
-        $this->addDropdown($sheet, 'G2:G'.$last, 'AG', [$declineLabel], __('api.quote_template.error_decline', [], $locale));
-        $this->addDropdown($sheet, $columns['tax_name'].'2:'.$columns['tax_name'].$last, 'AD', array_values($taxLabels), __('api.quote_template.select_vat', [], $locale));
-        $this->addDropdown($sheet, $columns['origin'].'2:'.$columns['origin'].$last, 'AF', array_values($origins), __('api.quote_template.select_origin', [], $locale));
+        $this->addDropdown($sheet, 'G'.$first.':G'.$last, 'AG', [$declineLabel], __('api.quote_template.error_decline', [], $locale));
+        $this->addDropdown($sheet, $columns['tax_name'].$first.':'.$columns['tax_name'].$last, 'AD', array_values($taxLabels), __('api.quote_template.select_vat', [], $locale));
+        $this->addDropdown($sheet, $columns['origin'].$first.':'.$columns['origin'].$last, 'AF', array_values($origins), __('api.quote_template.select_origin', [], $locale));
 
-        foreach (['I2:'.$columns['remark'].$last => '$G2=$AG$1', 'H2:H'.$last => '$G2<>$AG$1'] as $range => $formula) {
+        foreach (['I'.$first.':'.$columns['remark'].$last => '$G'.$first.'=$AG$1', 'H'.$first.':H'.$last => '$G'.$first.'<>$AG$1'] as $range => $formula) {
             $condition = (new Conditional)
                 ->setConditionType(Conditional::CONDITION_EXPRESSION)
                 ->addCondition($formula);
@@ -590,11 +652,67 @@ class QuotationTemplateService
         if ($foreign && $currency['exchange_rate'] !== null) {
             $sheet->setCellValue('AH1', $currency['exchange_rate']);
         }
-        for ($line = 2; $line < $row; $line++) {
+        for ($line = $first; $line < $row; $line++) {
             $this->writeAmounts($sheet, $columns, $line, count($taxRates));
         }
 
         return $book;
+    }
+
+    /**
+     * Rows 1..HEADER_ROW-1: logo, title, the request's details and how to fill the file.
+     *
+     * @param  array<string, string>  $info
+     */
+    private function writeBanner(Worksheet $sheet, string $lastColumn, string $locale, string $currency, array $info): void
+    {
+        $logo = public_path('images/email/d-logo.png');
+        if (is_file($logo)) {
+            $drawing = new Drawing;
+            $drawing->setName('Bateco Group')->setPath($logo)->setHeight(46)->setCoordinates('B1')->setOffsetX(4)->setOffsetY(6);
+            $drawing->setWorksheet($sheet);
+        }
+        $sheet->getRowDimension(1)->setRowHeight(30);
+        $sheet->getRowDimension(2)->setRowHeight(20);
+        $sheet->mergeCells('C1:'.$lastColumn.'1')->setCellValue('C1', __('api.quote_template.title', [], $locale));
+        $sheet->getStyle('C1')->getFont()->setBold(true)->setSize(18)->getColor()->setRGB(self::NAVY);
+        $sheet->mergeCells('C2:'.$lastColumn.'2')->setCellValue('C2', __('api.quote_template.subtitle', [], $locale));
+        $sheet->getStyle('C2')->getFont()->setSize(10)->getColor()->setRGB('6B7280');
+        $sheet->getStyle('C1:C2')->getAlignment()->setHorizontal('right')->setVertical('center');
+        $sheet->getRowDimension(3)->setRowHeight(8);
+        $sheet->getStyle('B3:'.$lastColumn.'3')->getBorders()->getBottom()->setBorderStyle('medium')->getColor()->setRGB(self::GOLD);
+
+        $pairs = [
+            5 => ['request_code', $info['request_code'] ?? '', 'quotation_code', $info['quotation_code'] ?? ''],
+            6 => ['supplier', $info['supplier'] ?? '', 'deadline', $info['deadline'] ?? ''],
+            7 => ['person_in_charge', $info['person_in_charge'] ?? '', 'currency', $currency],
+        ];
+        foreach ($pairs as $line => [$leftLabel, $leftValue, $rightLabel, $rightValue]) {
+            $sheet->setCellValue('B'.$line, __('api.quote_template.info_'.$leftLabel, [], $locale));
+            $sheet->setCellValueExplicit('C'.$line, $leftValue, DataType::TYPE_STRING);
+            $sheet->mergeCells('C'.$line.':E'.$line);
+            $sheet->setCellValue('F'.$line, __('api.quote_template.info_'.$rightLabel, [], $locale));
+            $sheet->setCellValueExplicit('G'.$line, $rightValue, DataType::TYPE_STRING);
+            $sheet->mergeCells('G'.$line.':H'.$line);
+            $sheet->getRowDimension($line)->setRowHeight(20);
+        }
+        $labels = [$sheet->getStyle('B5:B7'), $sheet->getStyle('F5:F7')];
+        foreach ($labels as $style) {
+            $style->getFont()->setBold(true)->getColor()->setRGB(self::NAVY);
+            $style->getFill()->setFillType('solid')->getStartColor()->setRGB('EEF2F8');
+        }
+        $block = $sheet->getStyle('B5:H7');
+        $block->getBorders()->getAllBorders()->setBorderStyle('thin')->getColor()->setRGB('BFC7D5');
+        $block->getAlignment()->setVertical('center')->setWrapText(true);
+        $sheet->getStyle('C5:C7')->getFont()->setBold(true);
+        $sheet->getStyle('G5:G7')->getFont()->setBold(true);
+
+        $sheet->mergeCells('B8:'.$lastColumn.'8')->setCellValue('B8', __('api.quote_template.instruction', [], $locale));
+        $sheet->getRowDimension(8)->setRowHeight(32);
+        $note = $sheet->getStyle('B8');
+        $note->getFont()->setItalic(true)->setSize(9)->getColor()->setRGB('7A5B00');
+        $note->getAlignment()->setWrapText(true)->setVertical('center');
+        $sheet->getStyle('B8:'.$lastColumn.'8')->getFill()->setFillType('solid')->getStartColor()->setRGB('FFF8E1');
     }
 
     /** @param array<string, string> $columns */

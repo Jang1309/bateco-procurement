@@ -505,6 +505,15 @@ return [
     ],
 
     'quote_template' => [
+        'title' => 'YÊU CẦU BÁO GIÁ',
+        'subtitle' => 'BATECO GROUP · Phiếu báo giá nhà cung cấp',
+        'info_request_code' => 'Mã yêu cầu báo giá',
+        'info_quotation_code' => 'Mã báo giá',
+        'info_supplier' => 'Nhà cung cấp',
+        'info_deadline' => 'Hạn báo giá',
+        'info_person_in_charge' => 'Người phụ trách',
+        'info_currency' => 'Loại tiền',
+        'instruction' => 'Hướng dẫn: chỉ điền vào các cột tiêu đề màu vàng. Chọn VAT và xuất xứ từ danh sách. Không thêm, xóa hoặc đổi tên cột. Điền xong, tải file lên tại mục Báo giá trên Cổng nhà cung cấp Bateco.',
         'sheet' => 'Bao gia',
         'col_no' => 'STT',
         'col_item_name' => 'Tên hàng',

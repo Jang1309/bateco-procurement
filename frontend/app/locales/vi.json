@@ -989,6 +989,8 @@
     "columnNoQuoteReason": "Lý do không báo giá",
     "columnNoQuoteReasonInternal": "Lý do NCC không báo giá",
     "columnReturnReason": "Lý do trả lại",
+    "assignedSuppliers": "NCC đã gán",
+    "columnSource": "Nguồn",
     "columnReturnReasonSupplier": "Lý do Bateco trả lại",
     "compareSupplierDetailTitle": "Thông tin báo giá sản phẩm từ NCC",
     "completeBlockedHint": "Chưa thể hoàn thành vì vẫn còn báo giá/dòng sản phẩm đang chờ phản hồi.",

@@ -505,6 +505,15 @@ return [
     ],
 
     'quote_template' => [
+        'title' => 'REQUEST FOR QUOTATION',
+        'subtitle' => 'BATECO GROUP · Supplier quotation form',
+        'info_request_code' => 'Request code',
+        'info_quotation_code' => 'Quotation code',
+        'info_supplier' => 'Supplier',
+        'info_deadline' => 'Quotation deadline',
+        'info_person_in_charge' => 'Person in charge',
+        'info_currency' => 'Currency',
+        'instruction' => 'How to fill: enter data only in the columns with gold headers. Pick VAT and origin from the lists. Do not add, remove or rename columns. When done, upload the file under Quotations on the Bateco Supplier Portal.',
         'sheet' => 'Quotation',
         'col_no' => 'No.',
         'col_item_name' => 'Item',

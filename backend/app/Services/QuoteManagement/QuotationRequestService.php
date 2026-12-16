@@ -21,6 +21,7 @@ use Illuminate\Notifications\Notification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -152,8 +153,10 @@ class QuotationRequestService
             $this->filterRequestIdsReadyToComplete($requestIds),
             true
         );
-        $items = array_map(function (array $row) use ($readyToSendIds, $completeReadyIds, $actor): array {
+        $sourceTypes = $this->sourceTypesForRequests($requestIds);
+        $items = array_map(function (array $row) use ($readyToSendIds, $completeReadyIds, $actor, $sourceTypes): array {
             $id = (int) ($row['id'] ?? 0);
+            $row['source_types'] = $sourceTypes[$id] ?? [];
             $row['can_send'] = isset($readyToSendIds[$id]);
             $row['can_complete'] = isset($completeReadyIds[$id]);
             $row['permissions'] = $this->accessService->buildRfqListPermissions($actor, $row);
@@ -162,6 +165,76 @@ class QuotationRequestService
         }, $items);
 
         return ['items' => $items, 'total' => $total];
+    }
+
+    /**
+     * Which Bravo PR kinds (inquiry / purchase / exception) each RFQ's lines come from.
+     * Not stored on the RFQ, so it is read from each line's first source RowId, one Bravo query per page.
+     *
+     * @param  list<int>  $requestIds
+     * @return array<int, list<string>> request id => PrDocumentType values
+     */
+    private function sourceTypesForRequests(array $requestIds): array
+    {
+        if ($requestIds === []) {
+            return [];
+        }
+        $lines = [];
+        foreach (DB::connection('procurement')->table('quotation_request_items')
+            ->whereIn('quotation_request_id', $requestIds)
+            ->get(['quotation_request_id', 'arr_row_id_pr']) as $line) {
+            $rowId = $this->normalizeRowIds($line->arr_row_id_pr ?? [])[0] ?? null;
+            if ($rowId !== null) {
+                $lines[] = ['request_id' => (int) $line->quotation_request_id, 'row_id' => $rowId];
+            }
+        }
+
+        $flags = [];
+        try {
+            // SQL Server allows ~2100 parameters per query.
+            foreach (array_chunk(array_values(array_unique(array_column($lines, 'row_id'))), 1000) as $chunk) {
+                $rows = DB::connection(self::BRAVO_CONNECTION)
+                    ->table(DB::raw('B30BizDocDetail WITH (NOLOCK)'))
+                    ->join(DB::raw('B30BizDoc WITH (NOLOCK)'), 'B30BizDocDetail.BizDocId', '=', 'B30BizDoc.BizDocId')
+                    // RowId is VARCHAR; PDO sends NVARCHAR, which would force a full scan instead of an index seek.
+                    ->whereRaw('B30BizDocDetail.RowId IN ('.implode(',', array_fill(0, count($chunk), 'CAST(? AS VARCHAR(64))')).')', $chunk)
+                    ->selectRaw('CONVERT(VARCHAR(64), B30BizDocDetail.RowId) AS row_id, CAST(B30BizDoc.PurHH AS INT) AS pur_hh, CAST(B30BizDoc.PurTT AS INT) AS pur_tt, CAST(B30BizDoc.PurNL AS INT) AS pur_nl')
+                    ->get();
+                foreach ($rows as $row) {
+                    $flags[strtoupper(trim((string) $row->row_id))] = (array) $row;
+                }
+            }
+        } catch (\Throwable $e) {
+            // The source column is informational; the RFQ list must still load without Bravo.
+            Log::warning('rfq_list_source_types_failed', ['error' => $e->getMessage()]);
+
+            return [];
+        }
+
+        return self::sourceTypesFromLines($lines, $flags);
+    }
+
+    /**
+     * @param  list<array{request_id: int, row_id: string}>  $lines
+     * @param  array<string, array<string, mixed>>  $flagsByRowId  upper-case RowId => pur_hh / pur_tt / pur_nl
+     * @return array<int, list<string>>
+     */
+    public static function sourceTypesFromLines(array $lines, array $flagsByRowId): array
+    {
+        $found = [];
+        foreach ($lines as $line) {
+            $type = \App\Support\PrDocumentType::tryFromRow($flagsByRowId[strtoupper(trim($line['row_id']))] ?? []);
+            if ($type !== null) {
+                $found[$line['request_id']][$type->value] = true;
+            }
+        }
+
+        $order = array_map(static fn ($case): string => $case->value, \App\Support\PrDocumentType::cases());
+
+        return array_map(
+            static fn (array $types): array => array_values(array_filter($order, static fn (string $value): bool => isset($types[$value]))),
+            $found
+        );
     }
 
     /**

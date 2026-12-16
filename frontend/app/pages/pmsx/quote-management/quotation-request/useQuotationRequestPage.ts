@@ -284,6 +284,17 @@ export function useQuotationRequestPage() {
     return normalizeQuotationStatus(row.status ?? row.Status)
   }
 
+  const RFQ_SOURCE_LABEL_KEYS: Record<string, string> = {
+    hh: 'requestInquiry.pageTitle',
+    tt: 'purchaseRequest.pageTitle',
+    nl: 'purchaseRequestException.pageTitle'
+  }
+
+  function rfqSourceLabel(value: unknown): string {
+    if (!Array.isArray(value)) return ''
+    return value.map(type => t(RFQ_SOURCE_LABEL_KEYS[String(type)] ?? String(type))).join(', ')
+  }
+
   const listColumnDefs = computed<ColDef<QuotationRequestListRow>[]>(() => {
     void intlLocale.value
     return [
@@ -293,6 +304,15 @@ export function useQuotationRequestPage() {
         headerName: colLabel('quotation_request_code'),
         headerTooltip: colLabel('quotation_request_code'),
         tooltipValueGetter: ({ value }) => String(value ?? '')
+      },
+      {
+        // Computed per page from the Bravo source documents, so the server cannot sort or filter it.
+        field: 'source_types',
+        headerName: t('quotation.columnSource'),
+        headerTooltip: t('quotation.columnSource'),
+        ...QUOTATION_GRID_NO_SERVER_OPS,
+        valueFormatter: ({ value }) => rfqSourceLabel(value),
+        tooltipValueGetter: ({ value }) => rfqSourceLabel(value)
       },
       ...(isInternalQuotationManager.value
         ? [
@@ -3066,6 +3086,11 @@ export function useQuotationRequestPage() {
       .join(', ')
   }
 
+  watch(supplierNameCache, () => {
+    const api = editGridApi.value
+    if (api && !api.isDestroyed()) api.refreshCells({ columns: ['assigned_suppliers'], force: true })
+  })
+
   async function ensureSupplierNames(taxNos: string[]) {
     const uniqueTaxNos = Array.from(new Set(taxNos.map(v => String(v ?? '').trim()).filter(Boolean)))
     const missingTaxNos = uniqueTaxNos.filter(taxNo => !supplierNameCache.value[taxNo] && !supplierNameLoadingMap.value[taxNo])
@@ -3944,7 +3969,7 @@ export function useQuotationRequestPage() {
     supplierTaxNosByItemId.value = nextMap
     if (!api.isDestroyed()) {
       if (api.getFilterModel().send_status) api.purgeInfiniteCache()
-      else api.refreshCells({ columns: ['send_status'], force: true })
+      else api.refreshCells({ columns: ['send_status', 'assigned_suppliers'], force: true })
     }
     void ensureSupplierNames(
       Array.from(new Set(itemIds.flatMap(id => nextMap[id] ?? [])))
@@ -4021,6 +4046,17 @@ export function useQuotationRequestPage() {
           'font-medium text-warning': ({ value }) => value === 'assigned',
           'font-medium text-success': ({ value }) => value === 'sent'
         }
+      },
+      {
+        colId: 'assigned_suppliers',
+        headerName: t('quotation.assignedSuppliers'),
+        headerTooltip: t('quotation.assignedSuppliers'),
+        minWidth: 220,
+        ...QUOTATION_GRID_NO_SERVER_OPS,
+        // Tax code until the name lookup returns, so a just-assigned supplier never shows blank.
+        valueGetter: ({ data }) => data ? getEditItemSupplierTaxNos(data).map(taxNo => supplierNameCache.value[taxNo]?.trim() || taxNo) : [],
+        valueFormatter: ({ value }) => (value as string[]).join(', '),
+        tooltipValueGetter: ({ value }) => (value as string[]).join('\n')
       },
       {
         field: 'project_code',
@@ -4114,13 +4150,6 @@ export function useQuotationRequestPage() {
         cellClass: cancelReasonCellClass(),
         valueFormatter: ({ data }) => formatCancelReasonCellValue(data),
         tooltipValueGetter: ({ data }) => resolveEditItemCancelReason(data)
-      },
-      {
-        field: 'created_at',
-        headerName: colLabel('created_at'),
-        headerTooltip: colLabel('created_at'),
-        valueFormatter: ({ value }) => formatDateTime(value),
-        tooltipValueGetter: ({ value }) => formatDateTime(value)
       },
       {
         field: 'updated_at',

@@ -35,6 +35,10 @@ class QuotationTemplateAttachmentTest extends TestCase
                 ['id' => 13, 'item_name' => 'Filter', 'can_respond' => true],
                 ['id' => 12, 'item_name' => 'Closed', 'can_respond' => false],
             ]]);
+        $quotations->shouldReceive('findForSupplier')->with(31, 42)->andReturn([
+            'quotation_request_code' => 'RFQ-31', 'quotation_code' => 'QR-31', 'company_code' => '0101',
+            'expired_date' => '2026-12-31', 'person_in_charge_username' => 'Buyer',
+        ]);
 
         $lookups = Mockery::mock(LookupService::class, [Mockery::mock(UserRepository::class)])->makePartial();
         $lookups->shouldReceive('taxes')->with('en')->once()->andReturn([
@@ -71,11 +75,14 @@ class QuotationTemplateAttachmentTest extends TestCase
             $book = IOFactory::createReader('Xlsx')->load($path);
             $sheet = $book->getSheet(0);
             $this->assertSame('ID:31', $sheet->getCell('A1')->getValue());
-            $this->assertSame([['Valve'], ['Pump'], ['Filter'], [null]], $sheet->rangeToArray('B2:B5'));
+            $this->assertSame('REQUEST FOR QUOTATION', $sheet->getCell('C1')->getValue());
+            $this->assertCount(1, $sheet->getDrawingCollection());
+            $this->assertSame(['RFQ-31', 'QR-31', 'Buyer'], [$sheet->getCell('C5')->getValue(), $sheet->getCell('G5')->getValue(), $sheet->getCell('C7')->getValue()]);
+            $this->assertSame([['Valve'], ['Pump'], ['Filter'], [null]], $sheet->rangeToArray('B11:B14'));
             $this->assertInputProtection(
                 $sheet,
-                ['G2', 'H2', 'I2', 'J2', 'M2', 'Q2', 'R2', 'S2', 'T2', 'U2', 'G4', 'M4', 'S4'],
-                ['A1', 'A2', 'B2', 'F2', 'G1', 'K2', 'L2', 'N2', 'O2', 'P2', 'V2', 'W2', 'AD1', 'AF1', 'AG1', 'AH1'],
+                ['G11', 'H11', 'I11', 'J11', 'M11', 'Q11', 'R11', 'S11', 'T11', 'U11', 'G13', 'M13', 'S13'],
+                ['A1', 'A11', 'B11', 'F11', 'G10', 'K11', 'L11', 'N11', 'O11', 'P11', 'V11', 'W11', 'AD1', 'AF1', 'AG1', 'AH1'],
             );
             $this->assertSame(1, $book->getSheetCount());
             foreach (['A', 'AD', 'AE', 'AF', 'AG', 'AH'] as $column) {
@@ -83,7 +90,7 @@ class QuotationTemplateAttachmentTest extends TestCase
             }
 
             $lastCountry = $sheet->getHighestDataRow('AF');
-            foreach (['G2:G4' => '$AG$1:$AG$1', 'M2:M4' => '$AD$1:$AD$4', 'S2:S4' => '$AF$1:$AF$'.$lastCountry] as $range => $source) {
+            foreach (['G11:G13' => '$AG$1:$AG$1', 'M11:M13' => '$AD$1:$AD$4', 'S11:S13' => '$AF$1:$AF$'.$lastCountry] as $range => $source) {
                 $validation = $sheet->getDataValidationCollection()[$range];
                 $this->assertSame(DataValidation::TYPE_LIST, $validation->getType());
                 $this->assertSame($source, $validation->getFormula1());
@@ -94,8 +101,8 @@ class QuotationTemplateAttachmentTest extends TestCase
             }
 
             $this->assertSame([['Decline to quote']], $sheet->rangeToArray('AG1:AG1'));
-            $this->assertNotEmpty($sheet->getConditionalStyles('I2:U4'));
-            $this->assertNotEmpty($sheet->getConditionalStyles('H2:H4'));
+            $this->assertNotEmpty($sheet->getConditionalStyles('I11:U13'));
+            $this->assertNotEmpty($sheet->getConditionalStyles('H11:H13'));
             $this->assertSame([
                 ['VAT 10% [VAT10]', 10.0],
                 ['VAT 10% with fees [VAT10F]', 10.0],
@@ -106,41 +113,41 @@ class QuotationTemplateAttachmentTest extends TestCase
             $this->assertContains('JP - Japan', $countries);
             $this->assertContains('VN - Vietnam', $countries);
 
-            $this->assertSame('Include certificate', $sheet->getCell('F2')->getValue());
+            $this->assertSame('Include certificate', $sheet->getCell('F11')->getValue());
             $this->assertSame([
                 'Item name', 'Requested Bateco specification', 'Unit', 'Requested Bateco quantity', 'Bateco remark',
                 'Decline (if applicable)', 'No-quote reason', 'Quantity', 'Unit price (USD)', 'Amount (USD)', 'Amount (VND)',
                 'VAT (Name)', 'VAT (%)', 'Tax amount (USD)', 'Tax amount (VND)', 'Specification', 'Manufacturer',
                 'Country of origin', 'Lead time (days)', 'Remark',
-            ], array_values(array_filter($sheet->rangeToArray('B1:AC1')[0])));
-            $this->assertNull($sheet->getCell('V2')->getValue());
-            $this->assertNull($sheet->getCell('W2')->getValue());
+            ], array_values(array_filter($sheet->rangeToArray('B10:AC10')[0])));
+            $this->assertNull($sheet->getCell('V11')->getValue());
+            $this->assertNull($sheet->getCell('W11')->getValue());
             $this->assertEquals(25000, $sheet->getCell('AH1')->getValue());
-            $this->assertStringContainsString('"USD"', $sheet->getStyle('K2')->getNumberFormat()->getFormatCode());
-            $this->assertStringContainsString('"VND"', $sheet->getStyle('L2')->getNumberFormat()->getFormatCode());
+            $this->assertStringContainsString('"USD"', $sheet->getStyle('K11')->getNumberFormat()->getFormatCode());
+            $this->assertStringContainsString('"VND"', $sheet->getStyle('L11')->getNumberFormat()->getFormatCode());
 
-            $this->assertNull($sheet->getCell('G2')->getValue());
-            $sheet->setCellValue('I2', 2)->setCellValue('J2', 200);
-            $this->assertEquals(0, $sheet->getCell('O2')->getCalculatedValue());
-            $sheet->setCellValue('M2', $sheet->getCell('AD4')->getValue());
+            $this->assertNull($sheet->getCell('G11')->getValue());
+            $sheet->setCellValue('I11', 2)->setCellValue('J11', 200);
+            $this->assertEquals(0, $sheet->getCell('O11')->getCalculatedValue());
+            $sheet->setCellValue('M11', $sheet->getCell('AD4')->getValue());
             $book->getCalculationEngine()->clearCalculationCache();
-            foreach (['K2' => 400, 'L2' => 10000000, 'N2' => 5, 'O2' => 20, 'P2' => 500000] as $cell => $amount) {
+            foreach (['K11' => 400, 'L11' => 10000000, 'N11' => 5, 'O11' => 20, 'P11' => 500000] as $cell => $amount) {
                 $this->assertEquals($amount, $sheet->getCell($cell)->getCalculatedValue(), $cell);
             }
-            $sheet->setCellValue('M2', $sheet->getCell('AD2')->getValue());
-            $sheet->setCellValue('S2', 'VN - Vietnam');
+            $sheet->setCellValue('M11', $sheet->getCell('AD2')->getValue());
+            $sheet->setCellValue('S11', 'VN - Vietnam');
             // Display values must never affect the response read from the file.
-            $sheet->setCellValue('N2', 99)->setCellValue('L2', 999);
-            $sheet->setCellValue('G3', 'Decline to quote')->setCellValue('H3', 'Out of stock');
-            $this->assertSame('', $sheet->getCell('K3')->getCalculatedValue());
-            $this->assertSame('', $sheet->getCell('P3')->getCalculatedValue());
-            $sheet->setCellValue('I4', 1)->setCellValue('J4', 200)->setCellValue('M4', 'Inactive tax [OLD]');
+            $sheet->setCellValue('N11', 99)->setCellValue('L11', 999);
+            $sheet->setCellValue('G12', 'Decline to quote')->setCellValue('H12', 'Out of stock');
+            $this->assertSame('', $sheet->getCell('K12')->getCalculatedValue());
+            $this->assertSame('', $sheet->getCell('P12')->getCalculatedValue());
+            $sheet->setCellValue('I13', 1)->setCellValue('J13', 200)->setCellValue('M13', 'Inactive tax [OLD]');
             IOFactory::createWriter($book, 'Xlsx')->save($path);
 
             app()->setLocale('vi');
             $fileForUpload = new \Illuminate\Http\UploadedFile($path, $attachment['name'], test: true);
             $result = $templates->read($fileForUpload, 31, 42);
-            $this->assertSame([__('api.quote_template.row_error', ['row' => 4, 'message' => __('api.quote_template.error_tax_name')])], $result['errors']);
+            $this->assertSame([__('api.quote_template.row_error', ['row' => 13, 'message' => __('api.quote_template.error_tax_name')])], $result['errors']);
             $this->assertSame(2.0, $result['items'][0]['moq']);
             $this->assertSame(200.0, $result['items'][0]['unit_price_before_tax']);
             $this->assertSame(10.0, $result['items'][0]['vat_rate']);
@@ -150,7 +157,7 @@ class QuotationTemplateAttachmentTest extends TestCase
             $this->assertSame('Thuế GTGT 10% (có phụ phí)', $result['items'][0]['tax_name']);
             $this->assertSame('VN', $result['items'][0]['origin']);
 
-            $this->assertSame(['row' => 3, 'id' => 11, 'response_type' => 'no_quote', 'no_quote_reason' => 'Out of stock'], $result['items'][1]);
+            $this->assertSame(['row' => 12, 'id' => 11, 'response_type' => 'no_quote', 'no_quote_reason' => 'Out of stock'], $result['items'][1]);
 
             $book->disconnectWorksheets();
             // Previously issued layouts remain importable, including the ones with extra VND columns.
@@ -175,7 +182,9 @@ class QuotationTemplateAttachmentTest extends TestCase
                     $this->assertSame(7.0, $previous['items'][0]['vat_rate']);
                     $this->assertArrayNotHasKey('tax_code', $previous['items'][0]);
                 } else {
-                    $this->assertSame($result['items'], $previous['items']);
+                    // Same answers; only the Excel row numbers differ from the branded layout.
+                    $withoutRow = static fn (array $items): array => array_map(static fn (array $item): array => array_diff_key($item, ['row' => 0]), $items);
+                    $this->assertSame($withoutRow($result['items']), $withoutRow($previous['items']));
                 }
             }
         } finally {
@@ -224,6 +233,10 @@ class QuotationTemplateAttachmentTest extends TestCase
                 'currency' => ['code' => 'VND', 'exchange_rate' => 1.0],
                 'items' => [['id' => 10, 'item_name' => 'Valve', 'can_respond' => true]],
             ]);
+        $quotations->shouldReceive('findForSupplier')->with(31, 42)->andReturn([
+            'quotation_request_code' => 'RFQ-31', 'quotation_code' => 'QR-31', 'company_code' => '0101',
+            'expired_date' => '2026-12-31', 'person_in_charge_username' => 'Buyer',
+        ]);
         $lookups = Mockery::mock(LookupService::class, [Mockery::mock(UserRepository::class)])->makePartial();
         $lookups->shouldReceive('taxes')->twice()->andReturn([]);
         $templates = new QuotationTemplateService($quotations, Mockery::mock(QuotationRequestService::class), $lookups);
@@ -240,10 +253,10 @@ class QuotationTemplateAttachmentTest extends TestCase
             $sheet = $book->getSheet(0);
             $this->assertInputProtection(
                 $sheet,
-                ['G2', 'H2', 'I2', 'J2', 'L2', 'O2', 'P2', 'Q2', 'R2', 'S2'],
-                ['A2', 'B2', 'F2', 'G1', 'K2', 'M2', 'N2', 'T2', 'U2', 'AG1'],
+                ['G11', 'H11', 'I11', 'J11', 'L11', 'O11', 'P11', 'Q11', 'R11', 'S11'],
+                ['A11', 'B11', 'F11', 'G10', 'K11', 'M11', 'N11', 'T11', 'U11', 'AG1'],
             );
-            $headers = $sheet->rangeToArray('B1:AC1')[0];
+            $headers = $sheet->rangeToArray('B10:AC10')[0];
             $this->assertSame([
                 'Tên hàng', 'Thông số kỹ thuật Bateco yêu cầu', 'ĐVT', 'Số lượng Bateco yêu cầu', 'Ghi chú Bateco',
                 'Từ chối (nếu có)', 'Lý do không báo giá', 'Số lượng', 'Đơn giá VND', 'Thành tiền VND',
@@ -251,9 +264,9 @@ class QuotationTemplateAttachmentTest extends TestCase
                 'Xuất xứ', 'Thời gian giao (ngày)', 'Ghi chú',
             ], array_values(array_filter($headers)));
             $this->assertNull($sheet->getCell('AH1')->getValue());
-            $sheet->setCellValue('I2', 2)->setCellValue('J2', 100000);
-            $this->assertEquals(200000, $sheet->getCell('K2')->getCalculatedValue());
-            $this->assertEquals(0, $sheet->getCell('N2')->getCalculatedValue());
+            $sheet->setCellValue('I11', 2)->setCellValue('J11', 100000);
+            $this->assertEquals(200000, $sheet->getCell('K11')->getCalculatedValue());
+            $this->assertEquals(0, $sheet->getCell('N11')->getCalculatedValue());
             IOFactory::createWriter($book, 'Xlsx')->save($path);
 
             $result = $templates->read(new \Illuminate\Http\UploadedFile($path, $attachment['name'], test: true), 31, 42);

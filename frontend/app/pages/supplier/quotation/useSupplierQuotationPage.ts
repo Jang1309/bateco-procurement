@@ -44,7 +44,7 @@ import {
   isVndCurrency,
   parseQuotationGridNumber,
   clampQuotationVatRate,
-  formatQuotationVatRateDisplay,
+  formatQuotationVatType,
   quotationEditableNumberColDef,
   quoteTotalInVnd,
   normalizeOriginDisplayText,
@@ -373,6 +373,10 @@ export function useSupplierQuotationPage() {
   const fobPointOptions = ref<LookupItem[]>([])
   const replyDescription = ref('')
   const replyPaymentTermsCode = ref<string | undefined>()
+  /** Not a Bravo code: the supplier types the terms into replyPaymentTermsNote instead. */
+  const PAYMENT_TERMS_OTHER = '__other__'
+  const replyPaymentTermsNote = ref('')
+  const paymentTermsNoteError = ref<string>()
   const replyShipViaCode = ref<string | undefined>()
   const replyFreightTermsCode = ref<string | undefined>()
   const replyFobPointCode = ref<string | undefined>()
@@ -394,18 +398,11 @@ export function useSupplierQuotationPage() {
     return taxOptions.value.find(tax => String(tax.code).trim().toUpperCase() === upper)
   }
 
-  function resolveTaxDisplayName(row: QuotationItemForReply | undefined, code?: string | null): string {
-    const savedName = String(row?.tax_name ?? '').trim()
-    if (savedName) return savedName
-    const taxCode = String(code ?? row?.tax_code ?? '').trim()
-    if (!taxCode) return ''
-    return findTaxByCode(taxCode)?.name ?? ''
-  }
+  /** Bravo stores a tax code: these are its plain input-VAT codes V00, V05, V08 and V10. */
+  const VAT_RATES = [0, 5, 8, 10]
 
-  function findTaxByDisplayName(name: string): TaxLookupItem | undefined {
-    const trimmed = String(name ?? '').trim()
-    if (!trimmed) return undefined
-    return taxOptions.value.find(tax => tax.name === trimmed)
+  function findTaxByRate(rate: number): TaxLookupItem | undefined {
+    return VAT_RATES.includes(rate) ? findTaxByCode(`V${String(rate).padStart(2, '0')}`) : undefined
   }
 
   function isGridSelectEmptyValue(value: unknown): boolean {
@@ -444,7 +441,14 @@ export function useSupplierQuotationPage() {
     }))
   }
 
-  const paymentTermSelectItems = computed(() => toCodeSelectItems(paymentTermOptions.value))
+  const paymentTermSelectItems = computed(() => [
+    ...toCodeSelectItems(paymentTermOptions.value),
+    { label: t('supplierPortal.paymentTermsOther'), value: PAYMENT_TERMS_OTHER }
+  ])
+  const replyPaymentTermsIsOther = computed(() => replyPaymentTermsCode.value === PAYMENT_TERMS_OTHER)
+  watch([replyPaymentTermsCode, replyPaymentTermsNote], () => {
+    paymentTermsNoteError.value = undefined
+  })
   const shipViaSelectItems = computed(() => toCodeSelectItems(shipViaOptions.value))
   const freightTermSelectItems = computed(() => toCodeSelectItems(freightTermOptions.value))
   const fobPointSelectItems = computed(() => toCodeSelectItems(fobPointOptions.value))
@@ -461,7 +465,8 @@ export function useSupplierQuotationPage() {
     const shipCode = String(row?.ship_via_code ?? '').trim()
     const freightCode = String(row?.freight_terms_code ?? '').trim()
     const fobCode = String(row?.fob_point_code ?? '').trim()
-    replyPaymentTermsCode.value = paymentCode || undefined
+    replyPaymentTermsNote.value = String(row?.payment_terms_note ?? '')
+    replyPaymentTermsCode.value = replyPaymentTermsNote.value ? PAYMENT_TERMS_OTHER : paymentCode || undefined
     replyShipViaCode.value = shipCode || undefined
     replyFreightTermsCode.value = freightCode || undefined
     replyFobPointCode.value = fobCode || undefined
@@ -471,6 +476,7 @@ export function useSupplierQuotationPage() {
   function resetReplyHeaderFields() {
     replyDescription.value = ''
     replyPaymentTermsCode.value = undefined
+    replyPaymentTermsNote.value = ''
     replyShipViaCode.value = undefined
     replyFreightTermsCode.value = undefined
     replyFobPointCode.value = undefined
@@ -484,7 +490,8 @@ export function useSupplierQuotationPage() {
   function buildReplyHeaderPayload() {
     return {
       description: replyDescription.value.trim(),
-      payment_terms_code: replyPaymentTermsCode.value?.trim() ?? '',
+      payment_terms_code: replyPaymentTermsIsOther.value ? '' : replyPaymentTermsCode.value?.trim() ?? '',
+      payment_terms_note: replyPaymentTermsIsOther.value ? replyPaymentTermsNote.value.trim() : '',
       ship_via_code: replyShipViaCode.value?.trim() ?? '',
       freight_terms_code: replyFreightTermsCode.value?.trim() ?? '',
       fob_point_code: replyFobPointCode.value?.trim() ?? '',
@@ -673,6 +680,9 @@ export function useSupplierQuotationPage() {
     if (String(row.origin ?? '').trim() !== '') return true
     if (String(row.specification ?? '').trim() !== '') return true
     if (String(row.manufacturer ?? '').trim() !== '') return true
+    if (String(row.invoice_item_name ?? '').trim() !== '') return true
+    if (String(row.quote_valid_until ?? '').trim() !== '') return true
+    if (row.unit_from_supplier && String(row.unit ?? '').trim() !== '') return true
     if (String(row.remark ?? '').trim() !== '') return true
     return false
   }
@@ -738,6 +748,9 @@ export function useSupplierQuotationPage() {
     row.origin = null
     row.origin_name = null
     row.manufacturer = null
+    row.invoice_item_name = null
+    row.quote_valid_until = null
+    if (row.unit_from_supplier) row.unit = ''
     row.remark = null
     row.specification = null
   }
@@ -793,11 +806,12 @@ export function useSupplierQuotationPage() {
     return canShowRowResponseActions(data) && getExplicitRowResponseMode(data) === 'no_quote'
   }
 
-  type ReplyTextFieldKey = 'specification' | 'manufacturer' | 'remark' | 'no_quote_reason' | 'return_reason'
+  type ReplyTextFieldKey = 'invoice_item_name' | 'specification' | 'manufacturer' | 'remark' | 'no_quote_reason' | 'return_reason'
 
-  const REPLY_MANUFACTURER_MAX_LENGTH = 500
+  const REPLY_SHORT_TEXT_MAX_LENGTH = 500
 
   const REPLY_TEXT_FIELD_COLS = new Set<ReplyTextFieldKey>([
+    'invoice_item_name',
     'specification',
     'manufacturer',
     'remark',
@@ -806,6 +820,7 @@ export function useSupplierQuotationPage() {
   ])
 
   const REPLY_TEXT_FIELD_ICONS: Record<ReplyTextFieldKey, string> = {
+    invoice_item_name: 'i-lucide-receipt-text',
     specification: 'i-lucide-clipboard-list',
     manufacturer: 'i-lucide-factory',
     remark: 'i-lucide-message-square-text',
@@ -821,6 +836,8 @@ export function useSupplierQuotationPage() {
 
   function replyTextFieldLabel(field: ReplyTextFieldKey): string {
     switch (field) {
+      case 'invoice_item_name':
+        return colLabel('invoice_item_name')
       case 'specification':
         return colLabel('specification')
       case 'manufacturer':
@@ -850,7 +867,7 @@ export function useSupplierQuotationPage() {
     if (replyReadOnly.value) return text !== ''
     if (!canShowRowResponseActions(row)) return text !== ''
 
-    if (field === 'specification' || field === 'manufacturer' || field === 'remark') {
+    if (field === 'invoice_item_name' || field === 'specification' || field === 'manufacturer' || field === 'remark') {
       return getExplicitRowResponseMode(row) === 'quote' || text !== ''
     }
 
@@ -867,7 +884,7 @@ export function useSupplierQuotationPage() {
   ): boolean {
     if (!row || field === 'return_reason') return false
     if (replyReadOnly.value || !canShowRowResponseActions(row)) return false
-    if (field === 'specification' || field === 'manufacturer' || field === 'remark') return canEditQuoteFields(row)
+    if (field === 'invoice_item_name' || field === 'specification' || field === 'manufacturer' || field === 'remark') return canEditQuoteFields(row)
     if (field === 'no_quote_reason') return canEditNoQuoteReason(row)
     return false
   }
@@ -893,7 +910,7 @@ export function useSupplierQuotationPage() {
   })
 
   function replyTextFieldMaxLength(field: ReplyTextFieldKey | null): number | undefined {
-    if (field === 'manufacturer') return REPLY_MANUFACTURER_MAX_LENGTH
+    if (field === 'manufacturer' || field === 'invoice_item_name') return REPLY_SHORT_TEXT_MAX_LENGTH
     return undefined
   }
 
@@ -1288,7 +1305,7 @@ export function useSupplierQuotationPage() {
         force: true
       })
     }
-    if (columnKey && ['moq', 'unit_price_before_tax', 'tax_code', 'vat_rate', 'lead_time_days', 'origin', 'specification', 'manufacturer', 'remark', 'no_quote_reason'].includes(columnKey)) {
+    if (columnKey && ['moq', 'unit_price_before_tax', 'tax_code', 'vat_rate', 'unit', 'lead_time_days', 'quote_valid_until', 'origin', 'invoice_item_name', 'specification', 'manufacturer', 'remark', 'no_quote_reason'].includes(columnKey)) {
       bumpReplyItemsInputRevision()
       event.api.refreshCells({ force: true })
     }
@@ -1305,6 +1322,9 @@ export function useSupplierQuotationPage() {
     lead_time_days?: number | null
     origin?: string | null
     manufacturer?: string | null
+    invoice_item_name?: string | null
+    quote_valid_until?: string | null
+    unit?: string | null
     specification?: string | null
     remark?: string | null
     no_quote_reason?: string
@@ -1340,6 +1360,9 @@ export function useSupplierQuotationPage() {
       unit_price_after_tax: after > 0 ? after : null,
       lead_time_days: row.lead_time_days != null && row.lead_time_days !== '' ? Math.max(0, Math.trunc(parseQuotationGridNumber(row.lead_time_days))) : null,
       origin: row.origin ? String(row.origin).trim().toUpperCase() : null,
+      ...(row.unit_from_supplier ? { unit: String(row.unit ?? '').trim() || null } : {}),
+      quote_valid_until: String(row.quote_valid_until ?? '').slice(0, 10) || null,
+      invoice_item_name: row.invoice_item_name ? String(row.invoice_item_name).trim() : null,
       manufacturer: row.manufacturer ? String(row.manufacturer).trim() : null,
       specification: row.specification ? String(row.specification).trim() : null,
       remark: row.remark ? String(row.remark).trim() : null
@@ -1546,16 +1569,16 @@ export function useSupplierQuotationPage() {
         : []),
       {
         colId: 'tax_code',
-        headerName: t('supplierPortal.columnVatName'),
-        headerTooltip: t('supplierPortal.columnVatName'),
+        headerName: t('supplierPortal.columnVatType'),
+        headerTooltip: t('supplierPortal.columnVatType'),
         ...QUOTATION_GRID_NO_SERVER_OPS,
         editable: params => canEditQuoteFields(params.data),
         singleClickEdit: true,
         cellEditor: ToggleSelectCellEditor,
         cellEditorParams: () => ({
-          values: taxOptions.value.map(tax => tax.name).filter(Boolean)
+          values: VAT_RATES.filter(rate => findTaxByRate(rate)).map(rate => `${rate}%`)
         }),
-        valueGetter: ({ data }) => resolveTaxDisplayName(data),
+        valueGetter: ({ data }) => formatQuotationVatType(data),
         valueFormatter: ({ value }) => String(value ?? ''),
         tooltipValueGetter: ({ value }) => String(value ?? ''),
         valueSetter: (params) => {
@@ -1566,28 +1589,15 @@ export function useSupplierQuotationPage() {
             params.data.vat_rate = null
             return true
           }
-          const tax = findTaxByDisplayName(String(params.newValue ?? ''))
-          params.data.tax_code = tax?.code ?? null
-          params.data.tax_name = tax?.name ?? null
-          params.data.vat_rate = tax != null ? clampQuotationVatRate(tax.rate) : null
+          // Closing the list without a choice keeps the line's own code (import tax, for example).
+          if (params.newValue === params.oldValue) return false
+          const tax = findTaxByRate(Number.parseFloat(String(params.newValue)))
+          if (!tax) return false
+          params.data.tax_code = tax.code
+          params.data.tax_name = tax.name
+          params.data.vat_rate = tax.rate
           return true
         }
-      },
-      {
-        field: 'vat_rate',
-        colId: 'vat_rate',
-        headerName: t('common.vatRate'),
-        headerTooltip: t('common.vatRate'),
-        ...QUOTATION_GRID_NO_SERVER_OPS,
-        editable: false,
-        valueFormatter: ({ value, data }) => formatQuotationVatRateDisplay(value, {
-          taxCode: data?.tax_code,
-          taxName: data?.tax_name
-        }),
-        tooltipValueGetter: ({ value, data }) => formatQuotationVatRateDisplay(value, {
-          taxCode: data?.tax_code,
-          taxName: data?.tax_name
-        })
       },
       {
         field: 'tax_amount',
@@ -1629,6 +1639,10 @@ export function useSupplierQuotationPage() {
         field: 'unit',
         headerName: colLabel('unit'),
         headerTooltip: colLabel('unit'),
+        editable: params => Boolean(params.data?.unit_from_supplier) && canEditQuoteFields(params.data),
+        singleClickEdit: true,
+        cellEditor: 'agTextCellEditor',
+        cellEditorParams: { maxLength: 50 },
         tooltipValueGetter: ({ value }) => String(value ?? '')
       },
       {
@@ -1645,6 +1659,16 @@ export function useSupplierQuotationPage() {
         tooltipValueGetter: ({ value }) => String(value ?? '')
       },
       ...quoteAmountColumns,
+      {
+        field: 'invoice_item_name',
+        headerName: colLabel('invoice_item_name'),
+        headerTooltip: colLabel('invoice_item_name'),
+        ...QUOTATION_GRID_NO_SERVER_OPS,
+        editable: false,
+        cellClass: replyTextFieldCellClass('invoice_item_name'),
+        valueFormatter: ({ value, data }) => formatReplyTextCellValue(value, 'invoice_item_name', data),
+        tooltipValueGetter: ({ value }) => String(value ?? '')
+      },
       {
         field: 'specification',
         headerName: colLabel('specification'),
@@ -1706,6 +1730,17 @@ export function useSupplierQuotationPage() {
         singleClickEdit: true,
         valueFormatter: ({ value }) => formatNumber(value),
         tooltipValueGetter: ({ value }) => formatNumber(value)
+      },
+      {
+        field: 'quote_valid_until',
+        headerName: colLabel('quote_valid_until'),
+        headerTooltip: colLabel('quote_valid_until'),
+        ...QUOTATION_GRID_NO_SERVER_OPS,
+        editable: params => canEditQuoteFields(params.data),
+        singleClickEdit: true,
+        cellEditor: 'agDateStringCellEditor',
+        valueFormatter: ({ value }) => formatDate(value),
+        tooltipValueGetter: ({ value }) => formatDate(value)
       },
       {
         field: 'remark',
@@ -1777,12 +1812,12 @@ export function useSupplierQuotationPage() {
   const replyImportProgress = ref<number | null>(null)
   const replyImportErrors = ref<string[]>([])
 
-  async function downloadReplyTemplate() {
+  async function downloadReplyTemplate(lang: 'vi' | 'en') {
     const row = selectedRow.value
     if (!row || replyTemplateBusy.value) return
     replyTemplateBusy.value = true
     try {
-      saveQuotationTemplate(await quotationApi.downloadSupplierQuotationTemplate(row.id), row.quotation_request_code)
+      saveQuotationTemplate(await quotationApi.downloadSupplierQuotationTemplate(row.id, lang), row.quotation_request_code, lang)
     } catch (err: unknown) {
       toast.add({ title: getApiErrorDisplay(err) || t('quotation.downloadTemplateFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
     } finally {
@@ -1805,6 +1840,21 @@ export function useSupplierQuotationPage() {
       const res = await quotationApi.readSupplierQuotationTemplate(row.id, file, (percent) => {
         replyImportProgress.value = percent
       })
+      const currency = res.data?.currency
+      if (currency) {
+        const option = currencyOptions.value.find(item => item.code.trim().toUpperCase() === currency.code)
+        if (!option) {
+          // Never fill prices under a currency other than the file's.
+          toast.add({ title: t('supplierPortal.importCurrencyUnavailable', { currency: currency.code }), color: 'error', icon: 'i-lucide-circle-alert' })
+          return
+        }
+        selectedCurrencyCode.value = option.code
+        onCurrencySelected()
+        if (currency.rate != null) {
+          customCurrencyRate.value = currency.rate
+          currencyRateDraft.value = formatNumber(currency.rate)
+        }
+      }
       const errors = [...(res.data?.errors ?? [])]
       const pending = new Map<number, ImportedReplyItem>((res.data?.items ?? []).map(item => [item.id, item]))
       const modes = new Map(rowResponseModeById.value)
@@ -1825,7 +1875,7 @@ export function useSupplierQuotationPage() {
         const vatRate = item.vat_rate
         const tax = item.tax_code
           ? findTaxByCode(item.tax_code)
-          : vatRate == null ? undefined : taxOptions.value.find(option => Math.abs(option.rate - vatRate) < 1e-9)
+          : vatRate == null ? undefined : findTaxByRate(vatRate)
         if (!item.tax_code && vatRate != null && !tax) {
           errors.push(t('supplierPortal.importVatUnknown', { row: item.row, rate: vatRate }))
           return
@@ -1840,6 +1890,9 @@ export function useSupplierQuotationPage() {
           lead_time_days: item.lead_time_days,
           origin: item.origin,
           origin_name: item.origin ? (findOriginByCode(item.origin)?.name ?? null) : null,
+          ...(item.invoice_item_name === undefined ? {} : { invoice_item_name: item.invoice_item_name }),
+          ...(item.quote_valid_until === undefined ? {} : { quote_valid_until: item.quote_valid_until }),
+          ...(item.unit === undefined || !data.unit_from_supplier ? {} : { unit: item.unit }),
           manufacturer: item.manufacturer,
           specification: item.specification,
           remark: item.remark
@@ -2030,6 +2083,12 @@ export function useSupplierQuotationPage() {
         return
       }
 
+      if (replyPaymentTermsIsOther.value && !replyPaymentTermsNote.value.trim()) {
+        paymentTermsNoteError.value = t('supplierPortal.paymentTermsNoteRequired')
+        toast.add({ title: paymentTermsNoteError.value, color: 'warning', icon: 'i-lucide-circle-alert' })
+        return
+      }
+
       currencyRateFieldError.value = undefined
       const currencyRatePayload = customCurrencyRate.value != null && customCurrencyRate.value > 0
         ? customCurrencyRate.value
@@ -2056,6 +2115,7 @@ export function useSupplierQuotationPage() {
       if (rateErr) {
         currencyRateFieldError.value = rateErr.message
       }
+      paymentTermsNoteError.value = fieldErrors.find(e => e.name === 'payment_terms_note')?.message
       toast.add({
         title: getApiErrorDisplay(err),
         color: 'error',
@@ -2144,6 +2204,9 @@ export function useSupplierQuotationPage() {
     replyHeaderLookupsLoading,
     replyDescription,
     replyPaymentTermsCode,
+    replyPaymentTermsNote,
+    replyPaymentTermsIsOther,
+    paymentTermsNoteError,
     replyShipViaCode,
     replyFreightTermsCode,
     replyFobPointCode,

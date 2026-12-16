@@ -127,6 +127,14 @@ class QuotationRequestService
         $this->quotationRequestRepository->applyListFilters($query, $filters, $keys);
         $this->quotationRequestRepository->applyListFilters($countQ, $filters, $keys);
 
+        $sourceCode = $filters['source_codes']['filter'] ?? null;
+        $sourceCode = is_scalar($sourceCode) ? trim((string) $sourceCode) : '';
+        if ($sourceCode !== '') {
+            $matchingIds = $this->requestIdsForSourceCode($sourceCode);
+            $query->whereIntegerInRaw('quotation_requests.id', $matchingIds);
+            $countQ->whereIntegerInRaw('quotation_requests.id', $matchingIds);
+        }
+
         $actor = $this->authUser();
         $this->accessService->applyRfqScope($query, $actor);
         $this->accessService->applyRfqScope($countQ, $actor);
@@ -153,10 +161,11 @@ class QuotationRequestService
             $this->filterRequestIdsReadyToComplete($requestIds),
             true
         );
-        $sourceTypes = $this->sourceTypesForRequests($requestIds);
-        $items = array_map(function (array $row) use ($readyToSendIds, $completeReadyIds, $actor, $sourceTypes): array {
+        $sources = $this->sourcesForRequests($requestIds);
+        $items = array_map(function (array $row) use ($readyToSendIds, $completeReadyIds, $actor, $sources): array {
             $id = (int) ($row['id'] ?? 0);
-            $row['source_types'] = $sourceTypes[$id] ?? [];
+            $row['source_types'] = $sources[$id]['types'] ?? [];
+            $row['source_codes'] = $sources[$id]['codes'] ?? [];
             $row['can_send'] = isset($readyToSendIds[$id]);
             $row['can_complete'] = isset($completeReadyIds[$id]);
             $row['permissions'] = $this->accessService->buildRfqListPermissions($actor, $row);
@@ -168,73 +177,125 @@ class QuotationRequestService
     }
 
     /**
-     * Which Bravo PR kinds (inquiry / purchase / exception) each RFQ's lines come from.
-     * Not stored on the RFQ, so it is read from each line's first source RowId, one Bravo query per page.
+     * Which Bravo PRs (kind and DocNo) each RFQ's lines come from.
+     * Not stored on the RFQ, so it is read from the lines' source RowIds, one Bravo query per page.
      *
      * @param  list<int>  $requestIds
-     * @return array<int, list<string>> request id => PrDocumentType values
+     * @return array<int, array{types: list<string>, codes: list<string>}> keyed by request id
      */
-    private function sourceTypesForRequests(array $requestIds): array
+    private function sourcesForRequests(array $requestIds): array
     {
         if ($requestIds === []) {
             return [];
         }
-        $lines = [];
-        foreach (DB::connection('procurement')->table('quotation_request_items')
-            ->whereIn('quotation_request_id', $requestIds)
-            ->get(['quotation_request_id', 'arr_row_id_pr']) as $line) {
-            $rowId = $this->normalizeRowIds($line->arr_row_id_pr ?? [])[0] ?? null;
-            if ($rowId !== null) {
-                $lines[] = ['request_id' => (int) $line->quotation_request_id, 'row_id' => $rowId];
-            }
-        }
-
-        $flags = [];
         try {
-            // SQL Server allows ~2100 parameters per query.
-            foreach (array_chunk(array_values(array_unique(array_column($lines, 'row_id'))), 1000) as $chunk) {
-                $rows = DB::connection(self::BRAVO_CONNECTION)
-                    ->table(DB::raw('B30BizDocDetail WITH (NOLOCK)'))
-                    ->join(DB::raw('B30BizDoc WITH (NOLOCK)'), 'B30BizDocDetail.BizDocId', '=', 'B30BizDoc.BizDocId')
-                    // RowId is VARCHAR; PDO sends NVARCHAR, which would force a full scan instead of an index seek.
-                    ->whereRaw('B30BizDocDetail.RowId IN ('.implode(',', array_fill(0, count($chunk), 'CAST(? AS VARCHAR(64))')).')', $chunk)
-                    ->selectRaw('CONVERT(VARCHAR(64), B30BizDocDetail.RowId) AS row_id, CAST(B30BizDoc.PurHH AS INT) AS pur_hh, CAST(B30BizDoc.PurTT AS INT) AS pur_tt, CAST(B30BizDoc.PurNL AS INT) AS pur_nl')
-                    ->get();
-                foreach ($rows as $row) {
-                    $flags[strtoupper(trim((string) $row->row_id))] = (array) $row;
-                }
-            }
+            return $this->loadSources($requestIds);
         } catch (\Throwable $e) {
-            // The source column is informational; the RFQ list must still load without Bravo.
+            // The source columns are informational; the RFQ list must still load without Bravo.
             Log::warning('rfq_list_source_types_failed', ['error' => $e->getMessage()]);
 
             return [];
         }
+    }
 
-        return self::sourceTypesFromLines($lines, $flags);
+    /**
+     * shortcut: reads the source of every RFQ line, store the PR code on the line once there are tens of thousands.
+     *
+     * @return list<int>
+     */
+    private function requestIdsForSourceCode(string $text): array
+    {
+        try {
+            return self::requestIdsMatchingSourceCode($this->loadSources(), $text);
+        } catch (\Throwable $e) {
+            // An empty or unfiltered list would look like a real answer.
+            Log::error('rfq_list_source_filter_failed', ['error' => $e->getMessage()]);
+            abort(503, __('api.quotation_request.source_filter_unavailable'));
+        }
+    }
+
+    /**
+     * @param  array<int, array{types: list<string>, codes: list<string>}>  $sources
+     * @return list<int>
+     */
+    public static function requestIdsMatchingSourceCode(array $sources, string $text): array
+    {
+        return array_keys(array_filter($sources, static function (array $source) use ($text): bool {
+            foreach ($source['codes'] as $code) {
+                if (mb_stripos($code, $text) !== false) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+    }
+
+    /**
+     * @param  list<int>|null  $requestIds  null = every RFQ
+     * @return array<int, array{types: list<string>, codes: list<string>}> keyed by request id
+     */
+    private function loadSources(?array $requestIds = null): array
+    {
+        $lines = [];
+        foreach (DB::connection('procurement')->table('quotation_request_items')
+            ->when($requestIds !== null, static fn ($q) => $q->whereIn('quotation_request_id', $requestIds))
+            ->get(['quotation_request_id', 'arr_row_id_pr']) as $line) {
+            foreach ($this->normalizeRowIds($line->arr_row_id_pr ?? []) as $rowId) {
+                $lines[] = ['request_id' => (int) $line->quotation_request_id, 'row_id' => $rowId];
+            }
+        }
+
+        $docs = [];
+        // SQL Server allows ~2100 parameters per query.
+        foreach (array_chunk(array_values(array_unique(array_column($lines, 'row_id'))), 1000) as $chunk) {
+            $rows = DB::connection(self::BRAVO_CONNECTION)
+                ->table(DB::raw('B30BizDocDetail WITH (NOLOCK)'))
+                ->join(DB::raw('B30BizDoc WITH (NOLOCK)'), 'B30BizDocDetail.BizDocId', '=', 'B30BizDoc.BizDocId')
+                // RowId is VARCHAR; PDO sends NVARCHAR, which would force a full scan instead of an index seek.
+                ->whereRaw('B30BizDocDetail.RowId IN ('.implode(',', array_fill(0, count($chunk), 'CAST(? AS VARCHAR(64))')).')', $chunk)
+                ->selectRaw('CONVERT(VARCHAR(64), B30BizDocDetail.RowId) AS row_id, B30BizDoc.DocNo AS doc_no, CAST(B30BizDoc.PurHH AS INT) AS pur_hh, CAST(B30BizDoc.PurTT AS INT) AS pur_tt, CAST(B30BizDoc.PurNL AS INT) AS pur_nl')
+                ->get();
+            foreach ($rows as $row) {
+                $docs[strtoupper(trim((string) $row->row_id))] = (array) $row;
+            }
+        }
+
+        return self::sourcesFromLines($lines, $docs);
     }
 
     /**
      * @param  list<array{request_id: int, row_id: string}>  $lines
-     * @param  array<string, array<string, mixed>>  $flagsByRowId  upper-case RowId => pur_hh / pur_tt / pur_nl
-     * @return array<int, list<string>>
+     * @param  array<string, array<string, mixed>>  $docsByRowId  upper-case RowId => doc_no / pur_hh / pur_tt / pur_nl
+     * @return array<int, array{types: list<string>, codes: list<string>}>
      */
-    public static function sourceTypesFromLines(array $lines, array $flagsByRowId): array
+    public static function sourcesFromLines(array $lines, array $docsByRowId): array
     {
-        $found = [];
+        $types = [];
+        $codes = [];
         foreach ($lines as $line) {
-            $type = \App\Support\PrDocumentType::tryFromRow($flagsByRowId[strtoupper(trim($line['row_id']))] ?? []);
-            if ($type !== null) {
-                $found[$line['request_id']][$type->value] = true;
+            $doc = $docsByRowId[strtoupper(trim($line['row_id']))] ?? null;
+            if ($doc === null) {
+                continue;
             }
+            $id = $line['request_id'];
+            $types[$id][\App\Support\PrDocumentType::tryFromRow($doc)?->value ?? ''] = true;
+            $codes[$id][] = trim((string) ($doc['doc_no'] ?? ''));
         }
 
         $order = array_map(static fn ($case): string => $case->value, \App\Support\PrDocumentType::cases());
 
-        return array_map(
-            static fn (array $types): array => array_values(array_filter($order, static fn (string $value): bool => isset($types[$value]))),
-            $found
-        );
+        $sources = [];
+        foreach ($codes as $id => $docNos) {
+            $docNos = array_values(array_unique(array_filter($docNos, static fn (string $code): bool => $code !== '')));
+            sort($docNos);
+            $sources[$id] = [
+                'types' => array_values(array_filter($order, static fn (string $value): bool => isset($types[$id][$value]))),
+                'codes' => $docNos,
+            ];
+        }
+
+        return $sources;
     }
 
     /**
@@ -3929,7 +3990,8 @@ class QuotationRequestService
                 ),
                 $row['status'] ?? null,
             );
-            unset($row['request_arr_row_id_pr'], $row['row_id_qr']);
+            $supplierUnit = $row['supplier_unit'] ?? null;
+            unset($row['request_arr_row_id_pr'], $row['row_id_qr'], $row['supplier_unit']);
 
             return array_merge($row, $supplierQuote, [
                 'request_project_code' => $fields['project_code'],
@@ -3937,7 +3999,7 @@ class QuotationRequestService
                 'item_group_name' => $qrFields['item_group_name'],
                 'request_item_code' => $qrFields['item_code'],
                 'item_name' => $qrFields['item_name'],
-                'unit' => $qrFields['unit'],
+                ...self::unitFields($qrFields['unit'], $supplierUnit),
                 'request_pakd_estimated_quotation_date' => $qrFields['estimated_quotation_date'],
                 'request_pakd_estimated_time_delivery' => $qrFields['estimated_time_delivery'],
                 'request_pakd_remark' => $qrFields['remark_bp'],
@@ -3945,6 +4007,18 @@ class QuotationRequestService
                 'current_quantity' => $qrFields['current_quantity'],
             ]);
         }, $rows);
+    }
+
+    /**
+     * Bravo's unit always wins; the supplier's unit only fills a blank one and is never written to Bravo.
+     *
+     * @return array{unit: string, unit_from_supplier: bool}
+     */
+    public static function unitFields(mixed $bravoUnit, mixed $supplierUnit): array
+    {
+        $unit = trim((string) $bravoUnit);
+
+        return ['unit' => $unit !== '' ? $unit : trim((string) $supplierUnit), 'unit_from_supplier' => $unit === ''];
     }
 
     /**
@@ -4007,7 +4081,8 @@ class QuotationRequestService
                 ),
                 $row['status'] ?? null,
             );
-            unset($row['request_arr_row_id_pr'], $row['row_id_qr']);
+            $supplierUnit = $row['supplier_unit'] ?? null;
+            unset($row['request_arr_row_id_pr'], $row['row_id_qr'], $row['supplier_unit']);
 
             $estimatedDate = $qrFields['estimated_quotation_date'] ?? null;
             $itemStatus = isset($row['status']) ? (string) $row['status'] : null;
@@ -4021,7 +4096,7 @@ class QuotationRequestService
 
             return array_merge($row, $supplierQuote, [
                 'item_name' => $qrFields['item_name'],
-                'unit' => $qrFields['unit'],
+                ...self::unitFields($qrFields['unit'], $supplierUnit),
                 'request_quantity' => $fields['quantity'],
                 'request_original_amount' => $fields['original_amount'],
                 'request_pakd_estimated_quotation_date' => $estimatedDate,

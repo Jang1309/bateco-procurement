@@ -2,6 +2,7 @@
 
 namespace App\Repositories\QuoteManagement;
 
+use App\Services\QuoteManagement\QuotationRequestService;
 use Illuminate\Support\Facades\DB;
 
 class QuotationDocRepository
@@ -225,6 +226,7 @@ class QuotationDocRepository
             ->whereRaw('CAST(doc.BizDocId AS NVARCHAR(64)) = ?', [$bizDocIdQr])
             ->selectRaw("
                 d.Id AS id,
+                CONVERT(VARCHAR(64), d.RowId) AS row_id,
                 it.code AS item_code,
                 it.Name AS item_name,
                 ig.code AS item_group_code,
@@ -268,7 +270,15 @@ class QuotationDocRepository
 
         $rows = $query->offset(($page - 1) * $perPage)->limit($perPage)->get();
 
-        $items = $rows->map(static function ($row) use ($isForeign, $exchangeRate): array {
+        // Fields the supplier fills in that only PMSX stores.
+        $localByRowId = DB::connection('procurement')->table('quotation_items as qi')
+            ->join('quotations as q', 'q.id', '=', 'qi.quotation_id')
+            ->where('q.biz_doc_id_qr', $bizDocIdQr)
+            ->get(['qi.row_id_qr', 'qi.invoice_item_name', 'qi.quote_valid_until', 'qi.supplier_unit'])
+            ->keyBy(static fn (object $item): string => QuotationRepository::normalizeRowIdQr($item->row_id_qr));
+
+        $items = $rows->map(static function ($row) use ($isForeign, $exchangeRate, $localByRowId): array {
+            $local = $localByRowId->get(QuotationRepository::normalizeRowIdQr($row->row_id));
             $moq = $row->quantity9 !== null ? (float) $row->quantity9 : 0.0;
             $originalAmount9 = $row->original_amount9 !== null ? (float) $row->original_amount9 : 0.0;
             $originalAmount3 = $row->original_amount3 !== null ? (float) $row->original_amount3 : 0.0;
@@ -326,7 +336,9 @@ class QuotationDocRepository
                 'item_name' => trim((string) ($row->item_name ?? '')),
                 'request_item_group_code' => trim((string) ($row->item_group_code ?? '')),
                 'item_group_name' => trim((string) ($row->item_group_name ?? '')),
-                'unit' => trim((string) ($row->unit ?? '')),
+                ...QuotationRequestService::unitFields($row->unit, $local?->supplier_unit),
+                'invoice_item_name' => $local?->invoice_item_name,
+                'quote_valid_until' => $local?->quote_valid_until,
                 'specification' => $row->specification !== null ? trim((string) $row->specification) : null,
                 'remark' => $row->remark !== null ? trim((string) $row->remark) : null,
                 'request_pakd_estimated_quotation_date' => $estimatedDate,

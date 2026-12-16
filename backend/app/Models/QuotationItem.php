@@ -19,6 +19,9 @@ class QuotationItem extends Model
         'lead_time_days',
         'origin',
         'manufacturer',
+        'invoice_item_name',
+        'quote_valid_until',
+        'supplier_unit',
     ];
 
     public function quotation(): BelongsTo

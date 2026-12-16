@@ -2,7 +2,7 @@
 @import "../../../../assets/css/main.css" reference;
 
 .bp-page {
-  @apply flex flex-col gap-3;
+  @apply flex flex-col;
 }
 
 .bp-modal-body {

@@ -4,13 +4,18 @@ namespace App\Http\Requests\QuoteManagement;
 
 use App\Http\Requests\ApiFormRequest;
 use App\Repositories\CurrencyRepository;
+use App\Repositories\QuoteManagement\QuotationRepository;
 use App\Rules\CurrencyCodeActiveRule;
 use App\Services\LookupService;
 use App\Rules\QuoteManagementRule;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class RespondToQuotationRequest extends ApiFormRequest
 {
+    /** Length of B30BizDoc.Description in Bravo, which also receives the typed payment terms. */
+    private const BRAVO_DESCRIPTION_MAX = 254;
+
     public function authorize(): bool
     {
         return true;
@@ -28,6 +33,7 @@ class RespondToQuotationRequest extends ApiFormRequest
             ],
             'description' => ['nullable', 'string', 'max:4000'],
             'payment_terms_code' => ['nullable', 'string', 'max:32'],
+            'payment_terms_note' => ['nullable', 'string', 'max:500'],
             'ship_via_code' => ['nullable', 'string', 'max:32'],
             'freight_terms_code' => ['nullable', 'string', 'max:32'],
             'fob_point_code' => ['nullable', 'string', 'max:32'],
@@ -43,10 +49,30 @@ class RespondToQuotationRequest extends ApiFormRequest
             'items.*.lead_time_days' => ['nullable', 'integer', 'min:0'],
             'items.*.origin' => ['nullable', 'string', 'size:2'],
             'items.*.manufacturer' => ['nullable', 'string', 'max:500'],
+            'items.*.invoice_item_name' => ['nullable', 'string', 'max:500'],
+            'items.*.unit' => ['nullable', 'string', 'max:50'],
+            'items.*.quote_valid_until' => ['nullable', 'date_format:Y-m-d'],
             'items.*.specification' => ['nullable', 'string', 'max:4000'],
             'items.*.remark' => ['nullable', 'string', 'max:2000'],
             'items.*.no_quote_reason' => ['required_if:items.*.response_type,no_quote', 'nullable', 'string', 'max:2000'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $data = $validator->getData();
+            $texts = [$data['description'] ?? '', $data['payment_terms_note'] ?? '', $data['payment_terms_code'] ?? ''];
+            // Anything that is not text already failed its own rule.
+            if (array_filter($texts, is_string(...)) !== $texts || trim($texts[1]) === '' || trim($texts[2]) !== '') {
+                return;
+            }
+            // Cutting the text could change the agreed terms, so the supplier shortens it.
+            $over = mb_strlen(QuotationRepository::descriptionWithPaymentNote($texts[0], $texts[1])) - self::BRAVO_DESCRIPTION_MAX;
+            if ($over > 0) {
+                $validator->errors()->add('payment_terms_note', __('validation.fields.supplier_portal.payment_terms_note_too_long', ['over' => $over]));
+            }
+        });
     }
 
     protected function prepareForValidation(): void
@@ -61,6 +87,7 @@ class RespondToQuotationRequest extends ApiFormRequest
         return [
             'currency_code' => __('validation.attributes.currency_code'),
             'currency_rate' => __('validation.attr.supplier_portal.currency_rate'),
+            'payment_terms_note' => __('validation.attr.supplier_portal.payment_terms_note'),
         ];
     }
 
@@ -95,6 +122,9 @@ class RespondToQuotationRequest extends ApiFormRequest
                 'unit_price_after_tax' => isset($row['unit_price_after_tax']) ? (float) $row['unit_price_after_tax'] : null,
                 'lead_time_days' => isset($row['lead_time_days']) ? (int) $row['lead_time_days'] : null,
                 'origin' => $this->normalizeOriginCode($row['origin'] ?? null),
+                'unit' => isset($row['unit']) ? trim((string) $row['unit']) : null,
+                'quote_valid_until' => $row['quote_valid_until'] ?? null,
+                'invoice_item_name' => isset($row['invoice_item_name']) ? trim((string) $row['invoice_item_name']) : null,
                 'manufacturer' => isset($row['manufacturer']) ? trim((string) $row['manufacturer']) : null,
                 'specification' => isset($row['specification']) ? trim((string) $row['specification']) : null,
                 'remark' => isset($row['remark']) ? trim((string) $row['remark']) : null,
@@ -135,6 +165,7 @@ class RespondToQuotationRequest extends ApiFormRequest
      * @return array{
      *   description: string,
      *   payment_terms_code: string,
+     *   payment_terms_note: string,
      *   ship_via_code: string,
      *   freight_terms_code: string,
      *   fob_point_code: string,
@@ -148,6 +179,8 @@ class RespondToQuotationRequest extends ApiFormRequest
         return [
             'description' => isset($validated['description']) ? trim((string) $validated['description']) : '',
             'payment_terms_code' => isset($validated['payment_terms_code']) ? trim((string) $validated['payment_terms_code']) : '',
+            // The supplier's own wording replaces the list choice, never adds to it.
+            'payment_terms_note' => trim((string) ($validated['payment_terms_code'] ?? '')) === '' ? trim((string) ($validated['payment_terms_note'] ?? '')) : '',
             'ship_via_code' => isset($validated['ship_via_code']) ? trim((string) $validated['ship_via_code']) : '',
             'freight_terms_code' => isset($validated['freight_terms_code']) ? trim((string) $validated['freight_terms_code']) : '',
             'fob_point_code' => isset($validated['fob_point_code']) ? trim((string) $validated['fob_point_code']) : '',

@@ -287,6 +287,7 @@ return [
         ],
         'supplier_portal' => [
             'currency_rate' => 'exchange rate',
+            'payment_terms_note' => 'payment terms',
             'no_quote_reason' => 'no-quote reason',
         ],
         'purchase_goods_price' => [
@@ -318,6 +319,7 @@ return [
             'currency_rate_required' => 'Please enter an exchange rate.',
             'currency_rate_invalid' => 'The exchange rate is invalid.',
             'currency_rate_min' => 'The exchange rate must be greater than 0.',
+            'payment_terms_note_too_long' => 'The description and payment terms are :over characters too long. Please shorten them.',
             'no_quote_reason_required' => 'Please provide a reason for not quoting.',
             'quote_line_required' => 'Each quoted line must have quantity and unit price (or line amount).',
         ],

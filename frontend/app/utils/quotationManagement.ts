@@ -649,6 +649,7 @@ export const QUOTATION_DETAIL_TEXT_FIELDS = [
   'request_pakd_specifications',
   'specification',
   'manufacturer',
+  'invoice_item_name',
   'remark',
   'request_pakd_remark'
 ] as const
@@ -748,6 +749,12 @@ export function formatQuotationVatRateDisplay(
   const hasTax = quotationHasTaxSelected(options?.taxCode, options?.taxName)
   if (percent === 0 && !hasTax) return ''
   return formatNumber(percent)
+}
+
+/** VAT as one value, e.g. "8%". Falls back to the Bravo tax name when the line has no rate. */
+export function formatQuotationVatType(row?: { vat_rate?: unknown, tax_code?: unknown, tax_name?: unknown } | null): string {
+  const rate = formatQuotationVatRateDisplay(row?.vat_rate, { taxCode: row?.tax_code, taxName: row?.tax_name })
+  return rate === '' ? String(row?.tax_name ?? '').trim() : `${rate}%`
 }
 
 export function quotationEditableNumberColDef<T extends Record<string, unknown>>(
@@ -1093,11 +1100,11 @@ export function quotationReviewStatusTextColDef<T>(
   }
 }
 
-/** Saves a downloaded quotation Excel template as Bao_gia_<RFQ code>.xlsx. */
-export function saveQuotationTemplate(blob: Blob, requestCode: string | null | undefined) {
+/** Saves a downloaded quotation Excel template as Bao_gia_<RFQ code>.xlsx, or Quotation_<RFQ code>.xlsx in English. */
+export function saveQuotationTemplate(blob: Blob, requestCode: string | null | undefined, lang: 'vi' | 'en') {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
-  link.download = `Bao_gia_${String(requestCode ?? '').replace(/[^\w-]/g, '') || 'RFQ'}.xlsx`
+  link.download = `${lang === 'en' ? 'Quotation' : 'Bao_gia'}_${String(requestCode ?? '').replace(/[^\w-]/g, '') || 'RFQ'}.xlsx`
   link.click()
   URL.revokeObjectURL(link.href)
 }

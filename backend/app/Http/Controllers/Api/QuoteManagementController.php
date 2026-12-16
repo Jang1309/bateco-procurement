@@ -15,6 +15,7 @@ use App\Http\Requests\QuoteManagement\StepOneRequest;
 use App\Http\Requests\QuoteManagement\StepTwoRequest;
 use App\Http\Requests\QuoteManagement\UpdateQuotationItemRequest;
 use App\Http\Requests\QuoteManagement\UpdateRequest;
+use App\Services\QuoteManagement\QuotationAttachmentService;
 use App\Services\QuoteManagement\QuotationRequestService;
 use App\Services\QuoteManagement\QuotationService;
 use App\Services\QuoteManagement\QuotationTemplateService;
@@ -339,7 +340,7 @@ class QuoteManagementController extends Controller
 
     public function supplierTemplate(Request $request, QuotationTemplateService $templates, int $id): StreamedResponse
     {
-        return $templates->downloadForSupplier($id, $this->abortUnlessSupplierCustomer($request));
+        return $templates->downloadForSupplier($id, $this->abortUnlessSupplierCustomer($request), $this->templateLocale($request));
     }
 
     public function supplierTemplateRead(Request $request, QuotationTemplateService $templates, int $id): JsonResponse
@@ -356,7 +357,63 @@ class QuoteManagementController extends Controller
 
     public function quotationTemplate(Request $request, QuotationTemplateService $templates, int $id): StreamedResponse
     {
-        return $templates->downloadForInternal($request->user(), $id);
+        return $templates->downloadForInternal($request->user(), $id, $this->templateLocale($request));
+    }
+
+    private function templateLocale(Request $request): ?string
+    {
+        $locale = $request->query('lang');
+
+        return in_array($locale, ['vi', 'en'], true) ? $locale : null;
+    }
+
+    public function supplierAttachments(Request $request, QuotationAttachmentService $attachments, int $id): JsonResponse
+    {
+        return $this->attachmentsResponse($attachments->listForSupplier($id, $this->abortUnlessSupplierCustomer($request)));
+    }
+
+    public function supplierStoreAttachment(Request $request, QuotationAttachmentService $attachments, int $id): JsonResponse
+    {
+        $customerId = $this->abortUnlessSupplierCustomer($request);
+        $request->validate(['file' => ['required', 'file', 'max:'.QuotationAttachmentService::MAX_KILOBYTES]]);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('api.quote_attachment.stored'),
+            'data' => $attachments->store($request->file('file'), $id, $customerId, (int) $request->user()->id),
+        ], 201, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    public function supplierDownloadAttachment(Request $request, QuotationAttachmentService $attachments, int $id, int $attachmentId): StreamedResponse
+    {
+        return $attachments->downloadForSupplier($attachmentId, $id, $this->abortUnlessSupplierCustomer($request));
+    }
+
+    public function supplierDeleteAttachment(Request $request, QuotationAttachmentService $attachments, int $id, int $attachmentId): JsonResponse
+    {
+        $attachments->delete($attachmentId, $id, $this->abortUnlessSupplierCustomer($request));
+
+        return response()->json(['success' => true, 'message' => __('api.quote_attachment.deleted')], 200, [], JSON_UNESCAPED_UNICODE);
+    }
+
+    public function quotationAttachments(Request $request, QuotationAttachmentService $attachments, int $id): JsonResponse
+    {
+        return $this->attachmentsResponse($attachments->listForInternal($request->user(), $id));
+    }
+
+    public function quotationDownloadAttachment(Request $request, QuotationAttachmentService $attachments, int $id, int $attachmentId): StreamedResponse
+    {
+        return $attachments->downloadForInternal($request->user(), $attachmentId, $id);
+    }
+
+    /** @param  list<array<string, mixed>>  $items */
+    private function attachmentsResponse(array $items): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'message' => __('api.common.data_ok'),
+            'data' => $items,
+        ], 200, [], JSON_UNESCAPED_UNICODE);
     }
 
     public function respond(RespondToQuotationRequest $request, int $id): JsonResponse

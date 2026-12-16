@@ -51,6 +51,10 @@ Route::middleware(['supplier', 'app.bound:procurement'])->group(function () {
     Route::get('supplier/quotations/{id}/items', [QuoteManagementController::class, 'supplierQuotationItemsForReply'])->whereNumber('id');
     Route::get('supplier/quotations/{id}/template', [QuoteManagementController::class, 'supplierTemplate'])->whereNumber('id');
     Route::middleware('uploads.scan:xlsx')->post('supplier/quotations/{id}/template', [QuoteManagementController::class, 'supplierTemplateRead'])->whereNumber('id');
+    Route::get('supplier/quotations/{id}/attachments', [QuoteManagementController::class, 'supplierAttachments'])->whereNumber('id');
+    Route::middleware('uploads.scan:pdf,jpg,jpeg,png,webp,doc,docx,xls,xlsx')->post('supplier/quotations/{id}/attachments', [QuoteManagementController::class, 'supplierStoreAttachment'])->whereNumber('id');
+    Route::get('supplier/quotations/{id}/attachments/{attachmentId}', [QuoteManagementController::class, 'supplierDownloadAttachment'])->whereNumber(['id', 'attachmentId']);
+    Route::delete('supplier/quotations/{id}/attachments/{attachmentId}', [QuoteManagementController::class, 'supplierDeleteAttachment'])->whereNumber(['id', 'attachmentId']);
     Route::put('supplier/quotations/{id}/respond', [QuoteManagementController::class, 'respond'])->whereNumber('id');
     Route::get('supplier/quotation-request/{id}/items', [QuoteManagementController::class, 'supplierQuotationItems'])->whereNumber('id');
 });
@@ -122,6 +126,8 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:QUOTATION,VIEW')->get('list', [QuoteManagementController::class, 'quotationList']);
             Route::middleware('internal.fn:QUOTATION,VIEW')->get('{id}/items', [QuoteManagementController::class, 'quotationItems'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION,VIEW')->get('{id}/template', [QuoteManagementController::class, 'quotationTemplate'])->whereNumber('id');
+            Route::middleware('internal.fn:QUOTATION,VIEW')->get('{id}/attachments', [QuoteManagementController::class, 'quotationAttachments'])->whereNumber('id');
+            Route::middleware('internal.fn:QUOTATION,VIEW')->get('{id}/attachments/{attachmentId}', [QuoteManagementController::class, 'quotationDownloadAttachment'])->whereNumber(['id', 'attachmentId']);
             Route::middleware('internal.fn:QUOTATION,CANCEL')->post('{id}/cancel', [QuoteManagementController::class, 'cancelQuotation'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION,EXTEND')->put('{id}/extend', [QuoteManagementController::class, 'extendQuotation'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION,RETURN')->put('{id}/return', [QuoteManagementController::class, 'returnQuotation'])->whereNumber('id');

@@ -130,12 +130,26 @@ final class ScanUploads
 
         $header = file_get_contents($path, false, null, 0, 8);
         $signature = match ($extension) {
-            'xls' => hex2bin('d0cf11e0a1b11ae1'),
-            'xlsx' => hex2bin('504b0304'),
+            'xls', 'doc' => hex2bin('d0cf11e0a1b11ae1'),
+            'xlsx', 'docx' => hex2bin('504b0304'),
+            'pdf' => '%PDF-',
             default => null,
         };
         if (! is_string($header) || $signature === null || ! str_starts_with($header, $signature)) {
             return false;
+        }
+
+        if ($extension === 'pdf') {
+            return true;
+        }
+        if ($extension === 'doc') {
+            // Stream names in the old Office container are UTF-16LE.
+            return str_contains((string) file_get_contents($path), mb_convert_encoding('WordDocument', 'UTF-16LE', 'UTF-8'));
+        }
+        if ($extension === 'docx') {
+            $zip = new \ZipArchive;
+
+            return $zip->open($path, \ZipArchive::RDONLY) === true && $zip->locateName('word/document.xml') !== false;
         }
 
         try {

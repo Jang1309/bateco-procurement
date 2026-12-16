@@ -46,12 +46,11 @@ class QuotationSentToSupplierNotification extends Notification
 
         // Notifications already in the queue may predate the template attachment.
         if (isset($this->quotationId, $this->customerId)) {
-            $attachment = app(QuotationTemplateService::class)->attachmentForSupplier(
-                $this->quotationId,
-                $this->customerId,
-                $this->mailLocale,
-            );
-            $message->attachData($attachment['data'], $attachment['name'], ['mime' => QuotationTemplateService::MIME_TYPE]);
+            // Both languages, the recipient's first: whoever fills the file may not read the account's language.
+            foreach ($this->mailLocale === 'en' ? ['en', 'vi'] : ['vi', 'en'] as $locale) {
+                $attachment = app(QuotationTemplateService::class)->attachmentForSupplier($this->quotationId, $this->customerId, $locale);
+                $message->attachData($attachment['data'], $attachment['name'], ['mime' => QuotationTemplateService::MIME_TYPE]);
+            }
         }
 
         return $message;

@@ -292,6 +292,7 @@ return [
         ],
         'supplier_portal' => [
             'currency_rate' => 'tỷ giá',
+            'payment_terms_note' => 'điều khoản thanh toán',
             'no_quote_reason' => 'lý do không báo giá',
         ],
         'purchase_goods_price' => [
@@ -328,6 +329,7 @@ return [
             'currency_rate_required' => 'Vui lòng nhập tỷ giá.',
             'currency_rate_invalid' => 'Tỷ giá không hợp lệ.',
             'currency_rate_min' => 'Tỷ giá phải lớn hơn 0.',
+            'payment_terms_note_too_long' => 'Mô tả và điều khoản thanh toán dài quá :over ký tự. Vui lòng viết ngắn lại.',
             'no_quote_reason_required' => 'Vui lòng nhập lý do không báo giá.',
             'quote_line_required' => 'Dòng báo giá cần số lượng và đơn giá (hoặc thành tiền).',
         ],

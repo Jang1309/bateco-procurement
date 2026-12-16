@@ -62,6 +62,7 @@ import {
   rfqItemShowActionsColumn,
   rfqLifecycleActiveIndex,
   formatQuotationVatRateDisplay,
+  formatQuotationVatType,
   normalizeOriginDisplayText,
   parseQuotationGridNumber,
   type CurrencyOption
@@ -142,6 +143,7 @@ function formatQuotationHeaderLookupValue(
   lookups: QuotationHeaderLookups
 ): string {
   if (!quotation) return '—'
+  if (resolve === 'payment_terms' && quotation.payment_terms_note) return quotation.payment_terms_note
 
   const lookupMap: Record<QuotationHeaderLookupKey, { code: unknown, options: LookupItem[] }> = {
     payment_terms: { code: quotation.payment_terms_code, options: lookups.paymentTermOptions },
@@ -266,6 +268,45 @@ export function useQuotationPage() {
     ]
   })
   
+  const quickView = useListQuickView<SupplierQuotationRow, QuotationItemForReply>({
+    rowId: row => row.biz_doc_id_qr ?? null,
+    load: async (row) => {
+      const res = await quotationApi.listQuotationDocItems(String(row.biz_doc_id_qr), { page: 1, per_page: 200 })
+      const items = res.data?.items ?? []
+      return { items, total: res.data?.pagination?.total ?? items.length }
+    }
+  })
+  const quickViewColumnDefs = computed<ColDef<QuotationItemForReply>[]>(() => {
+    void intlLocale.value
+    const currency = quickView.row?.currency_code || 'VND'
+    const text = (field: keyof QuotationItemForReply, headerName = colLabel(field)): ColDef<QuotationItemForReply> => ({
+      field,
+      headerName,
+      headerTooltip: headerName,
+      tooltipValueGetter: ({ value }) => String(value ?? '')
+    })
+    const number = (field: keyof QuotationItemForReply, headerName: string): ColDef<QuotationItemForReply> => ({
+      ...text(field, headerName),
+      valueFormatter: ({ value }) => formatNumber(value) || '',
+      tooltipValueGetter: ({ value }) => formatNumber(value) || ''
+    })
+    return [
+      text('request_project_code', colLabel('request_inquiry_code')),
+      text('request_item_code', colLabel('item_code')),
+      text('item_name'),
+      text('specification'),
+      text('unit'),
+      number('moq', t('common.quantity')),
+      number('unit_price_before_tax', t('supplierPortal.columnUnitPrice', { currency })),
+      {
+        ...text('vat_rate', t('supplierPortal.columnVatType')),
+        valueFormatter: ({ data }) => formatQuotationVatType(data),
+        tooltipValueGetter: ({ data }) => data?.tax_name || formatQuotationVatType(data)
+      },
+      text('remark')
+    ]
+  })
+
   function getQuotationRowStatus(row: SupplierQuotationRow): string {
     return resolveQuotationDocRowStatus(row)
   }
@@ -740,6 +781,7 @@ export function useQuotationPage() {
     | 'request_pakd_specifications'
     | 'request_pakd_remark'
     | 'specification'
+    | 'invoice_item_name'
     | 'manufacturer'
     | 'remark'
 
@@ -762,6 +804,8 @@ export function useQuotationPage() {
         return colLabel('remark')
       case 'specification':
         return colLabel('specification')
+      case 'invoice_item_name':
+        return colLabel('invoice_item_name')
       case 'manufacturer':
         return colLabel('manufacturer')
       default:
@@ -889,6 +933,7 @@ export function useQuotationPage() {
       || colId === 'no_quote_reason'
       || colId === 'request_pakd_specifications'
       || colId === 'request_pakd_remark'
+      || colId === 'invoice_item_name'
       || colId === 'manufacturer'
     ) {
       openItemsTextFieldModal(colId as ItemsTextFieldKey, row)
@@ -1746,7 +1791,7 @@ export function useQuotationPage() {
     const detailTextCol = (
       field: Extract<
         ItemsTextFieldKey,
-        'request_pakd_specifications' | 'request_pakd_remark' | 'specification' | 'remark'
+        'request_pakd_specifications' | 'request_pakd_remark' | 'specification' | 'invoice_item_name' | 'remark'
       >,
       label?: string
     ): ColDef<QuotationItemForReply> => {
@@ -1792,6 +1837,7 @@ export function useQuotationPage() {
         tooltipValueGetter: ({ value }) => formatDate(value as string | null | undefined) || '',
         valueFormatter: ({ value }) => formatDate(value as string | null | undefined) || ''
       },
+      detailTextCol('invoice_item_name', colLabel('invoice_item_name')),
       detailTextCol('specification', colLabel('specification')),
       {
         ...numCol('moq', t('common.quantity')),
@@ -1822,23 +1868,14 @@ export function useQuotationPage() {
           } as ColDef<QuotationItemForReply>]
         : []),
       {
-        ...textCol('tax_name', t('supplierPortal.columnVatName')),
-        ...QUOTATION_GRID_NO_SERVER_OPS
-      },
-      {
         field: 'vat_rate',
         colId: 'vat_rate',
-        headerName: t('common.vatRate'),
-        headerTooltip: t('common.vatRate'),
+        headerName: t('supplierPortal.columnVatType'),
+        headerTooltip: t('supplierPortal.columnVatType'),
         ...QUOTATION_GRID_NO_SERVER_OPS,
-        valueFormatter: ({ value, data }) => formatQuotationVatRateDisplay(value, {
-          taxCode: data?.tax_code,
-          taxName: data?.tax_name
-        }),
-        tooltipValueGetter: ({ value, data }) => formatQuotationVatRateDisplay(value, {
-          taxCode: data?.tax_code,
-          taxName: data?.tax_name
-        })
+        valueFormatter: ({ data }) => formatQuotationVatType(data),
+        // Several Bravo taxes share a rate, so the full name stays one hover away.
+        tooltipValueGetter: ({ data }) => data?.tax_name || formatQuotationVatType(data)
       },
       {
         colId: 'tax_amount',
@@ -1860,6 +1897,14 @@ export function useQuotationPage() {
             tooltipValueGetter: ({ value }: { value?: unknown }) => formatNumber(value as number | string) || ''
           } as ColDef<QuotationItemForReply>]
         : []),
+      {
+        field: 'quote_valid_until',
+        headerName: colLabel('quote_valid_until'),
+        headerTooltip: colLabel('quote_valid_until'),
+        ...QUOTATION_GRID_NO_SERVER_OPS,
+        valueFormatter: ({ value }) => formatDate(value as string | null | undefined) || '',
+        tooltipValueGetter: ({ value }) => formatDate(value as string | null | undefined) || ''
+      },
       detailTextCol('remark', colLabel('remark'))
     ]
 
@@ -2630,6 +2675,7 @@ export function useQuotationPage() {
     total_amount: 'i-lucide-wallet',
     total_amount_vnd: 'i-lucide-banknote',
     lead_time_days: 'i-lucide-truck',
+    quote_valid_until: 'i-lucide-calendar-check',
     remark: 'i-lucide-message-square',
     no_quote_reason: 'i-lucide-circle-off',
     return_reason: 'i-lucide-undo-2'
@@ -2707,6 +2753,7 @@ export function useQuotationPage() {
       : colLabel('total_amount')
 
     const rows: EditItemDetailField[][] = [
+      [{ key: 'invoice_item_name', label: colLabel('invoice_item_name'), value: strField(row.invoice_item_name), wide: true }],
       [{ key: 'specification', label: colLabel('specification'), value: strField(row.specification), wide: true }],
       [{ key: 'manufacturer', label: colLabel('manufacturer'), value: strField(row.manufacturer), wide: true }],
       [
@@ -2719,7 +2766,8 @@ export function useQuotationPage() {
       ],
       [
         { key: 'unit_price_after_tax', label: colLabel('unit_price_after_tax'), value: numField(row.unit_price_after_tax) },
-        { key: 'lead_time_days', label: colLabel('lead_time_days'), value: strField(row.lead_time_days) }
+        { key: 'lead_time_days', label: colLabel('lead_time_days'), value: strField(row.lead_time_days) },
+        { key: 'quote_valid_until', label: colLabel('quote_valid_until'), value: formatDate(row.quote_valid_until) || '—' }
       ],
       [
         { key: 'origin', label: colLabel('origin'), value: strField(normalizeOriginDisplayText(row.origin_name) || normalizeOriginDisplayText(row.origin)) }
@@ -3815,6 +3863,8 @@ export function useQuotationPage() {
     listGrid,
     getRowId,
     columnDefs,
+    quickView,
+    quickViewColumnDefs,
     getQuotationRowStatus,
     editModalOpen,
     editRequestId,

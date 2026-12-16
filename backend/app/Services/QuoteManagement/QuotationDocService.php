@@ -87,6 +87,8 @@ class QuotationDocService
             if ($quotation !== null) {
                 $item['id'] = (int) $quotation['id'];
                 $item['quotation_request_code'] = $quotation['quotation_request_code'];
+                $item['payment_terms_note'] = $quotation['payment_terms_note'];
+                $item['description'] = QuotationRepository::descriptionWithoutPaymentNote((string) ($item['description'] ?? ''), $quotation['payment_terms_note']);
                 if ($quotation['expired_date'] !== null) {
                     $item['expired_date'] = $quotation['expired_date'];
                 }
@@ -107,7 +109,7 @@ class QuotationDocService
 
     /**
      * @param  list<string>  $bizDocIds
-     * @return array<string, array{id: int, expired_date: ?string, quotation_request_code: ?string}>
+     * @return array<string, array{id: int, expired_date: ?string, payment_terms_note: ?string, quotation_request_code: ?string}>
      */
     private function mapQuotationsByBizDocIds(array $bizDocIds): array
     {
@@ -122,6 +124,7 @@ class QuotationDocService
                 'quotations.id',
                 'quotations.biz_doc_id_qr',
                 'quotations.expired_date',
+                'quotations.payment_terms_note',
                 'quotation_requests.code as quotation_request_code',
             ]);
 
@@ -135,6 +138,7 @@ class QuotationDocService
             $map[$bizDocId] = [
                 'id' => (int) $row->id,
                 'expired_date' => $row->expired_date !== null ? (string) $row->expired_date : null,
+                'payment_terms_note' => $row->payment_terms_note,
                 'quotation_request_code' => $row->quotation_request_code !== null ? (string) $row->quotation_request_code : null,
             ];
         }

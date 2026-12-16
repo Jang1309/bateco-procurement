@@ -38,6 +38,8 @@ const {
   listGrid,
   getRowId,
   columnDefs,
+  quickView,
+  quickViewColumnDefs,
   editModalOpen,
   editRequestId,
   initialQuotationId,
@@ -249,8 +251,9 @@ const overlayStackConfirmUi = { overlay: 'z-[60]', content: 'z-[60]' }
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <div class="qr-page">
     <CommonAgGrid
+      v-bind="quickView.grid"
       :pagination="true"
       :filters="true"
       :sortable="true"
@@ -263,6 +266,14 @@ const overlayStackConfirmUi = { overlay: 'z-[60]', content: 'z-[60]' }
       tree-data="status"
     >
     </CommonAgGrid>
+
+    <QuotationQuickView
+      v-if="quickView.row"
+      :view="quickView"
+      :code="quickView.row.quotation_code ?? ''"
+      :subtitle="[quickView.row.supplier_name, quickView.row.quotation_request_code].filter(Boolean).join(' · ')"
+      :column-defs="quickViewColumnDefs"
+    />
   </div>
 
   <CommonModal
@@ -718,6 +729,12 @@ const overlayStackConfirmUi = { overlay: 'z-[60]', content: 'z-[60]' }
             v-if="isQuotationWorkMode && focusQuotation"
             class="flex flex-col gap-4"
           >
+            <!-- Without a PMSX quotation the row id is Bravo's and could match another quotation. -->
+            <QuotationAttachments
+              v-if="focusQuotation.id && focusQuotation.quotation_request_code"
+              :quotation-id="focusQuotation.id"
+              scope="internal"
+            />
             <UAlert
               v-if="quotationItemsError"
               color="error"

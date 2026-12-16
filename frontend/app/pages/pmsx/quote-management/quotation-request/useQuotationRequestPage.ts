@@ -56,6 +56,7 @@ import {
   quoteTotalInVnd,
   parseQuotationGridNumber,
   formatQuotationVatRateDisplay,
+  formatQuotationVatType,
   RFQ_LIFECYCLE_STEPS,
   formatQuotationViewTextCellValue,
   rfqCanCancel,
@@ -151,6 +152,7 @@ function formatQuotationHeaderLookupValue(
   lookups: QuotationHeaderLookups
 ): string {
   if (!quotation) return '—'
+  if (resolve === 'payment_terms' && quotation.payment_terms_note) return quotation.payment_terms_note
 
   const lookupMap: Record<QuotationHeaderLookupKey, { code: unknown, options: LookupItem[] }> = {
     payment_terms: { code: quotation.payment_terms_code, options: lookups.paymentTermOptions },
@@ -284,6 +286,17 @@ export function useQuotationRequestPage() {
     return normalizeQuotationStatus(row.status ?? row.Status)
   }
 
+  const RFQ_SOURCE_LABEL_KEYS: Record<string, string> = {
+    hh: 'requestInquiry.pageTitle',
+    tt: 'purchaseRequest.pageTitle',
+    nl: 'purchaseRequestException.pageTitle'
+  }
+
+  function rfqSourceLabel(value: unknown): string {
+    if (!Array.isArray(value)) return ''
+    return value.map(type => t(RFQ_SOURCE_LABEL_KEYS[String(type)] ?? String(type))).join(', ')
+  }
+
   const listColumnDefs = computed<ColDef<QuotationRequestListRow>[]>(() => {
     void intlLocale.value
     return [
@@ -293,6 +306,25 @@ export function useQuotationRequestPage() {
         headerName: colLabel('quotation_request_code'),
         headerTooltip: colLabel('quotation_request_code'),
         tooltipValueGetter: ({ value }) => String(value ?? '')
+      },
+      // Both source columns are read from Bravo, so the server cannot sort them; it can only look a code up.
+      {
+        field: 'source_codes',
+        headerName: t('quotation.columnSourceCode'),
+        headerTooltip: t('quotation.columnSourceCode'),
+        minWidth: 200,
+        sortable: false,
+        filterParams: { debounceMs: 400, filterOptions: ['contains'], maxNumConditions: 1 },
+        valueFormatter: ({ value }) => Array.isArray(value) ? value.join(', ') : '',
+        tooltipValueGetter: ({ value }) => Array.isArray(value) ? value.join('\n') : ''
+      },
+      {
+        field: 'source_types',
+        headerName: t('quotation.columnSource'),
+        headerTooltip: t('quotation.columnSource'),
+        ...QUOTATION_GRID_NO_SERVER_OPS,
+        valueFormatter: ({ value }) => rfqSourceLabel(value),
+        tooltipValueGetter: ({ value }) => rfqSourceLabel(value)
       },
       ...(isInternalQuotationManager.value
         ? [
@@ -325,6 +357,19 @@ export function useQuotationRequestPage() {
         tooltipValueGetter: ({ value }) => formatDate(value)
       }
     ]
+  })
+
+  const QUICK_VIEW_FIELDS = ['project_code', 'specifications', 'item_code', 'item_name', 'unit', 'quantity', 'remark', 'status']
+  const quickViewColumnDefs = computed(() =>
+    editItemColumnDefs.value.filter(column => QUICK_VIEW_FIELDS.includes(String(column.field)))
+  )
+  const quickView = useListQuickView<QuotationRequestListRow, QuotationRequestItemRow>({
+    rowId: getRowId,
+    load: async (row) => {
+      const res = await quotationApi.listQuotationRequestEditItems(getRowId(row)!, { page: 1, per_page: 200 })
+      const items = res.data?.items ?? []
+      return { items, total: res.data?.pagination?.total ?? items.length }
+    }
   })
 
   const gridActions = computed<AgGridActionsConfig>(() => ({
@@ -1446,6 +1491,7 @@ export function useQuotationRequestPage() {
       | 'request_pakd_specifications'
       | 'request_pakd_remark'
       | 'specification'
+      | 'invoice_item_name'
       | 'manufacturer'
       | 'remark'
 
@@ -1468,6 +1514,8 @@ export function useQuotationRequestPage() {
         return colLabel('remark')
       case 'specification':
         return colLabel('specification')
+      case 'invoice_item_name':
+        return colLabel('invoice_item_name')
       case 'manufacturer':
         return colLabel('manufacturer')
       default:
@@ -1595,6 +1643,7 @@ export function useQuotationRequestPage() {
       || colId === 'request_pakd_specifications'
       || colId === 'request_pakd_remark'
       || colId === 'specification'
+      || colId === 'invoice_item_name'
       || colId === 'manufacturer'
       || colId === 'remark'
     ) {
@@ -2657,18 +2706,24 @@ export function useQuotationRequestPage() {
       onConfirm: row => openEvaluationTabCancelQuotationModal(row as SupplierQuotationRow)
     },
     extraActions: [{
-      key: 'download-template',
+      key: 'download-template-vi',
       icon: 'i-lucide-file-down',
-      tooltip: t('quotation.downloadTemplateTooltip'),
+      tooltip: t('quotation.downloadTemplateViTooltip'),
       // Only while the supplier can still answer: the template holds just the lines open for a reply.
       show: row => ['pending_response', 'returned'].includes(getQuotationRowStatus(row as SupplierQuotationRow)),
-      onClick: row => void downloadQuotationTemplate(row as SupplierQuotationRow)
+      onClick: row => void downloadQuotationTemplate(row as SupplierQuotationRow, 'vi')
+    }, {
+      key: 'download-template-en',
+      icon: 'i-lucide-languages',
+      tooltip: t('quotation.downloadTemplateEnTooltip'),
+      show: row => ['pending_response', 'returned'].includes(getQuotationRowStatus(row as SupplierQuotationRow)),
+      onClick: row => void downloadQuotationTemplate(row as SupplierQuotationRow, 'en')
     }]
   }))
 
-  async function downloadQuotationTemplate(row: SupplierQuotationRow) {
+  async function downloadQuotationTemplate(row: SupplierQuotationRow, lang: 'vi' | 'en') {
     try {
-      saveQuotationTemplate(await quotationApi.downloadQuotationTemplate(row.id), row.quotation_request_code || editForm.value.code)
+      saveQuotationTemplate(await quotationApi.downloadQuotationTemplate(row.id, lang), row.quotation_request_code || editForm.value.code, lang)
     } catch (err: unknown) {
       toast.add({ title: getApiErrorDisplay(err) || t('quotation.downloadTemplateFailed'), color: 'error', icon: 'i-lucide-circle-alert' })
     }
@@ -2794,7 +2849,7 @@ export function useQuotationRequestPage() {
     const detailTextCol = (
       field: Extract<
         ItemsTextFieldKey,
-        'request_pakd_specifications' | 'request_pakd_remark' | 'specification' | 'manufacturer' | 'remark'
+        'request_pakd_specifications' | 'request_pakd_remark' | 'specification' | 'invoice_item_name' | 'manufacturer' | 'remark'
       >,
       label?: string
     ): ColDef<QuotationItemForReply> => {
@@ -2920,6 +2975,7 @@ export function useQuotationRequestPage() {
         }
       },
       quotationStatusColDef<QuotationItemForReply>('status', colLabel('status'), t),
+      detailTextCol('invoice_item_name', colLabel('invoice_item_name')),
       detailTextCol('specification', colLabel('specification')),
       detailTextCol('manufacturer', colLabel('manufacturer')),
       {
@@ -2953,21 +3009,15 @@ export function useQuotationRequestPage() {
             tooltipValueGetter: ({ value }: { value?: unknown }) => formatNumber(value as number | string) || ''
           } as ColDef<QuotationItemForReply>]
         : []),
-      textCol('tax_name', t('supplierPortal.columnVatName')),
       {
         field: 'vat_rate',
         colId: 'vat_rate',
-        headerName: t('common.vatRate'),
-        headerTooltip: t('common.vatRate'),
+        headerName: t('supplierPortal.columnVatType'),
+        headerTooltip: t('supplierPortal.columnVatType'),
         ...QUOTATION_GRID_NO_SERVER_OPS,
-        valueFormatter: ({ value, data }) => formatQuotationVatRateDisplay(value, {
-          taxCode: data?.tax_code,
-          taxName: data?.tax_name
-        }),
-        tooltipValueGetter: ({ value, data }) => formatQuotationVatRateDisplay(value, {
-          taxCode: data?.tax_code,
-          taxName: data?.tax_name
-        })
+        valueFormatter: ({ data }) => formatQuotationVatType(data),
+        // Several Bravo taxes share a rate, so the full name stays one hover away.
+        tooltipValueGetter: ({ data }) => data?.tax_name || formatQuotationVatType(data)
       },
       {
         colId: 'tax_amount',
@@ -2990,6 +3040,14 @@ export function useQuotationRequestPage() {
           } as ColDef<QuotationItemForReply>]
         : []),
       textCol('lead_time_days'),
+      {
+        field: 'quote_valid_until',
+        headerName: colLabel('quote_valid_until'),
+        headerTooltip: colLabel('quote_valid_until'),
+        ...QUOTATION_GRID_NO_SERVER_OPS,
+        valueFormatter: ({ value }) => formatDate(value as string | null | undefined) || '',
+        tooltipValueGetter: ({ value }) => formatDate(value as string | null | undefined) || ''
+      },
       detailTextCol('remark', colLabel('remark')),
       {
         colId: 'cancel_reason',
@@ -3065,6 +3123,11 @@ export function useQuotationRequestPage() {
       .filter(Boolean)
       .join(', ')
   }
+
+  watch(supplierNameCache, () => {
+    const api = editGridApi.value
+    if (api && !api.isDestroyed()) api.refreshCells({ columns: ['assigned_suppliers'], force: true })
+  })
 
   async function ensureSupplierNames(taxNos: string[]) {
     const uniqueTaxNos = Array.from(new Set(taxNos.map(v => String(v ?? '').trim()).filter(Boolean)))
@@ -3944,7 +4007,7 @@ export function useQuotationRequestPage() {
     supplierTaxNosByItemId.value = nextMap
     if (!api.isDestroyed()) {
       if (api.getFilterModel().send_status) api.purgeInfiniteCache()
-      else api.refreshCells({ columns: ['send_status'], force: true })
+      else api.refreshCells({ columns: ['send_status', 'assigned_suppliers'], force: true })
     }
     void ensureSupplierNames(
       Array.from(new Set(itemIds.flatMap(id => nextMap[id] ?? [])))
@@ -4023,6 +4086,17 @@ export function useQuotationRequestPage() {
         }
       },
       {
+        colId: 'assigned_suppliers',
+        headerName: t('quotation.assignedSuppliers'),
+        headerTooltip: t('quotation.assignedSuppliers'),
+        minWidth: 220,
+        ...QUOTATION_GRID_NO_SERVER_OPS,
+        // Tax code until the name lookup returns, so a just-assigned supplier never shows blank.
+        valueGetter: ({ data }) => data ? getEditItemSupplierTaxNos(data).map(taxNo => supplierNameCache.value[taxNo]?.trim() || taxNo) : [],
+        valueFormatter: ({ value }) => (value as string[]).join(', '),
+        tooltipValueGetter: ({ value }) => (value as string[]).join('\n')
+      },
+      {
         field: 'project_code',
         headerName: colLabel('request_inquiry_code'),
         headerTooltip: colLabel('request_inquiry_code'),
@@ -4061,38 +4135,6 @@ export function useQuotationRequestPage() {
         tooltipValueGetter: ({ value }) => formatNumber(value) || ''
       },
       {
-        field: 'estimated_quotation_date',
-        headerName: colLabel('estimated_quotation_date'),
-        headerTooltip: colLabel('estimated_quotation_date'),
-        valueFormatter: ({ value }) => formatDate(value as string | null | undefined) || '',
-        tooltipValueGetter: ({ value }) => formatDate(value as string | null | undefined) || ''
-      },
-      {
-        field: 'estimated_time_delivery',
-        headerName: colLabel('estimated_time_delivery'),
-        headerTooltip: colLabel('estimated_time_delivery'),
-        valueFormatter: ({ value }) => formatDate(value as string | null | undefined) || '',
-        tooltipValueGetter: ({ value }) => formatDate(value as string | null | undefined) || ''
-      },
-      {
-        field: 'project_name',
-        headerName: colLabel('project_name'),
-        headerTooltip: colLabel('project_name'),
-        tooltipValueGetter: ({ value }) => String(value ?? '')
-      },
-      {
-        field: 'customer_name',
-        headerName: colLabel('customer_name'),
-        headerTooltip: colLabel('customer_name'),
-        tooltipValueGetter: ({ value }) => String(value ?? '')
-      },
-      {
-        field: 'request_description',
-        headerName: colLabel('request_description'),
-        headerTooltip: colLabel('request_description'),
-        tooltipValueGetter: ({ value }) => String(value ?? '')
-      },
-      {
         field: 'current_quantity',
         headerName: colLabel('current_quantity'),
         headerTooltip: colLabel('current_quantity'),
@@ -4114,13 +4156,6 @@ export function useQuotationRequestPage() {
         cellClass: cancelReasonCellClass(),
         valueFormatter: ({ data }) => formatCancelReasonCellValue(data),
         tooltipValueGetter: ({ data }) => resolveEditItemCancelReason(data)
-      },
-      {
-        field: 'created_at',
-        headerName: colLabel('created_at'),
-        headerTooltip: colLabel('created_at'),
-        valueFormatter: ({ value }) => formatDateTime(value),
-        tooltipValueGetter: ({ value }) => formatDateTime(value)
       },
       {
         field: 'updated_at',
@@ -4157,6 +4192,7 @@ export function useQuotationRequestPage() {
     total_amount: 'i-lucide-wallet',
     total_amount_vnd: 'i-lucide-banknote',
     lead_time_days: 'i-lucide-truck',
+    quote_valid_until: 'i-lucide-calendar-check',
     remark: 'i-lucide-message-square',
     no_quote_reason: 'i-lucide-circle-off',
     return_reason: 'i-lucide-undo-2'
@@ -4241,6 +4277,7 @@ export function useQuotationRequestPage() {
       : colLabel('total_amount')
 
     const rows: EditItemDetailField[][] = [
+      [{ key: 'invoice_item_name', label: colLabel('invoice_item_name'), value: strField(row.invoice_item_name), wide: true }],
       [{ key: 'specification', label: colLabel('specification'), value: strField(row.specification), wide: true }],
       [{ key: 'manufacturer', label: colLabel('manufacturer'), value: strField(row.manufacturer), wide: true }],
       [
@@ -4253,7 +4290,8 @@ export function useQuotationRequestPage() {
       ],
       [
         { key: 'unit_price_after_tax', label: colLabel('unit_price_after_tax'), value: numField(row.unit_price_after_tax) },
-        { key: 'lead_time_days', label: colLabel('lead_time_days'), value: strField(row.lead_time_days) }
+        { key: 'lead_time_days', label: colLabel('lead_time_days'), value: strField(row.lead_time_days) },
+        { key: 'quote_valid_until', label: colLabel('quote_valid_until'), value: formatDate(row.quote_valid_until) || '—' }
       ],
       [
         { key: 'origin', label: colLabel('origin'), value: strField(normalizeOriginDisplayText(row.origin_name) || normalizeOriginDisplayText(row.origin)) }
@@ -4543,6 +4581,50 @@ export function useQuotationRequestPage() {
     return payload
   }
 
+  /** One row per source request (PR doc) of this RFQ; shown above the item grid instead of repeating per line. */
+  type RfqSourceDoc = {
+    code: string
+    projectName: string
+    customerName: string
+    description: string
+    quoteBy: string
+    deliverBy: string
+  }
+  const editSourceDocs = ref<RfqSourceDoc[]>([])
+  /** Source request the item grid is filtered by; read back from the grid so clearing the column filter resets it. */
+  const activeSourceDocCode = ref('')
+
+  function syncActiveSourceDocCode() {
+    const model = editGridApi.value?.getFilterModel().project_code as { type?: string, filter?: string } | undefined
+    activeSourceDocCode.value = model?.type === 'equals' ? String(model.filter ?? '') : ''
+  }
+
+  async function toggleSourceDocFilter(code: string) {
+    const api = editGridApi.value
+    if (!api || api.isDestroyed()) return
+    await api.setColumnFilterModel('project_code', activeSourceDocCode.value === code ? null : { filterType: 'text', type: 'equals', filter: code })
+    if (!api.isDestroyed()) api.onFilterChanged()
+  }
+
+  function collectRfqSourceDocs(items: QuotationRequestItemRow[]): RfqSourceDoc[] {
+    const docs = new Map<string, RfqSourceDoc>()
+    const text = (value: unknown) => String(value ?? '').trim()
+    for (const item of items) {
+      const code = text(item.project_code)
+      const doc = docs.get(code) ?? { code, projectName: '', customerName: '', description: '', quoteBy: '', deliverBy: '' }
+      doc.projectName ||= text(item.project_name)
+      doc.customerName ||= text(item.customer_name)
+      doc.description ||= text(item.request_description)
+      // Earliest quote deadline and latest delivery: the strictest dates across the doc's lines.
+      const quoteBy = text(item.estimated_quotation_date).slice(0, 10)
+      const deliverBy = text(item.estimated_time_delivery).slice(0, 10)
+      if (quoteBy && (!doc.quoteBy || quoteBy < doc.quoteBy)) doc.quoteBy = quoteBy
+      if (deliverBy && deliverBy > doc.deliverBy) doc.deliverBy = deliverBy
+      docs.set(code, doc)
+    }
+    return [...docs.values()]
+  }
+
   async function loadEditBaselineFromServer() {
     const personInChargeUserId = normalizePersonInChargeId(
       selectedPersonInChargeId.value ?? editForm.value.person_in_charge_user_id
@@ -4550,6 +4632,7 @@ export function useQuotationRequestPage() {
     const expiredDate = normalizeDateForApi(editForm.value.expired_date)
     const supplierAssignments = await resolveAllItemSupplierAssignments()
     const activeItemIds: number[] = []
+    const activeItems: QuotationRequestItemRow[] = []
     const requestId = editRequestId.value
 
     if (requestId) {
@@ -4570,6 +4653,7 @@ export function useQuotationRequestPage() {
           if (!Number.isInteger(itemId) || itemId <= 0) continue
           if (normalizeQuotationStatus(item.status) === 'cancelled') continue
           activeItemIds.push(itemId)
+          activeItems.push(item)
         }
         if ((res.data?.items ?? []).length === 0) break
         page++
@@ -4582,6 +4666,7 @@ export function useQuotationRequestPage() {
       supplierAssignments,
       activeItemIds
     }
+    editSourceDocs.value = collectRfqSourceDocs(activeItems)
   }
 
   async function loadEditEmployeeOptions() {
@@ -4611,6 +4696,8 @@ export function useQuotationRequestPage() {
     deletingItems.value = false
     supplierTaxNosByItemId.value = {}
     lockedSupplierTaxNosByItemId.value = {}
+    editSourceDocs.value = []
+    activeSourceDocCode.value = ''
     supplierPickerEditingItemIds.value = []
     supplierPickerBulkMode.value = false
     clearBulkMultiProductContext()
@@ -4697,6 +4784,8 @@ export function useQuotationRequestPage() {
   function onEditGridReady(params: GridReadyEvent) {
     editGridApi.value = params.api
     params.api.addEventListener('cellClicked', onEditItemsCellClicked)
+    params.api.addEventListener('filterChanged', syncActiveSourceDocCode)
+    syncActiveSourceDocCode()
     if (editRequestId.value) {
       params.api.setGridOption('datasource', createEditItemsDatasource(editRequestId.value))
     }
@@ -5568,6 +5657,8 @@ export function useQuotationRequestPage() {
     statusTabItems,
     activeStatusTab,
     listColumnDefs,
+    quickView,
+    quickViewColumnDefs,
     gridCreate,
     gridActions,
     createActiveStep,
@@ -5736,6 +5827,9 @@ export function useQuotationRequestPage() {
     onItemPickerUpdateOpen,
     applyItemPickerSelection,
     editItemColumnDefs,
+    editSourceDocs,
+    activeSourceDocCode,
+    toggleSourceDocFilter,
     expiredDateValueModel,
     quotationExpiredDateValueModel,
     editItemsGridActions,

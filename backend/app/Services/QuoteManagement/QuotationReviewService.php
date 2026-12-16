@@ -3004,6 +3004,7 @@ PROMPT;
         ), static fn ($id) => $id !== '')));
 
         $bizDocFields = $bizDocIds !== [] ? app(QuotationRepository::class)->mapBizDocFields($bizDocIds) : [];
+        $paymentNotes = $bizDocIds !== [] ? app(QuotationRepository::class)->paymentTermsNotes($bizDocIds) : [];
 
         $payload = [];
         foreach ($sources as $src) {
@@ -3018,7 +3019,7 @@ PROMPT;
                 'company_code' => $companyCode,
                 'company_name' => $nameByCode[$companyCode] ?? null,
                 'quote' => $enriched,
-                'quotation_header' => $this->buildQuotationHeaderPayload($bizDocFields[$bizDocId] ?? null),
+                'quotation_header' => $this->buildQuotationHeaderPayload($bizDocFields[$bizDocId] ?? null, $paymentNotes[$bizDocId] ?? null),
             ];
         }
 
@@ -3029,7 +3030,7 @@ PROMPT;
      * @param  array<string, mixed>|null  $bizDoc
      * @return array<string, mixed>
      */
-    private function buildQuotationHeaderPayload(?array $bizDoc): array
+    private function buildQuotationHeaderPayload(?array $bizDoc, ?string $paymentNote = null): array
     {
         if ($bizDoc === null) {
         return [
@@ -3044,14 +3045,14 @@ PROMPT;
             ];
         }
 
-        $description = trim((string) ($bizDoc['description'] ?? ''));
+        $description = QuotationRepository::descriptionWithoutPaymentNote((string) ($bizDoc['description'] ?? ''), $paymentNote);
         $portOfLoading = trim((string) ($bizDoc['port_of_loading'] ?? ''));
 
         return [
             'quote_date' => $bizDoc['quote_date'] ?? null,
             'currency_code' => $bizDoc['currency_code'] ?? null,
             'description' => $description !== '' ? $description : null,
-            'payment_terms' => $this->resolveBravoClassLabel($bizDoc['payment_terms_code'] ?? null, 'PAYMENT_TERMS'),
+            'payment_terms' => $paymentNote ?? $this->resolveBravoClassLabel($bizDoc['payment_terms_code'] ?? null, 'PAYMENT_TERMS'),
             'ship_via' => $this->resolveBravoClassLabel($bizDoc['ship_via_code'] ?? null, 'SHIP_VIA'),
             'freight_terms' => $this->resolveBravoClassLabel($bizDoc['freight_terms_code'] ?? null, 'FREIGHT_TERMS'),
             'fob_point' => $this->resolveBravoClassLabel($bizDoc['fob_point_code'] ?? null, 'FOB_POINT'),

@@ -61,6 +61,9 @@ const {
   replyHeaderLookupsLoading,
   replyDescription,
   replyPaymentTermsCode,
+  replyPaymentTermsNote,
+  replyPaymentTermsIsOther,
+  paymentTermsNoteError,
   replyShipViaCode,
   replyFreightTermsCode,
   replyFobPointCode,
@@ -464,6 +467,7 @@ function onImportDrop(event: DragEvent) {
                     <UFormField
                       v-if="!replyReadOnly"
                       :label="t('supplierPortal.fieldPaymentTerms')"
+                      :error="paymentTermsNoteError"
                       class="w-full space-y-1"
                     >
                       <USelect
@@ -476,13 +480,23 @@ function onImportDrop(event: DragEvent) {
                         :loading="replyHeaderLookupsLoading"
                         class="w-full"
                       />
+                      <UTextarea
+                        v-if="replyPaymentTermsIsOther"
+                        v-model="replyPaymentTermsNote"
+                        :aria-label="t('supplierPortal.paymentTermsOther')"
+                        :placeholder="t('supplierPortal.paymentTermsNotePlaceholder')"
+                        :maxlength="500"
+                        :rows="2"
+                        autoresize
+                        class="mt-2 w-full"
+                      />
                     </UFormField>
                     <template v-else>
                       <p class="qr-info-field__label">
                         {{ t('supplierPortal.fieldPaymentTerms') }}
                       </p>
                       <p class="qr-info-field__value">
-                        {{ resolveLookupLabel(replyPaymentTermsCode, paymentTermOptions) || '—' }}
+                        {{ replyPaymentTermsIsOther ? replyPaymentTermsNote : resolveLookupLabel(replyPaymentTermsCode, paymentTermOptions) || '—' }}
                       </p>
                     </template>
                   </div>
@@ -657,7 +671,7 @@ function onImportDrop(event: DragEvent) {
 
           <div
             v-if="!replyReadOnly"
-            class="flex flex-col gap-4 rounded-lg border-2 border-dashed px-5 py-5 transition-colors sm:flex-row sm:items-center"
+            class="flex flex-col gap-4 rounded-lg border-2 border-dashed px-5 py-5 transition-colors lg:flex-row lg:items-center"
             :class="importDragOver ? 'border-primary bg-primary/10' : 'border-accented bg-elevated/40'"
             @dragover.prevent="importDragOver = true"
             @dragleave="importDragOver = false"
@@ -700,13 +714,22 @@ function onImportDrop(event: DragEvent) {
             </div>
             <div class="flex shrink-0 flex-wrap gap-2">
               <UButton
-                :label="t('supplierPortal.downloadTemplate')"
+                :label="t('supplierPortal.downloadTemplateVi')"
                 icon="i-lucide-file-down"
                 color="neutral"
                 variant="outline"
                 size="lg"
                 :disabled="replyTemplateBusy"
-                @click="downloadReplyTemplate"
+                @click="downloadReplyTemplate('vi')"
+              />
+              <UButton
+                :label="t('supplierPortal.downloadTemplateEn')"
+                icon="i-lucide-file-down"
+                color="neutral"
+                variant="outline"
+                size="lg"
+                :disabled="replyTemplateBusy"
+                @click="downloadReplyTemplate('en')"
               />
               <UButton
                 :label="t('supplierPortal.importTemplate')"
@@ -746,6 +769,13 @@ function onImportDrop(event: DragEvent) {
               </ul>
             </template>
           </UAlert>
+
+          <QuotationAttachments
+            class="shrink-0"
+            :quotation-id="(row as SupplierQuotationRow).id"
+            scope="supplier"
+            :editable="!replyReadOnly"
+          />
 
           <div
             class="sq-reply-modal__grid-wrap"

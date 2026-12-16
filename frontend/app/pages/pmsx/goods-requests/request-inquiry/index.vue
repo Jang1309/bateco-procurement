@@ -23,6 +23,7 @@ const {
   onListFilterChanged,
   detailGridActions,
   detailColumnDefs,
+  quickView,
   getDetailRowId,
   onDetailGridReady,
   onDetailFilterChanged,
@@ -69,6 +70,7 @@ const {
 <template>
   <div class="bp-page">
     <CommonAgGrid
+      v-bind="quickView.grid"
       :pagination="true"
       :filters="true"
       :sortable="true"
@@ -578,5 +580,13 @@ const {
         </div>
       </template>
     </CommonAgGrid>
+
+    <QuotationQuickView
+      v-if="quickView.row"
+      :view="quickView"
+      :code="String(quickView.row.doc_no ?? '')"
+      :subtitle="[quickView.row.customer_name, quickView.row.employee_name].filter(Boolean).join(' · ')"
+      :column-defs="detailColumnDefs"
+    />
   </div>
 </template>

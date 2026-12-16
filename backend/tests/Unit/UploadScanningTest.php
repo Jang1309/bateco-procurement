@@ -164,6 +164,35 @@ final class UploadScanningTest extends TestCase
         $book->disconnectWorksheets();
     }
 
+    public function test_documents_are_recognized_from_their_content(): void
+    {
+        Process::fake(['*' => Process::result(output: 'sample: OK')]);
+        $zip = static function (string $entry): string {
+            $path = tempnam(sys_get_temp_dir(), 'doc');
+            $archive = new \ZipArchive;
+            $archive->open($path, \ZipArchive::OVERWRITE);
+            $archive->addFromString($entry, '<xml/>');
+            $archive->close();
+            $bytes = (string) file_get_contents($path);
+            unlink($path);
+
+            return $bytes;
+        };
+        $ole = (string) hex2bin('d0cf11e0a1b11ae1');
+        $cases = [
+            ['pdf', "%PDF-1.7\n", 204],
+            ['pdf', '<html></html>', 422],
+            ['docx', $zip('word/document.xml'), 204],
+            ['docx', $zip('xl/workbook.xml'), 422],
+            ['doc', $ole.mb_convert_encoding('WordDocument', 'UTF-16LE', 'UTF-8'), 204],
+            ['doc', $ole.'Workbook', 422],
+        ];
+        foreach ($cases as [$extension, $content, $status]) {
+            $file = UploadedFile::fake()->createWithContent('Chứng chỉ.'.$extension, $content);
+            self::assertSame($status, $this->upload(['file' => $file], [], $extension)->getStatusCode(), $extension.' '.$status);
+        }
+    }
+
     public function test_upload_to_a_route_without_a_scan_allowlist_never_reaches_the_handler(): void
     {
         Route::middleware('api')->post('/api/test/undeclared-upload', static fn () => response()->noContent());
@@ -199,6 +228,7 @@ final class UploadScanningTest extends TestCase
     {
         $web = [
             ['/api/supplier/quotations/1/template', 'xlsx'],
+            ['/api/supplier/quotations/1/attachments', 'pdf'],
             ['/api/imports/purchase-goods-prices', 'xls'],
             ['/api/inventory/sessions/1/import/preview', 'xlsx'],
             ['/api/inventory/sessions/1/book-quantities/import/preview', 'xlsx'],

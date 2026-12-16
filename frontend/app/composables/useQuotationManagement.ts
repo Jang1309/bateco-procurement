@@ -99,6 +99,16 @@ export interface SupplierSuggestion {
   last_date: string
 }
 
+export interface QuotationAttachment {
+  id: number
+  original_name: string
+  file_size: number
+  created_at: string | null
+}
+
+/** Currency picked in the Excel file; null for files issued before it could be picked there. */
+export type ImportedReplyCurrency = { code: string, rate: number | null }
+
 /** A line read from the supplier's filled Excel template (see QuotationTemplateService). */
 export type ImportedReplyItem = { row: number, id: number } & (
   | { response_type: 'no_quote', no_quote_reason: string }
@@ -111,6 +121,11 @@ export type ImportedReplyItem = { row: number, id: number } & (
     tax_name?: string
     lead_time_days: number | null
     origin: string | null
+    /** Present only on lines where Bateco left the unit blank. */
+    unit?: string | null
+    /** Absent in files issued before this column existed. */
+    invoice_item_name?: string | null
+    quote_valid_until?: string | null
     manufacturer: string | null
     specification: string | null
     remark: string | null
@@ -200,6 +215,7 @@ export type SupplierQuotationRow = {
   description?: string | null
   cancel_reason?: string | null
   payment_terms_code?: string | null
+  payment_terms_note?: string | null
   ship_via_code?: string | null
   freight_terms_code?: string | null
   fob_point_code?: string | null
@@ -232,7 +248,11 @@ export type QuotationItemForReply = {
   request_cancel_reason?: string | null
   specification?: string | null
   manufacturer?: string | null
+  invoice_item_name?: string | null
+  quote_valid_until?: string | null
   unit: string
+  /** Bateco left the unit blank, so the supplier may fill it. */
+  unit_from_supplier?: boolean
   request_quantity: number | string
   request_pakd_estimated_quotation_date?: string | null
   request_pakd_estimated_time_delivery?: string | null
@@ -711,15 +731,30 @@ export function useQuotationManagement() {
     listQuotationItemsForReply: (quotationId: number, params: Record<string, unknown>) =>
       $api<GridListResponse<QuotationItemForReply>>(`/supplier/quotations/${quotationId}/items`, { params }),
 
-    downloadQuotationTemplate: (quotationId: number) =>
-      $api<Blob>(`/quotations/${quotationId}/template`),
+    listQuotationAttachments: (scope: 'supplier' | 'internal', quotationId: number) =>
+      $api<{ data: QuotationAttachment[] }>(`${scope === 'supplier' ? '/supplier' : ''}/quotations/${quotationId}/attachments`),
 
-    downloadSupplierQuotationTemplate: (quotationId: number) =>
-      $api<Blob>(`/supplier/quotations/${quotationId}/template`),
+    downloadQuotationAttachment: (scope: 'supplier' | 'internal', quotationId: number, id: number) =>
+      $api<Blob>(`${scope === 'supplier' ? '/supplier' : ''}/quotations/${quotationId}/attachments/${id}`, { responseType: 'blob' }),
+
+    uploadQuotationAttachment: (quotationId: number, file: File) => {
+      const body = new FormData()
+      body.append('file', file)
+      return $api<{ data: QuotationAttachment }>(`/supplier/quotations/${quotationId}/attachments`, { method: 'POST', body })
+    },
+
+    deleteQuotationAttachment: (quotationId: number, id: number) =>
+      $api<{ message: string }>(`/supplier/quotations/${quotationId}/attachments/${id}`, { method: 'DELETE' }),
+
+    downloadQuotationTemplate: (quotationId: number, lang: 'vi' | 'en') =>
+      $api<Blob>(`/quotations/${quotationId}/template`, { params: { lang } }),
+
+    downloadSupplierQuotationTemplate: (quotationId: number, lang: 'vi' | 'en') =>
+      $api<Blob>(`/supplier/quotations/${quotationId}/template`, { params: { lang } }),
 
     /** XHR instead of $api because fetch cannot report upload progress. */
     readSupplierQuotationTemplate: (quotationId: number, file: File, onProgress?: (percent: number) => void) =>
-      new Promise<{ message: string, data: { items: ImportedReplyItem[], errors: string[] } }>((resolve, reject) => {
+      new Promise<{ message: string, data: { currency: ImportedReplyCurrency | null, items: ImportedReplyItem[], errors: string[] } }>((resolve, reject) => {
         const body = new FormData()
         body.append('file', file)
         const xhr = new XMLHttpRequest()
@@ -752,6 +787,7 @@ export function useQuotationManagement() {
         currency_rate?: number | null
         description?: string | null
         payment_terms_code?: string | null
+        payment_terms_note?: string | null
         ship_via_code?: string | null
         freight_terms_code?: string | null
         fob_point_code?: string | null
@@ -767,6 +803,9 @@ export function useQuotationManagement() {
           lead_time_days?: number | null
           origin?: string | null
           manufacturer?: string | null
+          invoice_item_name?: string | null
+          quote_valid_until?: string | null
+          unit?: string | null
           specification?: string | null
           remark?: string | null
           no_quote_reason?: string

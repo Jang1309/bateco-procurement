@@ -13,6 +13,8 @@ const {
   selectedStatusItem,
   statusSelectWidthCh,
   columnDefs,
+  quickView,
+  quickViewColumnDefs,
   getRowId,
   gridActions,
   gridCreate,
@@ -121,6 +123,7 @@ const {
 <template>
   <div class="qrev-page">
     <CommonAgGrid
+      v-bind="quickView.grid"
       :pagination="true"
       :filters="true"
       :sortable="true"
@@ -196,6 +199,14 @@ const {
         />
       </template>
     </CommonAgGrid>
+
+    <QuotationQuickView
+      v-if="quickView.row"
+      :view="quickView"
+      :code="quickView.row.code"
+      :subtitle="quickView.row.quotation_request_code"
+      :column-defs="quickViewColumnDefs"
+    />
   </div>
 
   <CommonModal

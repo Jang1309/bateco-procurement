@@ -1232,6 +1232,23 @@ class QuotationService
         return array_values(array_diff($ids, $unlocked));
     }
 
+    public function assertSupplierOwnsQuotation(int $quotationId, int $customerId): void
+    {
+        abort_if($this->quotationRepository->findForSupplier($quotationId, $customerId) === null, 404, __('api.supplier_portal.quotation_not_found'));
+    }
+
+    /** Same conditions as submitting a reply. */
+    public function assertSupplierCanEditQuotation(int $quotationId, int $customerId): void
+    {
+        $row = $this->quotationRepository->findForSupplier($quotationId, $customerId);
+        abort_if($row === null, 404, __('api.supplier_portal.quotation_not_found'));
+        $this->assertSupplierCanRespond((object) [
+            'status' => $row['status'],
+            'rfq_expired_date' => $row['quotation_request_expired_date'],
+            'expired_date' => $row['expired_date'],
+        ]);
+    }
+
     private function assertSupplierCanRespond(object $quotation): void
     {
         $status = (string) ($quotation->status ?? '');

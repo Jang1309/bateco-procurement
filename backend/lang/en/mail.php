@@ -70,7 +70,7 @@ return [
         'steps' => [
             'Sign in to :system.',
             'Open the Quotations menu.',
-            'Find and open the quotation using the codes below. Enter your reply or upload the completed Excel file, then click Submit reply.',
+            'Find and open the quotation using the codes below. Enter your reply or fill in one of the two attached Excel files (Vietnamese or English) and upload it, then click Submit reply.',
         ],
         'cta' => 'Open quotations',
         'note' => 'The user who submits the reply is recorded as the quoter.',

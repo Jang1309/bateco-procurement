@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\QuotationStatus;
 use App\Models\User;
 use App\Notifications\PrDocument\PrDocumentReadyNotification;
 use App\Repositories\RequestInquiryRepository;
@@ -106,7 +107,7 @@ class PrDocumentService
         if ($sort !== null && preg_match('/^[A-Za-z0-9_]+$/', $sort) && in_array($sort, $allowedSortKeys, true)) {
             $query->orderByRaw($colSql[$sort].' '.$validOrder);
         } else {
-            $query->orderByRaw('v.DocDate DESC, v.DocNo DESC');
+            $query->orderByRaw(QuotationStatus::bravoDocStatusOrderSql('v.DocStatus').', v.DocDate DESC, v.DocNo DESC');
         }
 
         $offset = ($page - 1) * $perPage;

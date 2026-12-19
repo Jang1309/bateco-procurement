@@ -124,7 +124,7 @@ class QuotationReviewRepository
     {
         $allowed = array_keys(self::LIST_COLUMNS);
         if ($sort === null || ! in_array($sort, $allowed, true)) {
-            $query->orderByDesc('quotation_reviews.created_at');
+            $query->orderByRaw(QuotationStatus::workflowOrderSql('quotation_reviews.status_id'))->orderByDesc('quotation_reviews.created_at');
 
             return;
         }
@@ -137,7 +137,7 @@ class QuotationReviewRepository
 
         $sql = $this->sqlFor($sort);
         if ($sql === null) {
-            $query->orderByDesc('quotation_reviews.created_at');
+            $query->orderByRaw(QuotationStatus::workflowOrderSql('quotation_reviews.status_id'))->orderByDesc('quotation_reviews.created_at');
 
             return;
         }

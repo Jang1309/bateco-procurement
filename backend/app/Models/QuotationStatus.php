@@ -53,6 +53,22 @@ class QuotationStatus extends Model
         self::SLUG_REJECTED => ['vi' => 'Từ chối', 'en' => 'Rejected'],
     ];
 
+    /** Thứ tự nhóm trên danh sách: việc đang chờ xử lý trước, đã kết thúc sau. */
+    private const WORKFLOW_ORDER = [
+        self::SLUG_DRAFT,
+        self::SLUG_PENDING_RESPONSE,
+        self::SLUG_RETURNED,
+        self::SLUG_RESPONDED,
+        self::SLUG_NO_QUOTE,
+        self::SLUG_PENDING_EVALUATION,
+        self::SLUG_EVALUATING,
+        self::SLUG_PENDING_APPROVAL,
+        self::SLUG_REJECTED,
+        self::SLUG_APPROVED,
+        self::SLUG_COMPLETED,
+        self::SLUG_CANCELLED,
+    ];
+
     /** @var array<string, int>|null */
     private static ?array $idBySlug = null;
 
@@ -143,6 +159,23 @@ class QuotationStatus extends Model
         } catch (RuntimeException) {
             return null;
         }
+    }
+
+    /** ORDER BY theo thứ tự quy trình cho cột status_id local. */
+    public static function workflowOrderSql(string $statusIdColumn): string
+    {
+        $cases = '';
+        foreach (self::WORKFLOW_ORDER as $rank => $slug) {
+            $cases .= ' WHEN '.self::idOf($slug).' THEN '.$rank;
+        }
+
+        return "CASE {$statusIdColumn}{$cases} ELSE 99 END";
+    }
+
+    /** ORDER BY cho Bravo DocStatus: đang xử lý theo số bước, rồi Đã hoàn thiện (4), Đã khóa (5), Đã hủy (9). */
+    public static function bravoDocStatusOrderSql(string $docStatusColumn): string
+    {
+        return "CASE {$docStatusColumn} WHEN 4 THEN 97 WHEN 5 THEN 98 WHEN 9 THEN 99 ELSE {$docStatusColumn} END";
     }
 
     public static function resolveLocalizedLabel(?string $nameVi, ?string $nameEn, ?string $locale = null): string

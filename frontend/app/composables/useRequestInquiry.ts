@@ -1,4 +1,5 @@
 import type { GridListResponse } from '~/composables/useAgGrid'
+import type { ItemSupplierQuotesData } from '~/composables/useQuotationManagement'
 
 export type RequestInquiryRow = Record<string, unknown>
 
@@ -31,6 +32,9 @@ export function useRequestInquiry(kind: PrDocumentApiKind = 'hh') {
 
     listItems: (bizDocId: string | number, params: Record<string, unknown>) =>
       $api<GridListResponse<RequestInquiryDetailRow>>(`${base}/${bizDocId}/items`, { params }),
+
+    getItemSupplierQuotes: (rowId: string) =>
+      $api<{ success: boolean, data: ItemSupplierQuotesData }>(`${base}/items/${encodeURIComponent(rowId)}/supplier-quotes`),
 
     nextDocNo: (params?: { doc_date?: string }) =>
       $api<{ success: boolean, data: { doc_no: string } }>(`${base}/next-doc-no`, { params }),

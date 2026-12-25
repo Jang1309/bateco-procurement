@@ -451,6 +451,119 @@ class QuotationReviewService
     }
 
     /**
+     * Báo giá của mọi NCC (đã có giá) cho 1 mục hàng RFQ + đánh giá AI từ phiếu đánh giá gần nhất (chưa hủy).
+     *
+     * @return array{quotation_request_code: string|null, review: array<string, mixed>|null, quotes: list<array<string, mixed>>}
+     */
+    public function supplierQuotesForRequestItem(int $requestItemId): array
+    {
+        $this->accessService->assertCanAccessRequestItemId($this->authUser(), $requestItemId);
+
+        $sources = $this->repository->fetchRespondedQuotationItemsForRequestItem($requestItemId);
+        $payload = $this->buildCandidatesPayload($sources);
+
+        $quotationItemIds = array_map(static fn ($row) => (int) $row['quotation_item_id'], $payload);
+        $lineFields = $quotationItemIds === [] ? collect() : DB::connection('procurement')->table('quotation_items')
+            ->whereIn('id', $quotationItemIds)
+            ->get(['id', 'lead_time_days', 'origin', 'manufacturer', 'quote_valid_until', 'supplier_unit'])
+            ->keyBy(static fn ($row) => (int) $row->id);
+
+        $bizDocIdByItem = [];
+        foreach ($sources as $src) {
+            $bizDocIdByItem[(int) $src->quotation_item_id] = trim((string) ($src->biz_doc_id_qr ?? ''));
+        }
+        $bizDocIds = array_values(array_unique(array_filter($bizDocIdByItem)));
+        $docFields = $bizDocIds !== [] ? app(QuotationRepository::class)->mapBizDocFields($bizDocIds) : [];
+
+        $cancelledId = QuotationStatus::idOf(QuotationStatus::SLUG_CANCELLED);
+        $reviewItem = DB::connection('procurement')->table('quotation_review_items as ri')
+            ->join('quotation_reviews as r', 'r.id', '=', 'ri.quotation_review_id')
+            ->where('ri.quotation_request_item_id', $requestItemId)
+            ->where('r.status_id', '<>', $cancelledId)
+            ->orderByDesc('r.id')
+            ->first([
+                'ri.id', 'ri.quotation_review_id', 'ri.recommended_quotation_item_id', 'ri.recommendation_reason',
+                'ri.selected_quotation_item_id', 'r.code', 'r.status_id',
+            ]);
+
+        $candidates = [];
+        if ($reviewItem !== null) {
+            foreach ($this->repository->fetchCandidatesForReviewItem((int) $reviewItem->id) as $candidate) {
+                $candidates[(int) $candidate->quotation_item_id] = $candidate;
+            }
+        }
+
+        $quotes = [];
+        foreach ($payload as $row) {
+            $id = (int) $row['quotation_item_id'];
+            $line = $lineFields->get($id);
+            $candidate = $candidates[$id] ?? null;
+            $quotes[] = [
+                ...$row,
+                'quotation_code' => $docFields[$bizDocIdByItem[$id] ?? '']['doc_no'] ?? null,
+                'lead_time_days' => $line?->lead_time_days,
+                'origin' => $line?->origin,
+                'manufacturer' => $line?->manufacturer,
+                'quote_valid_until' => $line?->quote_valid_until,
+                'supplier_unit' => $line?->supplier_unit,
+                'ai_score' => $candidate?->score,
+                'ai_rank' => $candidate?->rank !== null ? (int) $candidate->rank : null,
+                'ai_evaluation_reason' => $candidate !== null ? $this->sanitizeAiProse((string) ($candidate->evaluation_reason ?? '')) : null,
+                'is_recommended' => $reviewItem !== null && (int) $reviewItem->recommended_quotation_item_id === $id,
+                'is_selected' => $reviewItem !== null && (int) $reviewItem->selected_quotation_item_id === $id,
+            ];
+        }
+        // AI rank first (unranked last), then cheapest.
+        usort($quotes, static fn ($a, $b) => [$a['ai_rank'] ?? PHP_INT_MAX, (float) ($a['quote']['total_amount'] ?? 0)]
+            <=> [$b['ai_rank'] ?? PHP_INT_MAX, (float) ($b['quote']['total_amount'] ?? 0)]);
+
+        $requestCode = DB::connection('procurement')->table('quotation_request_items as qri')
+            ->join('quotation_requests as qr', 'qr.id', '=', 'qri.quotation_request_id')
+            ->where('qri.id', $requestItemId)
+            ->value('qr.code');
+
+        return [
+            'quotation_request_code' => $requestCode !== null ? (string) $requestCode : null,
+            'review' => $reviewItem === null ? null : [
+                'id' => (int) $reviewItem->quotation_review_id,
+                'review_item_id' => (int) $reviewItem->id,
+                'code' => (string) $reviewItem->code,
+                'status' => QuotationStatus::slugOf((int) $reviewItem->status_id),
+                'recommendation_reason' => $this->sanitizeAiProse((string) ($reviewItem->recommendation_reason ?? '')),
+            ],
+            'quotes' => $quotes,
+        ];
+    }
+
+    /**
+     * Như supplierQuotesForRequestItem nhưng đi từ 1 dòng PR (B30BizDocDetail.RowId).
+     *
+     * @return array{request_item_id: int|null, quotation_request_code: string|null, review: array<string, mixed>|null, quotes: list<array<string, mixed>>}
+     */
+    public function supplierQuotesForPrRow(string $rowIdPr): array
+    {
+        $rowIdPr = trim($rowIdPr);
+        $cancelledId = QuotationStatus::idOf(QuotationStatus::SLUG_CANCELLED);
+        // arr_row_id_pr is a JSON list (["10520067PR", ...]); the quoted match avoids prefix collisions.
+        $match = $rowIdPr === '' ? null : DB::connection('procurement')->table('quotation_request_items as qri')
+            ->join('quotation_requests as qr', 'qr.id', '=', 'qri.quotation_request_id')
+            ->where('qri.arr_row_id_pr', 'like', '%"'.str_replace(['[', '%', '_'], ['[[]', '[%]', '[_]'], $rowIdPr).'"%')
+            ->where('qri.status_id', '<>', $cancelledId)
+            ->where('qr.status_id', '<>', $cancelledId)
+            ->orderByDesc('qri.id')
+            ->first(['qri.id']);
+
+        if ($match === null) {
+            return ['request_item_id' => null, 'quotation_request_code' => null, 'review' => null, 'quotes' => []];
+        }
+
+        return [
+            'request_item_id' => (int) $match->id,
+            ...$this->supplierQuotesForRequestItem((int) $match->id),
+        ];
+    }
+
+    /**
      * Ma trận so sánh: mỗi tiêu chí là 1 dòng, mỗi NCC là 1 cột (điểm đóng góp + nhận định + lý do).
      *
      * @return array{

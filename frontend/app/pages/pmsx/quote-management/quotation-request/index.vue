@@ -53,6 +53,10 @@ const {
   gridActions,
   createActiveStep,
   createStepItems,
+  itemQuotesOpen,
+  itemQuotesInfo,
+  loadItemQuotes,
+  openItemQuotesFromCell,
   createFilters,
   productGroupOptions,
   manufacturerOptions,
@@ -530,7 +534,7 @@ watch(relatedQuotationsDrawerOpen, (open) => {
         </div>
       </template>
 
-      <template #form-modal-create-footer>
+      <template #form-modal-create-footer="{ close }">
         <div v-if="createActiveStep === 'step-1'" class="flex justify-end">
           <UButton
             class="ml-auto"
@@ -579,7 +583,7 @@ watch(relatedQuotationsDrawerOpen, (open) => {
               icon="i-lucide-file-plus"
               :loading="createSubmitting"
               :disabled="!createCanSubmit"
-              @click="submitCreateQuotationRequests"
+              @click="async () => { if (await submitCreateQuotationRequests()) close() }"
             />
           </div>
         </div>
@@ -592,6 +596,7 @@ watch(relatedQuotationsDrawerOpen, (open) => {
       :code="String(quickView.row.quotation_request_code ?? '')"
       :subtitle="Array.isArray(quickView.row.source_codes) && quickView.row.source_codes.length ? `${t('quotation.columnSourceCode')}: ${quickView.row.source_codes.join(', ')}` : undefined"
       :column-defs="quickViewColumnDefs"
+      @cell-clicked="openItemQuotesFromCell"
     />
   </div>
 
@@ -1614,4 +1619,12 @@ watch(relatedQuotationsDrawerOpen, (open) => {
       />
     </template>
   </CommonModal>
+  <!-- Last on purpose: portals mount in template order, so this must come after the fullscreen RFQ modal to stack above it. -->
+  <QuotationItemSupplierQuotesModal
+    v-model:open="itemQuotesOpen"
+    :item-code="itemQuotesInfo.code"
+    :item-name="itemQuotesInfo.name"
+    :meta="itemQuotesInfo.meta"
+    :load="loadItemQuotes"
+  />
 </template>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Repositories\RequestInquiryRepository;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -23,3 +24,11 @@ Schedule::command('pr-document:dispatch-mail')
 Schedule::command('pr-document:create-quotation-requests')
     ->hourly()
     ->withoutOverlapping(50);
+
+Artisan::command('request-inquiry:sync-details', function (RequestInquiryRepository $repository) {
+    $total = 0;
+    foreach ($repository->listAllPrBizDocIds() as $bizDocId) {
+        $total += $repository->syncDetails($bizDocId);
+    }
+    $this->info("Inserted {$total} detail rows.");
+})->purpose('Backfill request_inquiries_detail for every active Bravo PR doc');

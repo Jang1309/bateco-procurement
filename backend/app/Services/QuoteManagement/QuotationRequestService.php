@@ -10,6 +10,7 @@ use App\Notifications\QuoteManagement\QuotationSupplierMilestoneNotification;
 use App\Repositories\QuoteManagement\QuotationRepository;
 use App\Repositories\QuoteManagement\QuotationRequestRepository;
 use App\Repositories\QuoteManagement\QuotationReviewRepository;
+use App\Repositories\RequestInquiryRepository;
 use App\Repositories\UserRepository;
 use App\Rules\QuoteManagementRule;
 use App\Services\CurrencyService;
@@ -343,7 +344,7 @@ class QuotationRequestService
             ->where(function ($q) { $q->where('B30BizDoc.PurHH', 1)->orWhere('B30BizDoc.PurTT', 1)->orWhere('B30BizDoc.PurNL', 1); })
             ->where('B30BizDoc.IsActive', '=', 1)
             ->whereBetween('B30BizDoc.DocDate', [$startDate, $endDate])
-            ->where('B30BizDoc.DocStatus', '=', 4);
+            ->whereIn('B30BizDoc.DocStatus', RequestInquiryRepository::DOC_STATUSES_QUOTABLE);
 
         if ($itemGroupCodes !== []) {
             $base->whereIn('B20ItemGroup.code', $itemGroupCodes);
@@ -413,7 +414,7 @@ class QuotationRequestService
             ->where('B30BizDoc.DocCode', '=', self::BRAVO_REQUEST_INQUIRY_DOC_CODE)
             ->where(function ($q) { $q->where('B30BizDoc.PurHH', 1)->orWhere('B30BizDoc.PurTT', 1)->orWhere('B30BizDoc.PurNL', 1); })
             ->where('B30BizDoc.IsActive', '=', 1)
-            ->where('B30BizDoc.DocStatus', '=', 4)
+            ->whereIn('B30BizDoc.DocStatus', RequestInquiryRepository::DOC_STATUSES_QUOTABLE)
             ->whereRaw('CONVERT(VARCHAR(64), B30BizDocDetail.BizDocId) = ?', [$bizDocId]);
 
         if ($usedRowIds !== []) {
@@ -462,6 +463,7 @@ class QuotationRequestService
             return $created;
         });
 
+        $this->markPrRowsQuoted($payloads);
         $ids = collect($result)->pluck('id')->all();
         $created = $this->hydrateRequestsWithRelations($ids);
         $this->notifyAssigneesByBravoEmail($created, $createdByUserId, $sourceType);
@@ -719,9 +721,72 @@ class QuotationRequestService
             return $created;
         });
 
+        $this->markPrRowsQuoted($payloads);
         $ids = collect($result)->pluck('id')->all();
 
         return $this->hydrateRequestsWithRelations($ids);
+    }
+
+    /**
+     * Dòng PR vừa vào yêu cầu báo giá → Đã hoàn thiện; đầu phiếu lên Đã hoàn thiện khi mọi dòng đã hoàn thiện.
+     * Chạy sau khi RFQ đã commit: lỗi ở đây chỉ ghi log, lần sync sau (quét 5s / mở chi tiết) sẽ tính lại dòng.
+     *
+     * @param  list<array{items?: list<array{arr_row_id_pr?: mixed}>}>  $payloads
+     */
+    private function markPrRowsQuoted(array $payloads): void
+    {
+        $rowIds = [];
+        foreach ($payloads as $payload) {
+            foreach (is_array($payload['items'] ?? null) ? $payload['items'] : [] as $item) {
+                array_push($rowIds, ...$this->normalizeRowIds($item['arr_row_id_pr'] ?? []));
+            }
+        }
+        if ($rowIds === []) {
+            return;
+        }
+
+        try {
+            $completed = app(RequestInquiryRepository::class)->markRowsQuoted($rowIds);
+            if ($completed !== []) {
+                Log::info('pr_document_header_completed_by_rfq', ['biz_doc_ids' => $completed]);
+            }
+        } catch (Throwable $e) {
+            Log::warning('pr_document_mark_rows_quoted_failed', ['error' => $e->getMessage()]);
+        }
+    }
+
+    /**
+     * PR lines leaving an RFQ (cancel/delete) fall back to their header status; the 5s scan won't notice since the PR itself is unchanged.
+     *
+     * @param  list<int>  $requestItemIds
+     * @return list<string>
+     */
+    private function prRowIdsOfRequestItems(array $requestItemIds = [], ?int $requestId = null): array
+    {
+        $query = DB::connection('procurement')->table('quotation_request_items');
+        $requestId !== null ? $query->where('quotation_request_id', $requestId) : $query->whereIn('id', $requestItemIds);
+
+        $rowIds = [];
+        foreach ($query->pluck('arr_row_id_pr') as $json) {
+            array_push($rowIds, ...$this->normalizeRowIds(json_decode((string) $json, true) ?? []));
+        }
+
+        return $rowIds;
+    }
+
+    /**
+     * @param  list<string>  $rowIds
+     */
+    private function resyncPrRows(array $rowIds): void
+    {
+        if ($rowIds === []) {
+            return;
+        }
+        try {
+            app(RequestInquiryRepository::class)->syncDetailsForRowIds($rowIds);
+        } catch (Throwable $e) {
+            Log::warning('pr_document_resync_rows_failed', ['error' => $e->getMessage()]);
+        }
     }
 
     /**
@@ -839,6 +904,7 @@ class QuotationRequestService
         DB::connection('procurement')->transaction(function () use ($rows): void {
             $this->quotationRequestRepository->insertRequestItemsMany($rows);
         });
+        $this->markPrRowsQuoted([['items' => $items]]);
 
         return count($rows);
     }
@@ -853,7 +919,8 @@ class QuotationRequestService
             throw ValidationException::withMessages(['item_ids' => [__('api.quotation_request.val_item_missing')]]);
         }
 
-        return DB::connection('procurement')->transaction(function () use ($itemIds): int {
+        $prRowIds = $this->prRowIdsOfRequestItems($itemIds);
+        $deleted = DB::connection('procurement')->transaction(function () use ($itemIds): int {
             $deleted = 0;
             foreach ($itemIds as $itemId) {
                 $deleted += $this->deleteRequestItemCore($itemId);
@@ -863,6 +930,9 @@ class QuotationRequestService
 
             return $deleted;
         });
+        $this->resyncPrRows($prRowIds);
+
+        return $deleted;
     }
 
     private function deleteRequestItemCore(int $itemId): int
@@ -906,7 +976,7 @@ class QuotationRequestService
             ]);
         }
 
-        return DB::connection('procurement')->transaction(function () use ($id, $cancelReason): int {
+        $updated = DB::connection('procurement')->transaction(function () use ($id, $cancelReason): int {
             $request = $this->quotationRequestRepository->findById($id);
             if ($request === null) {
                 throw ValidationException::withMessages(['id' => [__('api.quotation_request.not_found')]]);
@@ -935,6 +1005,9 @@ class QuotationRequestService
 
             return $updated;
         });
+        $this->resyncPrRows($this->prRowIdsOfRequestItems(requestId: $id));
+
+        return $updated;
     }
 
     /**
@@ -1351,6 +1424,7 @@ class QuotationRequestService
             }
         });
 
+        $this->resyncPrRows($this->prRowIdsOfRequestItems($itemIds));
         $this->notifySuppliersOnLineCancelled(
             array_values(array_unique($allQuotationIds)),
             (int) $this->authUser()->id,

@@ -17,6 +17,7 @@ use App\Http\Requests\QuoteManagement\UpdateQuotationItemRequest;
 use App\Http\Requests\QuoteManagement\UpdateRequest;
 use App\Services\QuoteManagement\QuotationAttachmentService;
 use App\Services\QuoteManagement\QuotationRequestService;
+use App\Services\QuoteManagement\QuotationReviewService;
 use App\Services\QuoteManagement\QuotationService;
 use App\Services\QuoteManagement\QuotationTemplateService;
 use App\Services\QuoteManagement\SupplierSuggestionService;
@@ -70,6 +71,15 @@ class QuoteManagementController extends Controller
             'success' => true,
             'message' => __('api.quotation_request.edit_data_ok'),
             'data' => $data,
+        ], 200, [], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    public function itemSupplierQuotes(QuotationReviewService $reviewService, int $itemId): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'message' => __('api.common.data_ok'),
+            'data' => $reviewService->supplierQuotesForRequestItem($itemId),
         ], 200, [], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 

@@ -383,6 +383,37 @@ export type QuotationReviewItemDetail = {
   comparisons: QuotationReviewComparison[]
 }
 
+export type ItemSupplierQuote = {
+  quotation_item_id: number
+  quotation_id: number
+  quotation_code?: string | null
+  company_code: string
+  company_name?: string | null
+  quote: Record<string, unknown>
+  quotation_header: Record<string, unknown>
+  lead_time_days?: number | null
+  origin?: string | null
+  manufacturer?: string | null
+  ai_score?: number | string | null
+  ai_rank?: number | null
+  ai_evaluation_reason?: string | null
+  is_recommended: boolean
+  is_selected: boolean
+}
+
+export type ItemSupplierQuotesData = {
+  request_item_id?: number | null
+  quotation_request_code?: string | null
+  review: {
+    id: number
+    review_item_id: number
+    code: string
+    status: string
+    recommendation_reason?: string | null
+  } | null
+  quotes: ItemSupplierQuote[]
+}
+
 export type QuotationReviewPermissions = {
   can_view: boolean
   can_edit: boolean
@@ -566,6 +597,9 @@ export function useQuotationManagement() {
 
     getQuotationRequestForEdit: (id: number) =>
       $api<QuotationRequestEditResponse>(`/quotation-request/edit/${id}`),
+
+    getItemSupplierQuotes: (itemId: number) =>
+      $api<{ success: boolean, data: ItemSupplierQuotesData }>(`/quotation-request/items/${itemId}/supplier-quotes`),
 
     listQuotationRequestEditItems: (id: number, params: Record<string, unknown>) =>
       $api<GridListResponse<QuotationRequestItemRow>>(`/quotation-request/edit/${id}/items`, { params }),

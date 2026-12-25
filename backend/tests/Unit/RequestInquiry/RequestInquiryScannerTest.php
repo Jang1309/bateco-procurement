@@ -22,6 +22,7 @@ class RequestInquiryScannerTest extends TestCase
         parent::setUp();
         $this->repository = Mockery::mock(RequestInquiryRepository::class);
         $this->repository->shouldReceive('markSent')->byDefault();
+        $this->repository->shouldReceive('syncDetails')->andReturn(0)->byDefault();
         $this->mail = Mockery::mock(MailService::class);
         $users = Mockery::mock(UserRepository::class);
         $this->service = new PrDocumentService($this->repository, $this->mail, $users);
@@ -72,6 +73,46 @@ class RequestInquiryScannerTest extends TestCase
         $this->mail->shouldNotReceive('queue');
 
         $this->assertSame(0, $this->service->processPending());
+    }
+
+    public function test_syncs_details_for_every_pr_even_when_not_mail_eligible(): void
+    {
+        $this->stubCursor('0000000000000000', '0000000000000003', [
+            $this->row(1, 'DOC-1', 'PR', 1, '', '0000000000000001'),
+            $this->row(2, 'DOC-PO', 'PO', 4, '2121', '0000000000000002'),
+        ]);
+        $this->repository->shouldReceive('emailsByEmployeeIds')->once()->andReturn([]);
+        $this->repository->shouldReceive('syncDetails')->once()->with('DOC-1')->andReturn(3);
+        $this->repository->shouldNotReceive('firstOrCreate');
+        $this->mail->shouldNotReceive('queue');
+
+        $this->assertSame(0, $this->service->processPending());
+    }
+
+    public function test_mailed_pr_syncs_again_to_link_request_inquiry(): void
+    {
+        $this->stubCursor('0000000000000000', '0000000000000002', [
+            $this->row(1, 'DOC-1', 'PR', 4, '2121', '0000000000000001'),
+        ]);
+        $this->repository->shouldReceive('emailsByEmployeeIds')->once()->andReturn(['2121' => 'a@company.com']);
+        $this->repository->shouldReceive('firstOrCreate')->once()->with('DOC-1')->andReturn(['is_sent_mail' => false]);
+        $this->repository->shouldReceive('syncDetails')->twice()->with('DOC-1')->andReturn(0);
+        $this->mail->shouldReceive('queue')->once();
+
+        $this->assertSame(1, $this->service->processPending());
+    }
+
+    public function test_detail_sync_failure_does_not_block_mail(): void
+    {
+        $this->stubCursor('0000000000000000', '0000000000000002', [
+            $this->row(1, 'DOC-1', 'PR', 4, '2121', '0000000000000001'),
+        ]);
+        $this->repository->shouldReceive('emailsByEmployeeIds')->once()->andReturn(['2121' => 'a@company.com']);
+        $this->repository->shouldReceive('syncDetails')->twice()->andThrow(new \RuntimeException('bravo down'));
+        $this->repository->shouldReceive('firstOrCreate')->once()->andReturn(['is_sent_mail' => false]);
+        $this->mail->shouldReceive('queue')->once();
+
+        $this->assertSame(1, $this->service->processPending());
     }
 
     public function test_rowversion_change_on_same_id_is_detected_as_update(): void

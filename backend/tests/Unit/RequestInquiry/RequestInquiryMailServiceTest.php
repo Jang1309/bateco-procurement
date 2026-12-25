@@ -24,6 +24,7 @@ class RequestInquiryMailServiceTest extends TestCase
         parent::setUp();
         $this->repository = Mockery::mock(RequestInquiryRepository::class);
         $this->repository->shouldReceive('markSent')->byDefault();
+        $this->repository->shouldReceive('syncDetails')->andReturn(0)->byDefault();
         $this->mail = Mockery::mock(MailService::class);
         $users = Mockery::mock(UserRepository::class);
         $this->service = new PrDocumentService($this->repository, $this->mail, $users);

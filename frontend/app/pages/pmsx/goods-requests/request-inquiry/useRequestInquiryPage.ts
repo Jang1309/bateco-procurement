@@ -1,4 +1,5 @@
 import type {
+  CellClickedEvent,
   ColDef,
   FilterChangedEvent,
   GridApi,
@@ -39,6 +40,7 @@ import { useAuth } from '~/composables/useAuth'
 import { getApiErrorDisplay, getApiFieldErrors, getApiMessage } from '~/utils/response'
 import { calendarDateToIso } from '~/utils/dateInput'
 import { useFormat } from '~/composables/useFormat'
+import { QUOTATION_GRID_NO_SERVER_OPS, quotationStatusColDef } from '~/utils/quotationManagement'
 
 export const planCardUi = {
   body: 'p-0 sm:p-0',
@@ -263,8 +265,29 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     detailGridApi.value?.setGridOption('datasource', createDetailDatasource(bizDocId))
   }
   
+  const ITEM_QUOTES_CLICK_COLUMNS = new Set(['item_code', 'item_name'])
+  const itemQuotesOpen = ref(false)
+  const itemQuotesRow = ref<RequestInquiryDetailRow | null>(null)
+  const itemQuotesInfo = computed(() => {
+    const row = itemQuotesRow.value
+    const qty = row?.quantity9 != null && row.quantity9 !== '' ? `${t('itemSupplierQuotes.quantity')}: ${formatNumber(row.quantity9 as number | string)} ${row.unit ?? ''}`.trim() : ''
+    return { code: String(row?.item_code ?? ''), name: String(row?.item_name ?? ''), meta: qty }
+  })
+
+  function onDetailCellClicked(event: CellClickedEvent<RequestInquiryDetailRow>) {
+    const colId = String(event.colDef.colId ?? event.colDef.field ?? '')
+    if (!event.data || !ITEM_QUOTES_CLICK_COLUMNS.has(colId)) return
+    itemQuotesRow.value = event.data
+    itemQuotesOpen.value = true
+  }
+
+  function loadItemQuotes() {
+    return requestInquiryApi.getItemSupplierQuotes(String(itemQuotesRow.value?.row_id ?? '')).then(res => res.data)
+  }
+
   function onDetailGridReady(params: GridReadyEvent) {
     detailGridApi.value = params.api
+    params.api.addEventListener('cellClicked', onDetailCellClicked)
     if (activeBizDocId.value) {
       replaceDetailDatasource(activeBizDocId.value)
     }
@@ -384,6 +407,12 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     return value == null || value === '' ? '' : String(value)
   }
   
+  const detailGridColumnDefs = computed<ColDef<RequestInquiryDetailRow>[]>(() =>
+    detailColumnDefs.value.map(col => ITEM_QUOTES_CLICK_COLUMNS.has(String(col.field ?? ''))
+      ? { ...col, cellClass: 'cursor-pointer text-primary hover:underline', headerTooltip: t('itemSupplierQuotes.clickHint') }
+      : col)
+  )
+
   const detailColumnDefs = computed<ColDef<RequestInquiryDetailRow>[]>(() => {
     void intlLocale.value
     return [
@@ -456,7 +485,9 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
         headerTooltip: colLabel('current_quantity'),
         tooltipValueGetter: ({ value }) => formatNumber(value),
         valueFormatter: ({ value }) => formatNumber(value)
-      }
+      },
+      // Status comes from request_inquiries_detail (procurement DB), so no server-side sort/filter on Bravo.
+      { ...quotationStatusColDef<RequestInquiryDetailRow>('status', colLabel('status'), t), ...QUOTATION_GRID_NO_SERVER_OPS }
     ]
   })
   
@@ -1246,6 +1277,11 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
     onListFilterChanged,
     detailGridActions,
     detailColumnDefs,
+    detailGridColumnDefs,
+    itemQuotesOpen,
+    itemQuotesInfo,
+    loadItemQuotes,
+    onDetailCellClicked,
     quickView,
     getDetailRowId,
     onDetailGridReady,

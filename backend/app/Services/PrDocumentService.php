@@ -70,7 +70,9 @@ class PrDocumentService
         $flagCol = 'v.'.$type->bravoColumn();
 
         $query = DB::connection(self::CONNECTION)
-            ->table(DB::raw('vB30BizDoc_Explore AS v WITH (NOLOCK)'))
+            // vB30BizDoc_Explore returns identical duplicate rows per doc; DISTINCT on the columns we use collapses them.
+            ->table(DB::raw("(SELECT DISTINCT BizDocId, DocNo, DocDate, DocStatus, CustomerName, EmployeeName, DocCode, IsActive, {$type->bravoColumn()}
+                FROM vB30BizDoc_Explore WITH (NOLOCK)) AS v"))
             ->leftJoin(DB::raw('B00DocStatus WITH (NOLOCK)'), 'v.DocStatus', '=', 'B00DocStatus.DocStatusKey')
             ->where('v.DocCode', '=', 'PR')
             ->where($flagCol, '=', 1)
@@ -355,6 +357,7 @@ class PrDocumentService
         }
 
         $this->repository->firstOrCreate($bizDocId);
+        $this->syncDetailsSafely($bizDocId);
 
         $show = $this->show($bizDocId, $userLanguage);
         if ($show === null) {
@@ -489,11 +492,48 @@ class PrDocumentService
 
             $offset = ($page - 1) * $perPage;
         $rows = $query->offset($offset)->limit($perPage)->get();
+        $pageRowIds = $rows->pluck('row_id')->map(static fn ($id): string => trim((string) $id))->all();
+        $statusByRowId = $this->detailStatusesByRowId($pageRowIds);
+        // Status changes are synced by the 5s scan / RFQ creation; only lines never synced yet pay for a Bravo sync here.
+        if (count($statusByRowId) < count(array_filter(array_unique($pageRowIds)))) {
+            $this->syncDetailsSafely($bizDocId);
+            $statusByRowId = $this->detailStatusesByRowId($pageRowIds);
+        }
+        $statusNames = array_column(app(LookupService::class)->docStatuses($userLanguage), 'name', 'id');
 
         return [
-            'items' => $rows->map(fn ($r) => (array) $r)->all(),
+            'items' => $rows->map(function ($r) use ($statusByRowId, $statusNames): array {
+                $row = (array) $r;
+                $docStatus = $statusByRowId[trim((string) ($row['row_id'] ?? ''))] ?? null;
+                $row['doc_status'] = $docStatus;
+                // Quotation slug only drives the badge colour; the label is Bravo's own status name.
+                $row['status'] = $docStatus === null ? null : QuotationStatus::slugForBravoDocStatus($docStatus);
+                $row['status_label'] = $docStatus === null ? null : ($statusNames[$docStatus] ?? (string) $docStatus);
+
+                return $row;
+            })->all(),
             'total' => $total,
         ];
+    }
+
+    /**
+     * doc_status của dòng hàng từ request_inquiries_detail (procurement DB), keyed by Bravo RowId.
+     *
+     * @param  list<string>  $rowIds
+     * @return array<string, int>
+     */
+    private function detailStatusesByRowId(array $rowIds): array
+    {
+        $rowIds = array_values(array_filter(array_unique($rowIds), static fn (string $id): bool => $id !== ''));
+        if ($rowIds === []) {
+            return [];
+        }
+
+        return DB::connection('procurement')->table('request_inquiries_detail')
+            ->whereIn('row_id_pr', $rowIds)
+            ->pluck('doc_status', 'row_id_pr')
+            ->mapWithKeys(static fn ($status, $rowId): array => [trim((string) $rowId) => (int) $status])
+            ->all();
     }
 
     /**
@@ -838,6 +878,7 @@ class PrDocumentService
             }
 
             $stats['pr_rows']++;
+            $this->syncDetailsSafely((string) ($row['biz_doc_id'] ?? ''));
             $hasTo = $this->hasResolvableTo($row, $emailsById);
             $fieldEligible = (int) ($row['doc_status'] ?? 0) === RequestInquiryRepository::DOC_STATUS_READY
                 && trim((string) ($row['pur_employee_id'] ?? '')) !== '';
@@ -859,6 +900,22 @@ class PrDocumentService
         }
 
         return $advanced;
+    }
+
+    private function syncDetailsSafely(string $bizDocId): void
+    {
+        if ($bizDocId === '') {
+            return;
+        }
+        try {
+            $this->repository->syncDetails($bizDocId);
+        } catch (Throwable $e) {
+            // Never block PR create/mail on detail sync; the next scan or `request-inquiry:sync-details` retries.
+            Log::warning('pr_document_detail_sync_failed', [
+                self::LOG_CONTEXT_BIZ_DOC_ID => $bizDocId,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -1002,7 +1059,7 @@ class PrDocumentService
             $stats['pr_rows']++;
 
             $purEmployeeIds = self::splitEmployeeIds(isset($row['pur_employee_id']) ? (string) $row['pur_employee_id'] : null);
-            $fieldEligible = (int) ($row['doc_status'] ?? 0) === RequestInquiryRepository::DOC_STATUS_READY
+            $fieldEligible = in_array((int) ($row['doc_status'] ?? 0), RequestInquiryRepository::DOC_STATUSES_QUOTABLE, true)
                 && $purEmployeeIds !== [];
 
             if (! $fieldEligible) {
@@ -1203,6 +1260,7 @@ class PrDocumentService
         }
 
         $this->repository->markSent($bizDocId);
+        $this->syncDetailsSafely($bizDocId);
 
         return true;
     }

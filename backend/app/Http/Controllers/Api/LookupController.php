@@ -166,7 +166,7 @@ class LookupController extends Controller
 
     public function docStatuses(Request $request): JsonResponse
     {
-        $language = (string) ($request->user()?->language ?? app()->getLocale() ?? 'vi');
+        $language = app()->getLocale();
 
         return response()->json([
             'success' => true,

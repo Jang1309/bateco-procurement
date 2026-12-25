@@ -13,7 +13,8 @@ class EnsureInternalUser
     {
         $user = $request->user();
 
-        if ($user) {
+        // The UI sends its current language; the cached identity can lag behind a language switch.
+        if ($user && ! $request->hasHeader('Accept-Language')) {
             $lang = strtolower(trim((string) ($user->language ?? '')));
             app()->setLocale(in_array($lang, ['en', 'english'], true) ? 'en' : 'vi');
         }

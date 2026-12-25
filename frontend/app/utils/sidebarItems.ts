@@ -307,14 +307,7 @@ export function createTeamLinksMap(
       onSelect: closeMenu
     }
   ]
-  if (hasAccessCode(modules, 'ACCESS_CONTROL')) {
-    systemSetupLinks.push({
-      label: t('accessControl.pageTitle'),
-      icon: 'i-lucide-shield',
-      to: '/system-setup/access-control',
-      onSelect: closeMenu
-    })
-  }
+  // Access control is hidden from the UI on purpose; /system-setup/access-control still works by URL.
 
   return {
     pmsx: pmsxLinks,

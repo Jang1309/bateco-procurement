@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\QuotationStatus;
 use App\Models\User;
 use App\Notifications\PrDocument\PrDocumentReadyNotification;
+use App\Repositories\QuoteManagement\QuotationRepository;
+use App\Repositories\QuoteManagement\QuotationReviewRepository;
 use App\Repositories\RequestInquiryRepository;
 use App\Repositories\UserRepository;
 use App\Services\QuoteManagement\QuotationRequestService;
@@ -182,6 +184,11 @@ class PrDocumentService
         $data['pur_tt'] = self::normalizeFlag($data['pur_tt'] ?? 0);
         $data['pur_nl'] = self::normalizeFlag($data['pur_nl'] ?? 0);
         unset($data['employee_id'], $data['pur_employee_id']);
+
+        $rowIds = $this->repository->activeRowIds($bizDocId);
+        $selected = $this->selectedQuoteFields($rowIds);
+        $data['selected_lines'] = count($selected).'/'.count($rowIds);
+        $data['input_total_amount'] = $selected === [] ? null : round(array_sum(array_column($selected, 'selected_total_amount')), 2);
 
         return $data;
     }
@@ -494,16 +501,17 @@ class PrDocumentService
         $rows = $query->offset($offset)->limit($perPage)->get();
         $pageRowIds = $rows->pluck('row_id')->map(static fn ($id): string => trim((string) $id))->all();
         $statusByRowId = $this->detailStatusesByRowId($pageRowIds);
-        // Status changes are synced by the 5s scan / RFQ creation; only lines never synced yet pay for a Bravo sync here.
+        // Status changes are synced by the 5s scan / supplier selection approval; only lines never synced yet pay for a Bravo sync here.
         if (count($statusByRowId) < count(array_filter(array_unique($pageRowIds)))) {
             $this->syncDetailsSafely($bizDocId);
             $statusByRowId = $this->detailStatusesByRowId($pageRowIds);
         }
+        $selected = $this->selectedQuoteFields($pageRowIds);
         $statusNames = array_column(app(LookupService::class)->docStatuses($userLanguage), 'name', 'id');
 
         return [
-            'items' => $rows->map(function ($r) use ($statusByRowId, $statusNames): array {
-                $row = (array) $r;
+            'items' => $rows->map(function ($r) use ($statusByRowId, $statusNames, $selected): array {
+                $row = [...(array) $r, ...($selected[trim((string) ($r->row_id ?? ''))] ?? [])];
                 $docStatus = $statusByRowId[trim((string) ($row['row_id'] ?? ''))] ?? null;
                 $row['doc_status'] = $docStatus;
                 // Quotation slug only drives the badge colour; the label is Bravo's own status name.
@@ -514,6 +522,77 @@ class PrDocumentService
             })->all(),
             'total' => $total,
         ];
+    }
+
+    /**
+     * NCC, giá, tiến độ, spec của báo giá đã duyệt chọn cho từng dòng PR — đọc trực tiếp từ báo giá, không ghi về phiếu PR.
+     *
+     * @param  list<string>  $rowIds
+     * @return array<string, array{selected_supplier: string, selected_unit_price: ?float, selected_currency: string, selected_total_amount: ?float, selected_lead_time_days: mixed, selected_specification: ?string}>
+     */
+    private function selectedQuoteFields(array $rowIds): array
+    {
+        $selected = $this->repository->selectedQuotesByRowId($rowIds);
+        if ($selected === []) {
+            return [];
+        }
+
+        $docs = app(QuotationRepository::class)->mapBizDocFields(array_column($selected, 'biz_doc_id_qr'));
+        $currencyContext = array_map(static fn (array $doc): array => [
+            'exchange_rate' => $doc['currency_rate'],
+            'is_foreign' => ! in_array(strtoupper((string) $doc['currency_code']), ['', 'VND'], true),
+        ], $docs);
+        $names = [];
+        foreach (app(QuotationReviewRepository::class)->lookupSupplierNames(array_column($docs, 'company_code')) as $supplier) {
+            $names[trim((string) $supplier->company_code)] = (string) $supplier->company_name;
+        }
+
+        $quotes = app(QuotationRequestService::class)->appendSupplierQuoteFieldsFromBravo(
+            array_map(static fn (object $row): array => (array) $row, array_values($selected)),
+            $currencyContext,
+        );
+        $mergedRowIds = [];
+        foreach ($quotes as $quote) {
+            $ids = json_decode((string) $quote['arr_row_id_pr'], true) ?? [];
+            if (count($ids) > 1) {
+                array_push($mergedRowIds, ...$ids);
+            }
+        }
+        $quantities = $mergedRowIds === [] ? [] : $this->repository->quantitiesByRowId(array_values(array_unique($mergedRowIds)));
+
+        $fields = [];
+        foreach ($quotes as $quote) {
+            $rowId = (string) $quote['row_id'];
+            $doc = $docs[trim((string) $quote['biz_doc_id_qr'])] ?? null;
+            $code = (string) ($doc['company_code'] ?? '');
+            $total = $quote['total_amount'];
+            $fields[$rowId] = [
+                'selected_supplier' => ($names[$code] ?? '') !== '' ? $names[$code] : $code,
+                'selected_unit_price' => $quote['unit_price_before_tax'],
+                'selected_currency' => (string) ($doc['currency_code'] ?? ''),
+                'selected_total_amount' => $total === null ? null : round($total * self::quantityShare($rowId, json_decode((string) $quote['arr_row_id_pr'], true) ?? [], $quantities), 2),
+                'selected_lead_time_days' => $quote['lead_time_days'],
+                'selected_specification' => $quote['specification'],
+            ];
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Phần thành tiền thuộc về 1 dòng PR khi nhiều dòng gộp chung 1 dòng báo giá: chia theo số lượng.
+     *
+     * @param  list<string>  $mergedRowIds
+     * @param  array<string, float>  $quantities
+     */
+    public static function quantityShare(string $rowId, array $mergedRowIds, array $quantities): float
+    {
+        if (count($mergedRowIds) < 2) {
+            return 1.0;
+        }
+        $sum = array_sum(array_map(static fn ($id): float => $quantities[$id] ?? 0.0, $mergedRowIds));
+
+        return $sum > 0 ? ($quantities[$rowId] ?? 0.0) / $sum : 1 / count($mergedRowIds);
     }
 
     /**

@@ -29,6 +29,12 @@ Artisan::command('request-inquiry:sync-details', function (RequestInquiryReposit
     $total = 0;
     foreach ($repository->listAllPrBizDocIds() as $bizDocId) {
         $total += $repository->syncDetails($bizDocId);
+        $repository->completeHeaderIfAllSelected($bizDocId);
     }
     $this->info("Inserted {$total} detail rows.");
-})->purpose('Backfill request_inquiries_detail for every active Bravo PR doc');
+})->purpose('Recompute request_inquiries_detail for every active Bravo PR doc; completes headers whose lines all have a selected supplier');
+
+// Catches selections whose Bravo update failed at approval time.
+Schedule::command('request-inquiry:sync-details')
+    ->dailyAt('00:30')
+    ->withoutOverlapping();

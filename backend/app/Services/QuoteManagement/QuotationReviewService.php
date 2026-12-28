@@ -1771,6 +1771,7 @@ class QuotationReviewService
             }
 
             $this->requestService->finalizeRequestCompletionPublic($requestId);
+            DB::connection('procurement')->afterCommit(fn () => $this->requestService->completePrRowsForRequest($requestId));
 
             DB::connection('procurement')->table('quotation_review_approval_events')
                 ->where('id', $eventId)

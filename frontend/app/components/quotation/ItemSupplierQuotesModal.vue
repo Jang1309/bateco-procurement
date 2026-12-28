@@ -101,12 +101,20 @@ const subtitle = computed(() => [props.itemCode, props.itemName].filter(Boolean)
           <p class="font-semibold text-highlighted">
             {{ t('itemSupplierQuotes.title') }}
           </p>
-          <p
+          <div
             v-if="subtitle || meta"
-            class="truncate text-sm text-muted"
+            class="flex min-w-0 gap-1 text-sm text-muted"
           >
-            {{ [subtitle, meta].filter(Boolean).join(' · ') }}
-          </p>
+            <span
+              v-if="subtitle"
+              class="truncate"
+              :title="subtitle"
+            >{{ subtitle }}</span>
+            <span
+              v-if="meta"
+              class="shrink-0"
+            >{{ subtitle ? `· ${meta}` : meta }}</span>
+          </div>
         </div>
       </div>
     </template>

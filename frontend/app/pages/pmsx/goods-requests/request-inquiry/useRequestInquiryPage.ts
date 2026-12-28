@@ -271,7 +271,7 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
   const itemQuotesInfo = computed(() => {
     const row = itemQuotesRow.value
     const qty = row?.quantity9 != null && row.quantity9 !== '' ? `${t('itemSupplierQuotes.quantity')}: ${formatNumber(row.quantity9 as number | string)} ${row.unit ?? ''}`.trim() : ''
-    return { code: String(row?.item_code ?? ''), name: String(row?.item_name ?? ''), meta: qty }
+    return { code: String(row?.item_code ?? ''), name: String(row?.item_name || row?.specifications || ''), meta: qty }
   })
 
   function onDetailCellClicked(event: CellClickedEvent<RequestInquiryDetailRow>) {

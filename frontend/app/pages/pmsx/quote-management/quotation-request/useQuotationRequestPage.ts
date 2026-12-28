@@ -2071,7 +2071,7 @@ export function useQuotationRequestPage() {
   const itemQuotesInfo = computed(() => {
     const row = itemQuotesRow.value
     const qty = row?.quantity != null && row.quantity !== '' ? `${t('itemSupplierQuotes.quantity')}: ${formatNumber(row.quantity as number | string)} ${row.unit ?? ''}`.trim() : ''
-    return { code: String(row?.item_code ?? ''), name: String(row?.item_name ?? ''), meta: qty }
+    return { code: String(row?.item_code ?? ''), name: String(row?.item_name || row?.specifications || ''), meta: qty }
   })
 
   /** Opens the supplier-quotes modal when an item code/name cell is clicked (edit grid + list quick view). */

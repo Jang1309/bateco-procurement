@@ -1133,6 +1133,8 @@
     "view": "View {{name}}"
   },
   "itemSupplierQuotes": {
+    "column": "Supplier quotes",
+    "view": "View quotes",
     "quantity": "Quantity",
     "title": "Supplier quotes & AI evaluation",
     "clickHint": "Click to view supplier quotes and AI evaluation",

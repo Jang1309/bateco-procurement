@@ -50,6 +50,8 @@ import {
   quotationDateTimeColDef,
   quotationItemBuyerCanReturn,
   quotationItemBuyerCanCancel,
+  ITEM_QUOTES_COL_ID,
+  itemQuotesColDef,
   QUOTATION_GRID_NO_SERVER_OPS,
   quotationStatusColDef,
   quotationStatusTextColDef,
@@ -361,7 +363,7 @@ export function useQuotationRequestPage() {
 
   const QUICK_VIEW_FIELDS = ['project_code', 'specifications', 'item_code', 'item_name', 'unit', 'quantity', 'remark', 'status']
   const quickViewColumnDefs = computed(() =>
-    editItemColumnDefs.value.filter(column => QUICK_VIEW_FIELDS.includes(String(column.field)))
+    editItemColumnDefs.value.filter(column => QUICK_VIEW_FIELDS.includes(String(column.field)) || column.colId === ITEM_QUOTES_COL_ID)
   )
   const quickView = useListQuickView<QuotationRequestListRow, QuotationRequestItemRow>({
     rowId: getRowId,
@@ -2064,7 +2066,7 @@ export function useQuotationRequestPage() {
     openCancelReasonForIds([Number(row.id)])
   }
 
-  const ITEM_QUOTES_CLICK_COLUMNS = new Set(['item_code', 'item_name'])
+  const ITEM_QUOTES_CLICK_COLUMNS = new Set(['item_code', 'item_name', ITEM_QUOTES_COL_ID])
   const ITEM_QUOTES_CELL_CLASS = 'cursor-pointer text-primary hover:underline'
   const itemQuotesOpen = ref(false)
   const itemQuotesRow = ref<QuotationRequestItemRow | null>(null)
@@ -4196,7 +4198,8 @@ export function useQuotationRequestPage() {
         headerTooltip: colLabel('updated_at'),
         valueFormatter: ({ value }) => formatDateTime(value),
         tooltipValueGetter: ({ value }) => formatDateTime(value)
-      }
+      },
+      itemQuotesColDef<QuotationRequestItemRow>(t)
     ]
   })
 

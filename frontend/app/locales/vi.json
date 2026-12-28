@@ -1133,6 +1133,8 @@
     "view": "Xem {{name}}"
   },
   "itemSupplierQuotes": {
+    "column": "Báo giá NCC",
+    "view": "Xem báo giá",
     "quantity": "Số lượng",
     "title": "Báo giá NCC & đánh giá AI",
     "clickHint": "Bấm để xem báo giá các NCC và đánh giá AI",

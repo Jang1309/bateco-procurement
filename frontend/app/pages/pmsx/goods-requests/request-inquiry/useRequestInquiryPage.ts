@@ -40,7 +40,7 @@ import { useAuth } from '~/composables/useAuth'
 import { getApiErrorDisplay, getApiFieldErrors, getApiMessage } from '~/utils/response'
 import { calendarDateToIso } from '~/utils/dateInput'
 import { useFormat } from '~/composables/useFormat'
-import { QUOTATION_GRID_NO_SERVER_OPS, quotationStatusColDef } from '~/utils/quotationManagement'
+import { ITEM_QUOTES_COL_ID, itemQuotesColDef, QUOTATION_GRID_NO_SERVER_OPS, quotationStatusColDef } from '~/utils/quotationManagement'
 
 export const planCardUi = {
   body: 'p-0 sm:p-0',
@@ -265,7 +265,7 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     detailGridApi.value?.setGridOption('datasource', createDetailDatasource(bizDocId))
   }
   
-  const ITEM_QUOTES_CLICK_COLUMNS = new Set(['item_code', 'item_name'])
+  const ITEM_QUOTES_CLICK_COLUMNS = new Set(['item_code', 'item_name', ITEM_QUOTES_COL_ID])
   const itemQuotesOpen = ref(false)
   const itemQuotesRow = ref<RequestInquiryDetailRow | null>(null)
   const itemQuotesInfo = computed(() => {
@@ -416,11 +416,12 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     { field: 'selected_specification', format: row => formatDetailText(row.selected_specification) || '—' }
   ]
 
-  const detailGridColumnDefs = computed<ColDef<RequestInquiryDetailRow>[]>(() =>
-    detailColumnDefs.value.map(col => ITEM_QUOTES_CLICK_COLUMNS.has(String(col.field ?? ''))
+  const detailGridColumnDefs = computed<ColDef<RequestInquiryDetailRow>[]>(() => [
+    ...detailColumnDefs.value.map(col => ITEM_QUOTES_CLICK_COLUMNS.has(String(col.field ?? ''))
       ? { ...col, cellClass: 'cursor-pointer text-primary hover:underline', headerTooltip: t('itemSupplierQuotes.clickHint') }
-      : col)
-  )
+      : col),
+    itemQuotesColDef<RequestInquiryDetailRow>(t)
+  ])
 
   const detailColumnDefs = computed<ColDef<RequestInquiryDetailRow>[]>(() => {
     void intlLocale.value

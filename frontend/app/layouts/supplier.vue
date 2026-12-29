@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { CommandPaletteGroup, CommandPaletteItem, NavigationMenuItem } from '@nuxt/ui'
-import logoBateco from '~/assets/img/logo-circle.png'
 import flagUk from '~/assets/img/united-kingdom.png'
 import flagVietnam from '~/assets/img/vietnam.png'
 import { createSupplierLinks, getSupplierBreadcrumbItems } from '~/utils/sidebarItems'
@@ -196,18 +195,11 @@ const groups = computed<CommandPaletteGroup[]>(() => {
     >
       <template #header="{ collapsed }">
         <div class="dashboard-brand" :class="collapsed && 'dashboard-brand--collapsed'">
-          <div class="dashboard-brand__logo">
-            <img :src="logoBateco" :alt="t('supplier.portalTitle')">
-          </div>
-          <div v-if="!collapsed" class="dashboard-brand__text">
-            <div class="dashboard-brand__title-row">
-              <p class="dashboard-brand__title">
-                {{ t('supplier.portalTitle') }}
-              </p>
-              <span class="dashboard-brand__status" aria-hidden="true" />
-            </div>
+          <SidebarLogo v-if="collapsed" collapsed />
+          <div v-else class="dashboard-brand__text">
+            <SidebarLogo />
             <p class="dashboard-brand__subtitle">
-              {{ t('supplier.portalSubtitle') }}
+              {{ t('supplier.portalTitle') }}
             </p>
           </div>
         </div>
@@ -215,8 +207,6 @@ const groups = computed<CommandPaletteGroup[]>(() => {
 
       <template #default="{ collapsed }">
         <UDashboardSearchButton :collapsed="collapsed" class="dashboard-search-btn" />
-
-        <div class="sidebar-nav-divider" aria-hidden="true" />
 
         <UNavigationMenu
           v-if="hasGroupedLinks"

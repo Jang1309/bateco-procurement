@@ -1,6 +1,6 @@
 @layer components {
   .dashboard-sidebar__footer {
-    @apply relative z-[1] px-2.5 py-3;
+    @apply relative z-[1] px-3 py-3;
     border-top: 1px solid var(--shell-border);
   }
 
@@ -18,10 +18,10 @@
   }
 
   .sidebar-footer-user__name {
-    @apply truncate text-sm font-medium text-highlighted;
+    @apply block truncate text-sm font-semibold leading-5 text-highlighted;
   }
 
   .sidebar-footer-user__meta {
-    @apply truncate text-xs text-muted;
+    @apply block truncate text-xs font-normal leading-4 text-muted;
   }
 }

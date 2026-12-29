@@ -8,30 +8,31 @@
   /* Sidebar tối: đổi token Nuxt UI trong phạm vi sidebar để mọi component con tự theo.
      Menu dropdown portal ra body nên vẫn dùng theme sáng. */
   .dashboard-sidebar {
-    --ui-bg: #0B2A22;
-    --ui-bg-muted: #0F3229;
-    --ui-bg-elevated: #133A30;
-    --ui-bg-accented: #1B4A3D;
-    --ui-text: #D5E4DD;
-    --ui-text-muted: #9BB7AB;
-    --ui-text-dimmed: #74948A;
-    --ui-text-toned: #BFD3CA;
+    --ui-bg: #17201D;
+    --ui-bg-muted: #1B2522;
+    --ui-bg-elevated: #212C28;
+    --ui-bg-accented: #2C3935;
+    --ui-text: #D9E0DD;
+    --ui-text-muted: #A3AFAA;
+    --ui-text-dimmed: #84918C;
+    --ui-text-toned: #BCC6C2;
     --ui-text-highlighted: #FFFFFF;
     --ui-border: rgb(255 255 255 / 0.08);
     --ui-border-muted: rgb(255 255 255 / 0.05);
-    --ui-border-accented: rgb(255 255 255 / 0.16);
+    --ui-border-accented: rgb(255 255 255 / 0.14);
     --ui-primary: #6FD3A8;
     --shell-border: rgb(255 255 255 / 0.08);
 
     /* Menus use portal="body"; keep overflow hidden for sidebar scroll/clip. */
     @apply relative isolate overflow-hidden text-default;
-    background: #0B2A22;
-    border-inline-end: 1px solid #0B2A22;
+    background: var(--ui-bg);
+    border-inline-end: 1px solid var(--ui-bg);
   }
 
   .dark .dashboard-sidebar {
-    --ui-bg: #071C17;
-    background: #071C17;
+    --ui-bg: #101413;
+    --ui-bg-elevated: #1A201E;
+    --ui-bg-accented: #262E2B;
     border-inline-end-color: rgb(255 255 255 / 0.06);
   }
 
@@ -46,6 +47,6 @@
   }
 
   .dashboard-sidebar__body {
-    @apply relative z-[1] gap-2 px-2.5 py-3;
+    @apply relative z-[1] gap-2 px-3 py-3;
   }
 }

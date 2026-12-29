@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { CommandPaletteGroup, CommandPaletteItem, DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
-import logoBateco from '~/assets/img/logo-circle.png'
 import flagUk from '~/assets/img/united-kingdom.png'
 import flagVietnam from '~/assets/img/vietnam.png'
 import type { TeamSlug } from '~/utils/sidebarItems'
@@ -98,7 +97,6 @@ function makeTeam(slug: TeamSlug) {
     slug,
     labelKey: meta.labelKey,
     icon: meta.icon,
-    logoSrc: logoBateco,
     to: meta.introPath
   }
 }
@@ -160,13 +158,21 @@ function getOpenGroupForPath(path: string, links: NavigationMenuItem[]): string 
   return undefined
 }
 
-const openGroup = ref<string | undefined>(
-  getOpenGroupForPath(route.path, teamLinksMapStatic.value[getTeamSlugForRoute(route.path)] ?? [])
-)
+/** Mọi nhóm mở sẵn; chỉ nhớ nhóm người dùng tự đóng. */
+const closedGroups = ref<string[]>([])
+const openGroups = computed<string[]>({
+  get: () => groupValues.value.filter(value => !closedGroups.value.includes(value)),
+  set: (opened) => {
+    closedGroups.value = groupValues.value.filter(value => !opened.includes(value))
+  }
+})
+const groupValues = computed(() => currentLinksInternal.value.flatMap(item =>
+  item.children?.length && typeof item.value === 'string' ? [item.value] : []
+))
 
 watch(() => route.path, (path) => {
-  if (path.startsWith('/account-settings')) return
-  openGroup.value = getOpenGroupForPath(path, currentLinksInternal.value)
+  const current = getOpenGroupForPath(path, currentLinksInternal.value)
+  closedGroups.value = closedGroups.value.filter(value => value !== current)
 })
 
 const currentLinks = computed<NavigationMenuItem[]>(() => currentLinksInternal.value)
@@ -207,8 +213,10 @@ const groups = computed<CommandPaletteGroup[]>(() => [
 <template>
   <UDashboardGroup unit="rem">
     <UDashboardSidebar
-      id="default"
+      id="internal"
       v-model:open="open"
+      :default-size="17.5"
+      :min-size="17.5"
       collapsible
       resizable
       class="dashboard-sidebar"
@@ -219,42 +227,35 @@ const groups = computed<CommandPaletteGroup[]>(() => [
       }"
     >
       <template #header="{ collapsed }">
-        <div class="sidebar-subsystem">
-          <UDropdownMenu
-            arrow
-            :portal="'body'"
-            :items="subsystemMenuItems"
-            :content="{ align: 'start', collisionPadding: 12, side: 'bottom' }"
-            :ui="{ content: collapsed ? 'min-w-48 w-48' : 'min-w-56' }"
-          >
-            <button
-              type="button"
-              class="sidebar-subsystem__trigger dashboard-brand w-full"
-              :class="collapsed && 'dashboard-brand--collapsed'"
-              :aria-label="t('sidebar.switchSubsystem')"
-            >
-              <div class="dashboard-brand__logo">
-                <img :src="selectedTeam.logoSrc" :alt="t(selectedTeam.labelKey)">
-              </div>
-              <div v-if="!collapsed" class="dashboard-brand__text min-w-0 flex-1 text-start">
-                <p class="dashboard-brand__title">
-                  {{ t(selectedTeam.labelKey) }}
-                </p>
-              </div>
-              <UIcon
-                v-if="!collapsed"
-                name="i-lucide-chevrons-up-down"
-                class="size-4 shrink-0 text-primary/70"
-              />
-            </button>
-          </UDropdownMenu>
+        <div class="dashboard-brand" :class="collapsed && 'dashboard-brand--collapsed'">
+          <SidebarLogo :collapsed="collapsed" />
         </div>
       </template>
 
       <template #default="{ collapsed }">
-        <UDashboardSearchButton :collapsed="collapsed" class="dashboard-search-btn" />
+        <UDropdownMenu
+          :portal="'body'"
+          :items="subsystemMenuItems"
+          :content="{ align: 'start', collisionPadding: 12, side: 'bottom' }"
+          :ui="{ content: collapsed ? 'min-w-48 w-48' : 'min-w-56 w-(--reka-dropdown-menu-trigger-width)' }"
+        >
+          <button
+            type="button"
+            class="sidebar-subsystem"
+            :class="collapsed && 'sidebar-subsystem--collapsed'"
+            :aria-label="`${t('sidebar.switchSubsystem')}: ${t(selectedTeam.labelKey)}`"
+          >
+            <span class="sidebar-subsystem__icon">
+              <UIcon :name="selectedTeam.icon" class="size-4" />
+            </span>
+            <template v-if="!collapsed">
+              <span class="sidebar-subsystem__label">{{ t(selectedTeam.labelKey) }}</span>
+              <UIcon name="i-lucide-chevrons-up-down" class="size-4 shrink-0 text-dimmed" />
+            </template>
+          </button>
+        </UDropdownMenu>
 
-        <div class="sidebar-nav-divider" aria-hidden="true" />
+        <UDashboardSearchButton :collapsed="collapsed" class="dashboard-search-btn" />
 
         <p
           v-if="isHomeSelected"
@@ -266,11 +267,10 @@ const groups = computed<CommandPaletteGroup[]>(() => [
 
         <UNavigationMenu
           v-else
-          v-model="openGroup"
+          v-model="openGroups"
           :collapsed="collapsed"
           :items="currentLinks"
           orientation="vertical"
-          type="single"
           color="primary"
           variant="pill"
           highlight

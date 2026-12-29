@@ -1,59 +1,68 @@
-@layer components {
-  .sidebar-nav-divider {
-    @apply mx-2 my-1 h-px bg-[var(--ui-border)];
-  }
-
+/* Lớp utilities để thắng class mặc định của Nuxt UI */
+@layer utilities {
   .sidebar-nav-hint {
-    @apply mx-1 rounded-[var(--shell-radius)] border border-dashed border-default px-3 py-4 text-center text-sm leading-relaxed text-dimmed transition-opacity;
+    @apply rounded-[var(--shell-radius)] border border-dashed border-default px-3 py-4 text-center text-sm leading-relaxed text-muted transition-opacity;
   }
 
   .dashboard-nav {
-    @apply px-0.5;
+    @apply mt-2;
   }
 
-  .dashboard-nav :where(a, button) {
-    transition: color var(--shell-transition), background-color var(--shell-transition);
+  /* Nuxt UI không gắn class theo tên slot, nên chọn theo data-slot */
+  .dashboard-nav:not([data-collapsed='true']) [data-slot='item']:has([data-slot='childList']) + [data-slot='item'] {
+    @apply mt-3;
   }
 
-  .dashboard-nav :where(a[data-active], a[aria-current='page']) {
-    @apply font-medium;
+  .dashboard-nav [data-slot='link'] {
+    @apply gap-2.5 py-2 text-default;
   }
 
-  .dashboard-nav :where(a[data-active], a[aria-current='page'])::before {
-    background: rgb(111 211 168 / 0.14) !important;
+  .dashboard-nav [data-slot='link']::before {
+    border-radius: var(--shell-radius);
   }
 
-  .dashboard-nav :where(a[data-active], a[aria-current='page']) {
-    color: var(--ui-text-highlighted) !important;
+  .dashboard-nav [data-slot='link']:hover {
+    @apply text-highlighted;
   }
 
-  .dashboard-nav :where(a[data-active], a[aria-current='page']) [class*='leadingIcon'],
-  .dashboard-nav :where(a[data-active], a[aria-current='page']) svg {
+  .dashboard-nav [data-slot='linkLeadingIcon'] {
+    @apply size-[1.125rem] text-muted;
+  }
+
+  .dashboard-nav [data-slot='linkTrailingIcon'] {
+    @apply size-4 text-dimmed;
+  }
+
+  /* Tên nhóm: đậm; mục con: thường, thụt theo đường kẻ dọc dưới icon */
+  .dashboard-nav button[data-slot='link'] {
+    @apply font-semibold text-highlighted;
+  }
+
+  .dashboard-nav [data-slot='content'] [data-slot='childList'] {
+    margin-inline-start: 1.1875rem;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 1px solid var(--ui-border-accented);
+  }
+
+  .dashboard-nav [data-slot='childList'] [data-slot='link'] {
+    @apply py-1.5 font-normal text-toned;
+  }
+
+  .dashboard-nav a[aria-current='page'][data-slot='link'] {
+    @apply font-medium text-highlighted;
+  }
+
+  .dashboard-nav a[aria-current='page'][data-slot='link']::before {
+    @apply bg-primary/15;
+  }
+
+  /* Vạch xanh nằm đúng trên đường kẻ dọc */
+  .dashboard-nav [data-slot='childList'] a[aria-current='page'][data-slot='link']::after {
+    @apply w-0.5 bg-primary;
+    inset-inline-start: calc(-1.125rem - 1.5px);
+  }
+
+  .dashboard-nav a[aria-current='page'] [data-slot='linkLeadingIcon'] {
     @apply text-primary;
-  }
-
-  .dashboard-nav [class*='childList'] {
-    @apply overflow-visible pe-1;
-  }
-
-  /* Bỏ đường kẻ dọc bên trái của danh sách mục con (Nuxt UI dùng data-slot, không phải class) */
-  .dashboard-nav [data-slot='childList'] {
-    border-inline-start-width: 0 !important;
-  }
-
-  .dashboard-nav [class*='childItem'] {
-    @apply overflow-visible pe-1;
-  }
-
-  .dashboard-nav [class*='childLink'] {
-    max-width: calc(100% - 0.25rem);
-  }
-
-  .dashboard-nav :where([class*='childLink'][data-active], [class*='childLink'][aria-current='page'])::before {
-    background: rgb(111 211 168 / 0.12) !important;
-  }
-
-  .dashboard-nav [class*='label'] {
-    @apply text-xs font-medium text-dimmed;
   }
 }

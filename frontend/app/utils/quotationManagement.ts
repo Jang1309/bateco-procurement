@@ -872,6 +872,24 @@ export function quotationStatusColDef<T>(
   )
 }
 
+export const ITEM_QUOTES_COL_ID = 'supplier_quotes'
+
+/** Always-visible link column that opens the supplier-quotes modal; the page handles the cell click. */
+export function itemQuotesColDef<T>(t: (key: string) => string): ColDef<T> {
+  return {
+    colId: ITEM_QUOTES_COL_ID,
+    headerName: t('itemSupplierQuotes.column'),
+    headerTooltip: t('itemSupplierQuotes.clickHint'),
+    ...QUOTATION_GRID_NO_SERVER_OPS,
+    pinned: 'right',
+    flex: 0,
+    width: 130,
+    cellClass: 'cursor-pointer font-medium text-primary underline',
+    valueGetter: ({ data }) => data ? t('itemSupplierQuotes.view') : '',
+    tooltipValueGetter: () => t('itemSupplierQuotes.clickHint')
+  }
+}
+
 export function quotationStatusTextColDef<T>(
   field: keyof T & string,
   headerName: string,

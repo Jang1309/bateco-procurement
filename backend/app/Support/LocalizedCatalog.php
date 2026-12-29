@@ -8,6 +8,10 @@ class LocalizedCatalog
 {
     public static function resolveUserLocale(?User $user = null): string
     {
+        // In a request the locale middleware already applied the UI language (Accept-Language), which beats the cached profile.
+        if ($user === null && app()->bound('request') && request()->hasHeader('Accept-Language')) {
+            return app()->getLocale() === 'en' ? 'en' : 'vi';
+        }
         $user = $user ?? auth()->user();
         if ($user instanceof User) {
             $lang = strtolower(trim((string) ($user->language ?? '')));

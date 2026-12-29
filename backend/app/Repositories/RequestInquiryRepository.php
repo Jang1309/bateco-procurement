@@ -2,7 +2,10 @@
 
 namespace App\Repositories;
 
+use App\Models\QuotationStatus;
 use App\Models\RequestInquiry;
+use App\Models\RequestInquiryDetail;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -13,6 +16,12 @@ class RequestInquiryRepository
     public const DOC_CODE = 'PR';
 
     public const DOC_STATUS_READY = 4;
+
+    /** Đã duyệt, chờ hoàn thiện — đầu phiếu tự lên Đã hoàn thiện khi mọi dòng đã được duyệt chọn NCC. */
+    public const DOC_STATUS_APPROVED = 2;
+
+    /** PR được gom tạo yêu cầu báo giá: 2 = Đã duyệt, chờ hoàn thiện; 4 = Đã hoàn thiện. */
+    public const DOC_STATUSES_QUOTABLE = [2, 4];
 
     public const CHECKPOINT_CACHE_KEY = 'pr_document:b30_bizdoc:row_version';
 
@@ -258,6 +267,252 @@ class RequestInquiryRepository
         );
 
         return ['is_sent_mail' => (bool) $row->is_sent_mail];
+    }
+
+    /**
+     * Gọi sau khi phiếu đánh giá được duyệt cấp 2: cập nhật trạng thái dòng hàng của các phiếu PR liên quan và chuyển
+     * đầu phiếu sang Đã hoàn thiện khi mọi dòng đã chọn được NCC (chỉ từ "Đã duyệt, chờ hoàn thiện").
+     *
+     * @param  list<string>  $rowIds  B30BizDocDetail.RowId vừa được chọn NCC
+     * @return list<string> BizDocId của các phiếu vừa được chuyển sang Đã hoàn thiện
+     */
+    public function completeSelectedRows(array $rowIds): array
+    {
+        $completed = [];
+        foreach ($this->bizDocIdsOfRows($rowIds) as $bizDocId) {
+            $this->syncDetails($bizDocId);
+            if ($this->completeHeaderIfAllSelected($bizDocId)) {
+                $completed[] = $bizDocId;
+            }
+        }
+
+        return $completed;
+    }
+
+    public function completeHeaderIfAllSelected(string $bizDocId): bool
+    {
+        if ($this->headerDocStatus($bizDocId) !== self::DOC_STATUS_APPROVED) {
+            return false;
+        }
+        $rowIds = $this->activeRowIds($bizDocId);
+        if ($rowIds === [] || array_diff_key(array_flip($rowIds), $this->selectedQuotesByRowId($rowIds)) !== []) {
+            return false;
+        }
+
+        // Status 4 makes the 5s scan mail "PR ready to process"; this PR is already done, so mark it before the update.
+        $this->firstOrCreate($bizDocId);
+        $this->markSent($bizDocId);
+
+        // CAS on the expected status so a header someone moved meanwhile (locked, cancelled…) is left alone.
+        return DB::connection(self::CONNECTION)->table('B30BizDoc')
+            ->whereRaw('CONVERT(VARCHAR(64), BizDocId) = ?', [$bizDocId])
+            ->where('DocCode', self::DOC_CODE)
+            ->where('DocStatus', self::DOC_STATUS_APPROVED)
+            ->update(['DocStatus' => self::DOC_STATUS_READY]) > 0;
+    }
+
+    /**
+     * @param  list<string>  $rowIds
+     * @return list<string>
+     */
+    private function bizDocIdsOfRows(array $rowIds): array
+    {
+        $rowIds = array_values(array_unique(array_filter(array_map(static fn ($id): string => trim((string) $id), $rowIds), static fn (string $id): bool => $id !== '')));
+        $bizDocIds = [];
+        foreach (array_chunk($rowIds, 1000) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            foreach (DB::connection(self::CONNECTION)
+                ->table(DB::raw('B30BizDocDetail WITH (NOLOCK)'))
+                ->whereRaw("CONVERT(VARCHAR(64), RowId) IN ({$placeholders})", $chunk)
+                ->selectRaw('DISTINCT CONVERT(VARCHAR(64), BizDocId) AS biz_doc_id')
+                ->pluck('biz_doc_id') as $id) {
+                $bizDocIds[trim((string) $id)] = true;
+            }
+        }
+
+        return array_map('strval', array_keys($bizDocIds));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function activeRowIds(string $bizDocId): array
+    {
+        return DB::connection(self::CONNECTION)
+            ->table(DB::raw('B30BizDocDetail WITH (NOLOCK)'))
+            ->whereRaw('CONVERT(VARCHAR(64), BizDocId) = ?', [$bizDocId])
+            ->where('IsGroup', 0)
+            ->where('IsActive', 1)
+            ->selectRaw('CONVERT(VARCHAR(64), RowId) AS row_id')
+            ->pluck('row_id')
+            ->map(static fn ($id): string => trim((string) $id))
+            ->filter(static fn (string $id): bool => $id !== '')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function headerDocStatus(string $bizDocId): ?int
+    {
+        $status = DB::connection(self::CONNECTION)
+            ->table(DB::raw('B30BizDoc WITH (NOLOCK)'))
+            ->whereRaw('CONVERT(VARCHAR(64), BizDocId) = ?', [$bizDocId])
+            ->value('DocStatus');
+
+        return $status === null ? null : (int) $status;
+    }
+
+    /**
+     * Báo giá NCC đã được duyệt chọn (phiếu đánh giá approved) cho từng dòng PR; nhiều lần duyệt thì lấy lần mới nhất.
+     *
+     * @param  list<string>  $rowIds
+     * @return array<string, object{row_id: string, arr_row_id_pr: string, row_id_qr: ?string, lead_time_days: mixed, biz_doc_id_qr: ?string}>
+     */
+    public function selectedQuotesByRowId(array $rowIds): array
+    {
+        $found = [];
+        foreach (array_chunk($rowIds, 1000) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            foreach (DB::connection('procurement')->select(
+                "SELECT j.value AS row_id, qri.arr_row_id_pr, qi.row_id_qr, qi.lead_time_days, q.biz_doc_id_qr
+                 FROM quotation_review_items ri
+                 JOIN quotation_reviews r ON r.id = ri.quotation_review_id
+                 JOIN quotation_request_items qri ON qri.id = ri.quotation_request_item_id
+                 JOIN quotation_requests qr ON qr.id = qri.quotation_request_id
+                 JOIN quotation_items qi ON qi.id = ri.selected_quotation_item_id
+                 JOIN quotations q ON q.id = qi.quotation_id
+                 CROSS APPLY OPENJSON(CASE WHEN ISJSON(qri.arr_row_id_pr) = 1 THEN qri.arr_row_id_pr ELSE '[]' END) j
+                 WHERE r.status_id = ? AND qr.status_id <> ? AND qri.status_id <> ? AND j.value IN ({$placeholders})
+                 ORDER BY r.id",
+                [
+                    QuotationStatus::idOf(QuotationStatus::SLUG_APPROVED),
+                    QuotationStatus::idOf(QuotationStatus::SLUG_CANCELLED),
+                    QuotationStatus::idOf(QuotationStatus::SLUG_CANCELLED),
+                    ...$chunk,
+                ],
+            ) as $row) {
+                $found[(string) $row->row_id] = $row;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Quantity9 của các dòng PR, dùng chia thành tiền khi nhiều dòng PR gộp chung 1 dòng báo giá.
+     *
+     * @param  list<string>  $rowIds
+     * @return array<string, float>
+     */
+    public function quantitiesByRowId(array $rowIds): array
+    {
+        $found = [];
+        foreach (array_chunk($rowIds, 1000) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '?'));
+            foreach (DB::connection(self::CONNECTION)
+                ->table(DB::raw('B30BizDocDetail WITH (NOLOCK)'))
+                ->whereRaw("CONVERT(VARCHAR(64), RowId) IN ({$placeholders})", $chunk)
+                ->selectRaw('CONVERT(VARCHAR(64), RowId) AS row_id, Quantity9 AS quantity')
+                ->get() as $row) {
+                $found[trim((string) $row->row_id)] = (float) $row->quantity;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Mọi phiếu PR đang hoạt động (PurHH/PurTT/PurNL) trên Bravo — dùng cho backfill request_inquiries_detail.
+     *
+     * @return list<string>
+     */
+    public function listAllPrBizDocIds(): array
+    {
+        return DB::connection(self::CONNECTION)
+            ->table(DB::raw('B30BizDoc WITH (NOLOCK)'))
+            ->where('DocCode', self::DOC_CODE)
+            ->where('IsActive', 1)
+            ->where(function ($q): void {
+                $q->where('PurHH', 1)->orWhere('PurTT', 1)->orWhere('PurNL', 1);
+            })
+            ->orderBy('Id')
+            ->selectRaw('CAST(BizDocId AS NVARCHAR(64)) AS biz_doc_id')
+            ->pluck('biz_doc_id')
+            ->map(static fn ($id): string => trim((string) $id))
+            ->filter(static fn (string $id): bool => $id !== '')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Ghi các dòng hàng (B30BizDocDetail) của 1 phiếu PR vào request_inquiries_detail và tính doc_status từng dòng:
+     * dòng đã được duyệt chọn NCC hoặc đầu phiếu đã hoàn thiện → Đã hoàn thiện; còn lại theo đầu phiếu.
+     * Chạy cho mọi phiếu PR; request_inquiry_id được nối khi phiếu đã có trong request_inquiries (sau khi gửi mail).
+     */
+    public function syncDetails(string $bizDocId): int
+    {
+        $requestInquiryId = (int) RequestInquiry::query()->where('biz_doc_id_pr', $bizDocId)->value('id') ?: null;
+        if ($requestInquiryId !== null) {
+            RequestInquiryDetail::query()
+                ->where('biz_doc_id_pr', $bizDocId)
+                ->whereNull('request_inquiry_id')
+                ->update(['request_inquiry_id' => $requestInquiryId]);
+        }
+
+        $headerStatus = $this->headerDocStatus($bizDocId);
+        if ($headerStatus === null) {
+            return 0;
+        }
+
+        $rowIds = $this->activeRowIds($bizDocId);
+        if ($rowIds === []) {
+            return 0;
+        }
+
+        $selected = $headerStatus === self::DOC_STATUS_READY ? [] : $this->selectedQuotesByRowId($rowIds);
+        $target = static fn (string $rowId): int => $headerStatus === self::DOC_STATUS_READY || isset($selected[$rowId])
+            ? self::DOC_STATUS_READY
+            : $headerStatus;
+
+        $existing = RequestInquiryDetail::query()->where('biz_doc_id_pr', $bizDocId)->pluck('doc_status', 'row_id_pr')->all();
+        $changes = [];
+        foreach ($existing as $rowId => $current) {
+            $want = $target((string) $rowId);
+            if ((int) $current !== $want) {
+                $changes[$want][] = (string) $rowId;
+            }
+        }
+        foreach ($changes as $want => $ids) {
+            foreach (array_chunk($ids, 1000) as $chunk) {
+                RequestInquiryDetail::query()->whereIn('row_id_pr', $chunk)->update(['doc_status' => $want, 'updated_at' => now()]);
+            }
+        }
+
+        $missing = array_values(array_diff($rowIds, array_map('strval', array_keys($existing))));
+        if ($missing === []) {
+            return 0;
+        }
+
+        $now = now();
+        $inserted = 0;
+        // SQL Server caps a statement at 2100 bindings (6 per row).
+        foreach (array_chunk($missing, 300) as $chunk) {
+            try {
+                RequestInquiryDetail::query()->insert(array_map(static fn (string $rowId): array => [
+                    'request_inquiry_id' => $requestInquiryId,
+                    'biz_doc_id_pr' => $bizDocId,
+                    'row_id_pr' => $rowId,
+                    'doc_status' => $target($rowId),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], $chunk));
+                $inserted += count($chunk);
+            } catch (UniqueConstraintViolationException) {
+                // Another run inserted the same lines concurrently; next sync fills any gap.
+            }
+        }
+
+        return $inserted;
     }
 
     public function markSent(string $bizDocId): void

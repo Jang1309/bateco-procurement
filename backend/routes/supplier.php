@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Inventory\InventoryLineController;
 use App\Http\Controllers\Api\Inventory\InventorySessionController;
 use App\Http\Controllers\Api\Inventory\InventoryTransferController;
 use App\Http\Controllers\Api\LookupController;
+use App\Http\Controllers\Api\PurchaseOrderController;
 use App\Http\Controllers\Api\QuotationDocController;
 use App\Http\Controllers\Api\QuotationReviewController;
 use App\Http\Controllers\Api\QuoteManagementController;
@@ -71,6 +72,7 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:REQUEST_INQUIRY,CREATE')->get('request-inquiry/next-doc-no', [RequestInquiryController::class, 'nextDocNo']);
             Route::middleware('internal.fn:REQUEST_INQUIRY,VIEW')->group(function () {
                 Route::get('request-inquiry/{request_inquiry}/items', [RequestInquiryController::class, 'items']);
+                Route::get('request-inquiry/items/{rowId}/supplier-quotes', [RequestInquiryController::class, 'itemSupplierQuotes']);
                 Route::apiResource('request-inquiry', RequestInquiryController::class)->only(['index', 'show']);
             });
             Route::middleware('internal.fn:REQUEST_INQUIRY,CREATE')->post('request-inquiry', [RequestInquiryController::class, 'store']);
@@ -85,6 +87,7 @@ Route::middleware(['internal'])->group(function () {
                 Route::middleware('internal.fn:'.$prRoute['module'].',VIEW')->group(function () use ($prRoute) {
                     Route::get($prRoute['prefix'].'/{request_inquiry}/items', [RequestInquiryController::class, 'items'])
                         ->defaults('prType', $prRoute['type']);
+                    Route::get($prRoute['prefix'].'/items/{rowId}/supplier-quotes', [RequestInquiryController::class, 'itemSupplierQuotes']);
                     Route::get($prRoute['prefix'], [RequestInquiryController::class, 'index'])
                         ->defaults('prType', $prRoute['type']);
                     Route::get($prRoute['prefix'].'/{request_inquiry}', [RequestInquiryController::class, 'show'])
@@ -94,6 +97,21 @@ Route::middleware(['internal'])->group(function () {
                     ->post($prRoute['prefix'], [RequestInquiryController::class, 'store'])
                     ->defaults('prType', $prRoute['type']);
             }
+        });
+
+        // Đứng trước nhóm VIEW để không bị purchase-orders/{purchaseOrder} bắt mất.
+        Route::middleware('internal.fn:PURCHASE_ORDER,CREATE')->group(function () {
+            Route::get('purchase-orders/create-options', [PurchaseOrderController::class, 'createOptions']);
+            Route::get('purchase-orders/next-doc-no', [PurchaseOrderController::class, 'nextDocNo']);
+            Route::get('purchase-orders/lookup/suppliers', [PurchaseOrderController::class, 'suppliers']);
+            Route::get('purchase-orders/lookup/projects', [PurchaseOrderController::class, 'projects']);
+            Route::post('purchase-orders', [PurchaseOrderController::class, 'store']);
+        });
+
+        Route::middleware('internal.fn:PURCHASE_ORDER,VIEW')->group(function () {
+            Route::get('purchase-orders', [PurchaseOrderController::class, 'index']);
+            Route::get('purchase-orders/{purchaseOrder}/items', [PurchaseOrderController::class, 'items']);
+            Route::get('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'show']);
         });
 
         Route::middleware('internal.fn:CURRENCY,VIEW')->get('currencies', [CurrencyController::class, 'index']);
@@ -109,6 +127,7 @@ Route::middleware(['internal'])->group(function () {
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('list', [QuoteManagementController::class, 'index']);
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}', [QuoteManagementController::class, 'edit'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}/items', [QuoteManagementController::class, 'editItems'])->whereNumber('id');
+            Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('items/{itemId}/supplier-quotes', [QuoteManagementController::class, 'itemSupplierQuotes'])->whereNumber('itemId');
             Route::middleware('internal.fn:QUOTATION_REQUEST,VIEW')->get('edit/{id}/supplier-suggestions', [QuoteManagementController::class, 'supplierSuggestions'])->whereNumber('id');
             Route::middleware('internal.fn:QUOTATION_REQUEST,UPDATE')->put('update', [QuoteManagementController::class, 'update']);
             Route::middleware('internal.fn:QUOTATION_REQUEST,DELETE_LINE')->delete('delete/items', [QuoteManagementController::class, 'deleteItems']);

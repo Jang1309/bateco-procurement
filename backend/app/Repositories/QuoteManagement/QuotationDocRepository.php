@@ -2,6 +2,7 @@
 
 namespace App\Repositories\QuoteManagement;
 
+use App\Models\QuotationStatus;
 use App\Services\QuoteManagement\QuotationRequestService;
 use Illuminate\Support\Facades\DB;
 
@@ -44,10 +45,6 @@ class QuotationDocRepository
             ->leftJoin(DB::raw('B20Customer AS cust WITH (NOLOCK)'), 'doc.CustomerId', '=', 'cust.Id')
             ->leftJoin(DB::raw('B00DocStatus WITH (NOLOCK)'), 'doc.DocStatus', '=', 'B00DocStatus.DocStatusKey')
             ->leftJoin(DB::raw('B20Employee AS emp WITH (NOLOCK)'), 'doc.EmployeeId', '=', 'emp.Id')
-            ->leftJoin(DB::raw('B00UserList AS ul WITH (NOLOCK)'), function ($join): void {
-                $join->on('ul.EmployeeId', '=', 'emp.Id')
-                    ->where('ul.IsGroup', '=', 0);
-            })
             ->where('doc.DocCode', self::BRAVO_QR_DOC_CODE)
             ->where('doc.IsActive', 1)
             ->where('doc.IsGroup', 0)
@@ -89,7 +86,7 @@ class QuotationDocRepository
                     ->orWhere('cust.Name', 'like', '%'.$kw.'%')
                     ->orWhereRaw('('.$statusCol.') LIKE ?', ['%'.$kw.'%'])
                     ->orWhere('emp.Name', 'like', '%'.$kw.'%')
-                    ->orWhere('ul.UserName', 'like', '%'.$kw.'%');
+                    ->orWhereRaw('EXISTS (SELECT 1 FROM B00UserList AS ul WITH (NOLOCK) WHERE ul.EmployeeId = emp.Id AND ul.IsGroup = 0 AND ul.UserName LIKE ?)', ['%'.$kw.'%']);
             });
         }
 
@@ -109,7 +106,7 @@ class QuotationDocRepository
             if ($col === 'employee_name') {
                 $query->where(function ($q) use ($value): void {
                     $q->whereRaw('emp.Name LIKE ?', ['%'.$value.'%'])
-                        ->orWhereRaw('ul.UserName LIKE ?', ['%'.$value.'%']);
+                        ->orWhereRaw('EXISTS (SELECT 1 FROM B00UserList AS ul WITH (NOLOCK) WHERE ul.EmployeeId = emp.Id AND ul.IsGroup = 0 AND ul.UserName LIKE ?)', ['%'.$value.'%']);
                 });
 
                 continue;
@@ -126,7 +123,8 @@ class QuotationDocRepository
         if ($sort !== null && isset($colSql[$sort])) {
             $query->orderBy($colSql[$sort], $validOrder);
         } else {
-            $query->orderByDesc('doc.DocDate');
+            // Nhóm theo quy trình để grid gom nhóm trạng thái đúng thứ tự.
+            $query->orderByRaw(QuotationStatus::bravoDocStatusOrderSql('doc.DocStatus'))->orderByDesc('doc.DocDate');
         }
 
         $rows = $query->offset(($page - 1) * $perPage)->limit($perPage)->get();

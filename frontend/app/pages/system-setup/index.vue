@@ -8,7 +8,6 @@ definePageMeta({
 })
 
 const { t } = useTranslation()
-const auth = useAuth()
 
 useHead(() => ({
   title: t('systemIntro.pageTitle')
@@ -50,8 +49,6 @@ const overviewStats = computed(() => [
     label: t('systemIntro.stats.functionBased')
   }
 ])
-
-const canManageAccessControl = computed(() => auth.hasModule('ACCESS_CONTROL'))
 
 const permissionScopes = computed(() => [
   {
@@ -172,15 +169,6 @@ const integrations = computed(() => [
               icon="i-lucide-shopping-cart"
             >
               {{ t('systemIntro.goPmsx') }}
-            </UButton>
-            <UButton
-              v-if="canManageAccessControl"
-              to="/system-setup/access-control"
-              color="neutral"
-              variant="outline"
-              icon="i-lucide-shield"
-            >
-              {{ t('accessControl.pageTitle') }}
             </UButton>
           </div>
         </div>

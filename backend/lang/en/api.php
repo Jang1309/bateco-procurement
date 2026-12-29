@@ -145,6 +145,18 @@ return [
         'quotation_review_criteria_ok' => 'Criteria retrieved successfully.',
     ],
 
+    'purchase_order' => [
+        'not_found' => 'Purchase order not found.',
+        'created' => 'Purchase order :doc_no saved',
+        'doc_no_exists' => 'This purchase order number already exists. Enter another one.',
+        'employee_missing' => 'Your account is not linked to a Bravo employee, so you cannot create purchase orders.',
+        'item_not_found' => 'An item does not exist or is no longer active.',
+        'project_not_found' => 'A project does not exist or is no longer active.',
+        'tax_not_found' => 'A tax code does not exist or is no longer active.',
+        'amount_too_large' => 'An order line exceeds 1,000 billion VND. Check its quantity, unit price and exchange rate.',
+        'busy' => 'Someone else is saving a purchase order. Please try again.',
+    ],
+
     'request_inquiry' => [
         'show_ok' => 'Request inquiry detail retrieved successfully.',
         'created' => 'Request inquiry created successfully.',

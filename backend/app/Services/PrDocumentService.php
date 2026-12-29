@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\QuotationStatus;
 use App\Models\User;
 use App\Notifications\PrDocument\PrDocumentReadyNotification;
+use App\Repositories\QuoteManagement\QuotationRepository;
+use App\Repositories\QuoteManagement\QuotationReviewRepository;
 use App\Repositories\RequestInquiryRepository;
 use App\Repositories\UserRepository;
 use App\Services\QuoteManagement\QuotationRequestService;
@@ -69,7 +72,9 @@ class PrDocumentService
         $flagCol = 'v.'.$type->bravoColumn();
 
         $query = DB::connection(self::CONNECTION)
-            ->table(DB::raw('vB30BizDoc_Explore AS v WITH (NOLOCK)'))
+            // vB30BizDoc_Explore returns identical duplicate rows per doc; DISTINCT on the columns we use collapses them.
+            ->table(DB::raw("(SELECT DISTINCT BizDocId, DocNo, DocDate, DocStatus, CustomerName, EmployeeName, DocCode, IsActive, {$type->bravoColumn()}
+                FROM vB30BizDoc_Explore WITH (NOLOCK)) AS v"))
             ->leftJoin(DB::raw('B00DocStatus WITH (NOLOCK)'), 'v.DocStatus', '=', 'B00DocStatus.DocStatusKey')
             ->where('v.DocCode', '=', 'PR')
             ->where($flagCol, '=', 1)
@@ -106,7 +111,7 @@ class PrDocumentService
         if ($sort !== null && preg_match('/^[A-Za-z0-9_]+$/', $sort) && in_array($sort, $allowedSortKeys, true)) {
             $query->orderByRaw($colSql[$sort].' '.$validOrder);
         } else {
-            $query->orderByRaw('v.DocDate DESC, v.DocNo DESC');
+            $query->orderByRaw(QuotationStatus::bravoDocStatusOrderSql('v.DocStatus').', v.DocDate DESC, v.DocNo DESC');
         }
 
         $offset = ($page - 1) * $perPage;
@@ -179,6 +184,11 @@ class PrDocumentService
         $data['pur_tt'] = self::normalizeFlag($data['pur_tt'] ?? 0);
         $data['pur_nl'] = self::normalizeFlag($data['pur_nl'] ?? 0);
         unset($data['employee_id'], $data['pur_employee_id']);
+
+        $rowIds = $this->repository->activeRowIds($bizDocId);
+        $selected = $this->selectedQuoteFields($rowIds);
+        $data['selected_lines'] = count($selected).'/'.count($rowIds);
+        $data['input_total_amount'] = $selected === [] ? null : round(array_sum(array_column($selected, 'selected_total_amount')), 2);
 
         return $data;
     }
@@ -354,6 +364,7 @@ class PrDocumentService
         }
 
         $this->repository->firstOrCreate($bizDocId);
+        $this->syncDetailsSafely($bizDocId);
 
         $show = $this->show($bizDocId, $userLanguage);
         if ($show === null) {
@@ -488,11 +499,120 @@ class PrDocumentService
 
             $offset = ($page - 1) * $perPage;
         $rows = $query->offset($offset)->limit($perPage)->get();
+        $pageRowIds = $rows->pluck('row_id')->map(static fn ($id): string => trim((string) $id))->all();
+        $statusByRowId = $this->detailStatusesByRowId($pageRowIds);
+        // Status changes are synced by the 5s scan / supplier selection approval; only lines never synced yet pay for a Bravo sync here.
+        if (count($statusByRowId) < count(array_filter(array_unique($pageRowIds)))) {
+            $this->syncDetailsSafely($bizDocId);
+            $statusByRowId = $this->detailStatusesByRowId($pageRowIds);
+        }
+        $selected = $this->selectedQuoteFields($pageRowIds);
+        $statusNames = array_column(app(LookupService::class)->docStatuses($userLanguage), 'name', 'id');
 
         return [
-            'items' => $rows->map(fn ($r) => (array) $r)->all(),
+            'items' => $rows->map(function ($r) use ($statusByRowId, $statusNames, $selected): array {
+                $row = [...(array) $r, ...($selected[trim((string) ($r->row_id ?? ''))] ?? [])];
+                $docStatus = $statusByRowId[trim((string) ($row['row_id'] ?? ''))] ?? null;
+                $row['doc_status'] = $docStatus;
+                // Quotation slug only drives the badge colour; the label is Bravo's own status name.
+                $row['status'] = $docStatus === null ? null : QuotationStatus::slugForBravoDocStatus($docStatus);
+                $row['status_label'] = $docStatus === null ? null : ($statusNames[$docStatus] ?? (string) $docStatus);
+
+                return $row;
+            })->all(),
             'total' => $total,
         ];
+    }
+
+    /**
+     * NCC, giá, tiến độ, spec của báo giá đã duyệt chọn cho từng dòng PR — đọc trực tiếp từ báo giá, không ghi về phiếu PR.
+     *
+     * @param  list<string>  $rowIds
+     * @return array<string, array{selected_supplier: string, selected_unit_price: ?float, selected_currency: string, selected_total_amount: ?float, selected_lead_time_days: mixed, selected_specification: ?string}>
+     */
+    private function selectedQuoteFields(array $rowIds): array
+    {
+        $selected = $this->repository->selectedQuotesByRowId($rowIds);
+        if ($selected === []) {
+            return [];
+        }
+
+        $docs = app(QuotationRepository::class)->mapBizDocFields(array_column($selected, 'biz_doc_id_qr'));
+        $currencyContext = array_map(static fn (array $doc): array => [
+            'exchange_rate' => $doc['currency_rate'],
+            'is_foreign' => ! in_array(strtoupper((string) $doc['currency_code']), ['', 'VND'], true),
+        ], $docs);
+        $names = [];
+        foreach (app(QuotationReviewRepository::class)->lookupSupplierNames(array_column($docs, 'company_code')) as $supplier) {
+            $names[trim((string) $supplier->company_code)] = (string) $supplier->company_name;
+        }
+
+        $quotes = app(QuotationRequestService::class)->appendSupplierQuoteFieldsFromBravo(
+            array_map(static fn (object $row): array => (array) $row, array_values($selected)),
+            $currencyContext,
+        );
+        $mergedRowIds = [];
+        foreach ($quotes as $quote) {
+            $ids = json_decode((string) $quote['arr_row_id_pr'], true) ?? [];
+            if (count($ids) > 1) {
+                array_push($mergedRowIds, ...$ids);
+            }
+        }
+        $quantities = $mergedRowIds === [] ? [] : $this->repository->quantitiesByRowId(array_values(array_unique($mergedRowIds)));
+
+        $fields = [];
+        foreach ($quotes as $quote) {
+            $rowId = (string) $quote['row_id'];
+            $doc = $docs[trim((string) $quote['biz_doc_id_qr'])] ?? null;
+            $code = (string) ($doc['company_code'] ?? '');
+            $total = $quote['total_amount'];
+            $fields[$rowId] = [
+                'selected_supplier' => ($names[$code] ?? '') !== '' ? $names[$code] : $code,
+                'selected_unit_price' => $quote['unit_price_before_tax'],
+                'selected_currency' => (string) ($doc['currency_code'] ?? ''),
+                'selected_total_amount' => $total === null ? null : round($total * self::quantityShare($rowId, json_decode((string) $quote['arr_row_id_pr'], true) ?? [], $quantities), 2),
+                'selected_lead_time_days' => $quote['lead_time_days'],
+                'selected_specification' => $quote['specification'],
+            ];
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Phần thành tiền thuộc về 1 dòng PR khi nhiều dòng gộp chung 1 dòng báo giá: chia theo số lượng.
+     *
+     * @param  list<string>  $mergedRowIds
+     * @param  array<string, float>  $quantities
+     */
+    public static function quantityShare(string $rowId, array $mergedRowIds, array $quantities): float
+    {
+        if (count($mergedRowIds) < 2) {
+            return 1.0;
+        }
+        $sum = array_sum(array_map(static fn ($id): float => $quantities[$id] ?? 0.0, $mergedRowIds));
+
+        return $sum > 0 ? ($quantities[$rowId] ?? 0.0) / $sum : 1 / count($mergedRowIds);
+    }
+
+    /**
+     * doc_status của dòng hàng từ request_inquiries_detail (procurement DB), keyed by Bravo RowId.
+     *
+     * @param  list<string>  $rowIds
+     * @return array<string, int>
+     */
+    private function detailStatusesByRowId(array $rowIds): array
+    {
+        $rowIds = array_values(array_filter(array_unique($rowIds), static fn (string $id): bool => $id !== ''));
+        if ($rowIds === []) {
+            return [];
+        }
+
+        return DB::connection('procurement')->table('request_inquiries_detail')
+            ->whereIn('row_id_pr', $rowIds)
+            ->pluck('doc_status', 'row_id_pr')
+            ->mapWithKeys(static fn ($status, $rowId): array => [trim((string) $rowId) => (int) $status])
+            ->all();
     }
 
     /**
@@ -500,7 +620,7 @@ class PrDocumentService
      * @param  array<string, string>  $colAliases
      * @param  list<string>  $compoundFilterCols
      */
-    private function applyAgGridFilters(
+    public static function applyAgGridFilters(
         $query,
         array $filters,
         array $colSql,
@@ -837,6 +957,7 @@ class PrDocumentService
             }
 
             $stats['pr_rows']++;
+            $this->syncDetailsSafely((string) ($row['biz_doc_id'] ?? ''));
             $hasTo = $this->hasResolvableTo($row, $emailsById);
             $fieldEligible = (int) ($row['doc_status'] ?? 0) === RequestInquiryRepository::DOC_STATUS_READY
                 && trim((string) ($row['pur_employee_id'] ?? '')) !== '';
@@ -858,6 +979,22 @@ class PrDocumentService
         }
 
         return $advanced;
+    }
+
+    private function syncDetailsSafely(string $bizDocId): void
+    {
+        if ($bizDocId === '') {
+            return;
+        }
+        try {
+            $this->repository->syncDetails($bizDocId);
+        } catch (Throwable $e) {
+            // Never block PR create/mail on detail sync; the next scan or `request-inquiry:sync-details` retries.
+            Log::warning('pr_document_detail_sync_failed', [
+                self::LOG_CONTEXT_BIZ_DOC_ID => $bizDocId,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
@@ -1001,7 +1138,7 @@ class PrDocumentService
             $stats['pr_rows']++;
 
             $purEmployeeIds = self::splitEmployeeIds(isset($row['pur_employee_id']) ? (string) $row['pur_employee_id'] : null);
-            $fieldEligible = (int) ($row['doc_status'] ?? 0) === RequestInquiryRepository::DOC_STATUS_READY
+            $fieldEligible = in_array((int) ($row['doc_status'] ?? 0), RequestInquiryRepository::DOC_STATUSES_QUOTABLE, true)
                 && $purEmployeeIds !== [];
 
             if (! $fieldEligible) {
@@ -1202,6 +1339,7 @@ class PrDocumentService
         }
 
         $this->repository->markSent($bizDocId);
+        $this->syncDetailsSafely($bizDocId);
 
         return true;
     }

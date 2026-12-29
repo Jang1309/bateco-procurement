@@ -948,7 +948,7 @@ class QuotationRepository
         } elseif ($sort !== null && isset($sortCols[$sort])) {
             $query->orderByRaw($sortCols[$sort].' '.$validOrder);
         } else {
-            $query->orderByDesc('quotations.id');
+            $query->orderByRaw(QuotationStatus::workflowOrderSql('quotations.status_id'))->orderByDesc('quotations.id');
         }
 
         $items = $this->enrichQuotationRows(
@@ -1167,7 +1167,7 @@ class QuotationRepository
         } elseif ($sort !== null && isset($sortCols[$sort])) {
             $query->orderByRaw($sortCols[$sort].' '.$validOrder);
         } else {
-            $query->orderByDesc('quotations.id');
+            $query->orderByRaw(QuotationStatus::workflowOrderSql('quotations.status_id'))->orderByDesc('quotations.id');
         }
 
         $items = $this->enrichQuotationRows(

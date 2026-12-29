@@ -1,6 +1,6 @@
 @layer components {
   .dashboard-sidebar__header {
-    @apply relative z-[1] px-3 py-3;
+    @apply relative z-[1] px-4 py-3;
     border-bottom: 1px solid var(--shell-border);
   }
 
@@ -13,50 +13,49 @@
   }
 
   .dashboard-brand__logo {
-    @apply relative flex size-9 shrink-0 items-center justify-center rounded-[var(--shell-radius)] bg-white p-1;
+    @apply h-auto max-h-7 w-full object-contain object-left;
   }
 
-  .dashboard-brand__logo img {
-    @apply size-full object-contain;
+  .dashboard-brand__logo--collapsed {
+    @apply w-9;
   }
 
   .dashboard-brand__text {
     @apply min-w-0 flex-1;
   }
 
-  .dashboard-brand__title-row {
-    @apply flex min-w-0 items-center gap-2;
-  }
-
-  .dashboard-brand__title {
-    @apply truncate text-sm font-semibold leading-tight text-highlighted;
-  }
-
-  .dashboard-brand__status {
-    @apply inline-flex size-1.5 shrink-0 rounded-full bg-success;
+  /* Có dòng chữ bên dưới nên logo thấp hơn */
+  .dashboard-brand__text .dashboard-brand__logo {
+    @apply max-h-6;
   }
 
   .dashboard-brand__subtitle {
-    @apply mt-0.5 truncate text-xs text-muted;
+    @apply mt-1 truncate text-xs font-medium text-muted;
   }
 
-  .sidebar-subsystem,
-  .sidebar-footer-subsystem {
-    @apply w-full;
+  .sidebar-subsystem {
+    @apply flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--shell-radius)] bg-elevated p-1.5 pe-2.5 text-start transition-colors duration-150;
+    box-shadow: inset 0 0 0 1px var(--shell-border);
   }
 
-  .sidebar-subsystem__trigger {
-    @apply cursor-pointer rounded-[var(--shell-radius)] p-1 transition-colors duration-150;
+  .sidebar-subsystem:hover,
+  .sidebar-subsystem[data-state='open'] {
+    @apply bg-accented;
   }
 
-  .sidebar-footer-subsystem__trigger {
-    @apply rounded-[var(--shell-radius)] transition-colors duration-150;
+  .sidebar-subsystem:focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
   }
 
-  .sidebar-subsystem__trigger:hover,
-  .sidebar-subsystem__trigger[data-state='open'],
-  .sidebar-footer-subsystem__trigger:hover,
-  .sidebar-footer-subsystem__trigger[data-state='open'] {
-    @apply bg-accented/50;
+  .sidebar-subsystem--collapsed {
+    @apply justify-center p-1;
+  }
+
+  .sidebar-subsystem__icon {
+    @apply flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/15 text-primary;
+  }
+
+  .sidebar-subsystem__label {
+    @apply min-w-0 flex-1 truncate text-sm font-semibold text-highlighted;
   }
 }

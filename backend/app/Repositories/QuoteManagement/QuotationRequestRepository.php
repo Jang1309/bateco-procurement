@@ -161,7 +161,7 @@ class QuotationRequestRepository
             }
         }
 
-        $query->orderByDesc('quotation_requests.id');
+        $query->orderByRaw(QuotationStatus::workflowOrderSql('quotation_requests.status_id'))->orderByDesc('quotation_requests.id');
     }
 
     /**

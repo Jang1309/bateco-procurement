@@ -43,6 +43,7 @@ const user = computed(() => {
 
   return {
     name: displayName,
+    meta: me?.job_position_name || me?.email || '',
     avatar: avatarSrc
       ? { src: avatarSrc, alt: displayName }
       : { alt: displayName }
@@ -189,18 +190,22 @@ const items = computed<DropdownMenuItem[][]>(() => {
       :ui="{ content: collapsed ? 'min-w-48 w-48' : 'min-w-56' }"
     >
       <UButton
-        v-bind="{
-          ...user,
-          label: collapsed ? undefined : user?.name,
-          trailingIcon: collapsed ? undefined : 'i-lucide-chevrons-up-down'
-        }"
+        :aria-label="user.name"
         color="neutral"
         variant="ghost"
         block
         :square="collapsed"
         class="sidebar-footer-user__trigger"
-        :ui="{ trailingIcon: 'text-primary/70' }"
-      />
+      >
+        <UAvatar v-bind="user.avatar" :size="collapsed ? 'xs' : 'md'" />
+        <template v-if="!collapsed">
+          <span class="min-w-0 flex-1 text-start">
+            <span class="sidebar-footer-user__name">{{ user.name }}</span>
+            <span v-if="user.meta" class="sidebar-footer-user__meta">{{ user.meta }}</span>
+          </span>
+          <UIcon name="i-lucide-chevrons-up-down" class="size-4 shrink-0 text-dimmed" />
+        </template>
+      </UButton>
 
       <template #chip-leading="{ item }">
         <div class="inline-flex items-center justify-center shrink-0 size-5">

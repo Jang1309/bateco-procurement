@@ -10,6 +10,7 @@ use App\Notifications\QuoteManagement\QuotationSupplierMilestoneNotification;
 use App\Repositories\QuoteManagement\QuotationRepository;
 use App\Repositories\QuoteManagement\QuotationRequestRepository;
 use App\Repositories\QuoteManagement\QuotationReviewRepository;
+use App\Repositories\RequestInquiryRepository;
 use App\Repositories\UserRepository;
 use App\Rules\QuoteManagementRule;
 use App\Services\CurrencyService;
@@ -343,7 +344,7 @@ class QuotationRequestService
             ->where(function ($q) { $q->where('B30BizDoc.PurHH', 1)->orWhere('B30BizDoc.PurTT', 1)->orWhere('B30BizDoc.PurNL', 1); })
             ->where('B30BizDoc.IsActive', '=', 1)
             ->whereBetween('B30BizDoc.DocDate', [$startDate, $endDate])
-            ->where('B30BizDoc.DocStatus', '=', 4);
+            ->whereIn('B30BizDoc.DocStatus', RequestInquiryRepository::DOC_STATUSES_QUOTABLE);
 
         if ($itemGroupCodes !== []) {
             $base->whereIn('B20ItemGroup.code', $itemGroupCodes);
@@ -413,7 +414,7 @@ class QuotationRequestService
             ->where('B30BizDoc.DocCode', '=', self::BRAVO_REQUEST_INQUIRY_DOC_CODE)
             ->where(function ($q) { $q->where('B30BizDoc.PurHH', 1)->orWhere('B30BizDoc.PurTT', 1)->orWhere('B30BizDoc.PurNL', 1); })
             ->where('B30BizDoc.IsActive', '=', 1)
-            ->where('B30BizDoc.DocStatus', '=', 4)
+            ->whereIn('B30BizDoc.DocStatus', RequestInquiryRepository::DOC_STATUSES_QUOTABLE)
             ->whereRaw('CONVERT(VARCHAR(64), B30BizDocDetail.BizDocId) = ?', [$bizDocId]);
 
         if ($usedRowIds !== []) {
@@ -722,6 +723,26 @@ class QuotationRequestService
         $ids = collect($result)->pluck('id')->all();
 
         return $this->hydrateRequestsWithRelations($ids);
+    }
+
+    /**
+     * Phiếu đánh giá vừa duyệt cấp 2 → dòng PR đã chọn NCC lên Đã hoàn thiện, đủ dòng thì đầu phiếu lên theo.
+     * Lỗi ở đây không chặn duyệt; `request-inquiry:sync-details` chạy hằng ngày sẽ tính lại.
+     */
+    public function completePrRowsForRequest(int $requestId): void
+    {
+        try {
+            $rowIds = [];
+            foreach (DB::connection('procurement')->table('quotation_request_items')->where('quotation_request_id', $requestId)->pluck('arr_row_id_pr') as $json) {
+                array_push($rowIds, ...$this->normalizeRowIds(json_decode((string) $json, true) ?? []));
+            }
+            $completed = app(RequestInquiryRepository::class)->completeSelectedRows($rowIds);
+            if ($completed !== []) {
+                Log::info('pr_document_header_completed_by_selection', ['biz_doc_ids' => $completed]);
+            }
+        } catch (Throwable $e) {
+            Log::warning('pr_document_complete_rows_failed', ['request_id' => $requestId, 'error' => $e->getMessage()]);
+        }
     }
 
     /**

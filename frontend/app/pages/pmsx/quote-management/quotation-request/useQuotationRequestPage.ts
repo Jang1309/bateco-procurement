@@ -50,6 +50,8 @@ import {
   quotationDateTimeColDef,
   quotationItemBuyerCanReturn,
   quotationItemBuyerCanCancel,
+  ITEM_QUOTES_COL_ID,
+  itemQuotesColDef,
   QUOTATION_GRID_NO_SERVER_OPS,
   quotationStatusColDef,
   quotationStatusTextColDef,
@@ -361,7 +363,7 @@ export function useQuotationRequestPage() {
 
   const QUICK_VIEW_FIELDS = ['project_code', 'specifications', 'item_code', 'item_name', 'unit', 'quantity', 'remark', 'status']
   const quickViewColumnDefs = computed(() =>
-    editItemColumnDefs.value.filter(column => QUICK_VIEW_FIELDS.includes(String(column.field)))
+    editItemColumnDefs.value.filter(column => QUICK_VIEW_FIELDS.includes(String(column.field)) || column.colId === ITEM_QUOTES_COL_ID)
   )
   const quickView = useListQuickView<QuotationRequestListRow, QuotationRequestItemRow>({
     rowId: getRowId,
@@ -495,6 +497,8 @@ export function useQuotationRequestPage() {
 
   function handleQuotationChanged() {
     listGrid.reload()
+    // The quick view keeps its row selected across the list reload, so refetch its lines too.
+    quickView.reload()
   }
 
   const createActiveStep = ref<CreateStepValue>('step-1')
@@ -548,7 +552,7 @@ export function useQuotationRequestPage() {
   const createSelectedBuyerName = computed(() => createSelectedBuyer.value?.name || createSelectedBuyer.value?.label || '')
   const createSelectedBuyerUserId = computed(() => createSelectedBuyer.value?.id ?? null)
   const createCanSubmit = computed(() => createAssignedRowsCount.value > 0 && !!auth.user.value?.id)
-  const { refreshForm, formKey } = useAgGridForm({ reset: resetCreateModalState })
+  const { formKey } = useAgGridForm({ reset: resetCreateModalState })
 
   function stepTwoTextCell(value: unknown): string {
     return value == null ? '' : String(value)
@@ -1023,9 +1027,10 @@ export function useQuotationRequestPage() {
       .filter(request => request.items.length > 0)
   }
 
-  async function submitCreateQuotationRequests() {
-    if (!createCanSubmit.value || createSubmitting.value) return
-    if (!auth.user.value?.id) return
+  /** @returns true when the requests were created (caller closes the wizard). */
+  async function submitCreateQuotationRequests(): Promise<boolean> {
+    if (!createCanSubmit.value || createSubmitting.value) return false
+    if (!auth.user.value?.id) return false
 
     const grouped = new Map<number, StepTwoRow[]>()
     for (const row of createAssignedRowsById.value.values()) {
@@ -1038,14 +1043,14 @@ export function useQuotationRequestPage() {
 
     if (!grouped.size) {
       toast.add({ title: t('quotation.noAssignmentData'), description: t('quotation.createFirstHint'), color: 'warning', icon: 'i-lucide-triangle-alert' })
-      return
+      return false
     }
 
     const requests = buildStepTwoRequests(grouped)
 
     if (!requests.length) {
       toast.add({ title: t('quotation.createMissingRequiredItemData'), color: 'error', icon: 'i-lucide-circle-alert' })
-      return
+      return false
     }
 
     createSubmitting.value = true
@@ -1058,9 +1063,11 @@ export function useQuotationRequestPage() {
         icon: 'i-lucide-circle-check'
       })
       handleQuotationChanged()
-      refreshForm()
+      // Closing the modal resets the wizard via the grid's form reset.
+      return true
     } catch (err: unknown) {
       toast.add({ title: getApiErrorDisplay(err), color: 'error', icon: 'i-lucide-circle-alert' })
+      return false
     } finally {
       createSubmitting.value = false
     }
@@ -2054,8 +2061,31 @@ export function useQuotationRequestPage() {
     const colId = String(event.colDef.colId ?? event.colDef.field ?? '')
     const row = event.data
     if (!row) return
+    if (openItemQuotesFromCell(event)) return
     if (colId !== 'cancel_reason') return
     openCancelReasonForIds([Number(row.id)])
+  }
+
+  const ITEM_QUOTES_CLICK_COLUMNS = new Set(['item_code', 'item_name', ITEM_QUOTES_COL_ID])
+  const ITEM_QUOTES_CELL_CLASS = 'cursor-pointer text-primary hover:underline'
+  const itemQuotesOpen = ref(false)
+  const itemQuotesRow = ref<QuotationRequestItemRow | null>(null)
+  const itemQuotesInfo = computed(() => {
+    const row = itemQuotesRow.value
+    const qty = row?.quantity != null && row.quantity !== '' ? `${t('itemSupplierQuotes.quantity')}: ${formatNumber(row.quantity as number | string)} ${row.unit ?? ''}`.trim() : ''
+    return { code: String(row?.item_code ?? ''), name: String(row?.item_name || row?.specifications || ''), meta: qty }
+  })
+
+  /** Opens the supplier-quotes modal when an item code/name cell is clicked (edit grid + list quick view). */
+  function openItemQuotesFromCell(event: CellClickedEvent<QuotationRequestItemRow>): boolean {
+    const colId = String(event.colDef.colId ?? event.colDef.field ?? '')
+    if (!event.data || !ITEM_QUOTES_CLICK_COLUMNS.has(colId)) return false
+    itemQuotesRow.value = event.data
+    itemQuotesOpen.value = true
+    return true
+  }
+  function loadItemQuotes() {
+    return quotationApi.getItemSupplierQuotes(Number(itemQuotesRow.value?.id)).then(res => res.data)
   }
 
   type EditTabValue = 'request_items' | 'evaluation'
@@ -3905,6 +3935,9 @@ export function useQuotationRequestPage() {
       clearAddItemsSelection()
       addItemsDrawerOpen.value = false
       editGridApi.value?.purgeInfiniteCache()
+      await loadEditBaselineFromServer()
+      void loadRfqSummary()
+      handleQuotationChanged()
     } catch (err: unknown) {
       applyAddItemsApiFieldErrors(err)
       syncAddItemsFieldErrors()
@@ -4112,13 +4145,15 @@ export function useQuotationRequestPage() {
       {
         field: 'item_code',
         headerName: colLabel('item_code'),
-        headerTooltip: colLabel('item_code'),
+        headerTooltip: t('itemSupplierQuotes.clickHint'),
+        cellClass: ITEM_QUOTES_CELL_CLASS,
         tooltipValueGetter: ({ value }) => String(value ?? '')
       },
       {
         field: 'item_name',
         headerName: colLabel('item_name'),
-        headerTooltip: colLabel('item_name'),
+        headerTooltip: t('itemSupplierQuotes.clickHint'),
+        cellClass: ITEM_QUOTES_CELL_CLASS,
         tooltipValueGetter: ({ value }) => String(value ?? '')
       },
       {
@@ -4163,7 +4198,8 @@ export function useQuotationRequestPage() {
         headerTooltip: colLabel('updated_at'),
         valueFormatter: ({ value }) => formatDateTime(value),
         tooltipValueGetter: ({ value }) => formatDateTime(value)
-      }
+      },
+      itemQuotesColDef<QuotationRequestItemRow>(t)
     ]
   })
 
@@ -5663,6 +5699,10 @@ export function useQuotationRequestPage() {
     gridActions,
     createActiveStep,
     createStepItems,
+    itemQuotesOpen,
+    itemQuotesInfo,
+    loadItemQuotes,
+    openItemQuotesFromCell,
     createFilters,
     productGroupOptions,
     manufacturerOptions,

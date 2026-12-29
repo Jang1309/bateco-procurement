@@ -98,7 +98,7 @@ useHead(() => ({
     { key: 'theme-color', name: 'theme-color', content: color.value }
   ],
   link: [
-    { rel: 'icon', href: '/favicon.ico' }
+    { rel: 'icon', href: '/favicon.ico?v=2' }
   ],
   htmlAttrs: {
     lang: language.value === 'en' ? 'en' : 'vi'

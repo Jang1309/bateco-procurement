@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ColDef } from 'ag-grid-community'
+import type { CellClickedEvent, ColDef, GridReadyEvent } from 'ag-grid-community'
 import { useTranslation } from 'i18next-vue'
 import type { ListQuickViewPanel } from '~/composables/useListQuickView'
 import './quick-view.css'
@@ -11,7 +11,13 @@ defineProps<{
   columnDefs: ColDef[]
 }>()
 
+const emit = defineEmits<{ 'cell-clicked': [event: CellClickedEvent] }>()
+
 const { t } = useTranslation()
+
+function onGridReady(event: GridReadyEvent) {
+  event.api.addEventListener('cellClicked', (e: CellClickedEvent) => emit('cell-clicked', e))
+}
 </script>
 
 <template>
@@ -65,6 +71,7 @@ const { t } = useTranslation()
         :loading="view.loading"
         :row-data="view.items"
         :column-defs="columnDefs"
+        @grid-ready="onGridReady"
       />
     </div>
   </section>

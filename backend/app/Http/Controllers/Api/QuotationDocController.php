@@ -30,7 +30,7 @@ class QuotationDocController extends Controller
             search: $search,
             sort: $sort,
             order: $order,
-            userLanguage: (string) ($request->user()?->language ?? 'vi'),
+            userLanguage: app()->getLocale(),
         );
 
         return $this->paginatedResponse($result, $validated, __('api.supplier_portal.quotations_ok'));

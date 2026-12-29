@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\RequestInquiryRequest;
 use App\Http\Requests\StoreRequestInquiryRequest;
 use App\Services\PrDocumentService;
+use App\Services\QuoteManagement\QuotationReviewService;
 use App\Support\PrDocumentType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,15 @@ class RequestInquiryController extends Controller
     public function __construct(
         private readonly PrDocumentService $prDocumentService,
     ) {}
+
+    public function itemSupplierQuotes(QuotationReviewService $reviewService, string $rowId): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'message' => __('api.common.data_ok'),
+            'data' => $reviewService->supplierQuotesForPrRow($rowId),
+        ], 200, [], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
 
     public function index(RequestInquiryRequest $request): JsonResponse
     {
@@ -38,7 +48,7 @@ class RequestInquiryController extends Controller
             search: $search,
             sort: $sort,
             order: $order,
-            userLanguage: (string) ($request->user()?->language ?? 'vi'),
+            userLanguage: app()->getLocale(),
             type: $type,
         );
 
@@ -66,7 +76,7 @@ class RequestInquiryController extends Controller
     {
         $result = $this->prDocumentService->show(
             $request_inquiry,
-            (string) ($request->user()?->language ?? 'vi'),
+            app()->getLocale(),
             $this->resolveType($request),
         );
 
@@ -88,7 +98,7 @@ class RequestInquiryController extends Controller
     {
         $result = $this->prDocumentService->store(
             $request->validated(),
-            (string) ($request->user()?->language ?? 'vi'),
+            app()->getLocale(),
             $this->resolveType($request),
         );
 
@@ -135,7 +145,7 @@ class RequestInquiryController extends Controller
             search: $search,
             sort: $sort,
             order: $order,
-            userLanguage: (string) ($request->user()?->language ?? 'vi'),
+            userLanguage: app()->getLocale(),
         );
 
         if ($result === null) {

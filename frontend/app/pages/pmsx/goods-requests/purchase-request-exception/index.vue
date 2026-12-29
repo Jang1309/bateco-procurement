@@ -22,7 +22,11 @@ const {
   getListRowId,
   onListFilterChanged,
   detailGridActions,
-  detailColumnDefs,
+  detailGridColumnDefs,
+  itemQuotesOpen,
+  itemQuotesInfo,
+  loadItemQuotes,
+  onDetailCellClicked,
   quickView,
   getDetailRowId,
   onDetailGridReady,
@@ -571,7 +575,7 @@ const {
               :actions="detailGridActions"
               :checkbox="false"
               :loading="detailItemsLoading"
-              :column-defs="detailColumnDefs"
+              :column-defs="detailGridColumnDefs"
               :get-row-id="getDetailRowId"
               @grid-ready="onDetailGridReady"
               @filter-changed="onDetailFilterChanged"
@@ -586,7 +590,16 @@ const {
       :view="quickView"
       :code="String(quickView.row.doc_no ?? '')"
       :subtitle="[quickView.row.customer_name, quickView.row.employee_name].filter(Boolean).join(' · ')"
-      :column-defs="detailColumnDefs"
+      :column-defs="detailGridColumnDefs"
+      @cell-clicked="onDetailCellClicked"
+    />
+
+    <QuotationItemSupplierQuotesModal
+      v-model:open="itemQuotesOpen"
+      :item-code="itemQuotesInfo.code"
+      :item-name="itemQuotesInfo.name"
+      :meta="itemQuotesInfo.meta"
+      :load="loadItemQuotes"
     />
   </div>
 </template>

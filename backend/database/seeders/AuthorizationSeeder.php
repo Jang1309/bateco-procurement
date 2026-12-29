@@ -20,6 +20,9 @@ class AuthorizationSeeder extends Seeder
 
         $this->seedCatalog($now);
         $this->seedInternalUserAccess($now);
+
+        // Ghi thẳng vào bảng quyền nên phải tự xóa cache, nếu không app vẫn dùng quyền cũ tới 5 phút.
+        app(InternalAuthorizationService::class)->flush();
     }
 
     private function seedCatalog($now): void
@@ -210,6 +213,12 @@ class AuthorizationSeeder extends Seeder
                 'route' => '/goods-requests/purchase-request-exception',
             ],
             [
+                'code' => config('auth.authz.MODULE_PURCHASE_ORDER'),
+                'name_vi' => 'Đơn đặt hàng mua',
+                'name_en' => 'Purchase orders',
+                'route' => '/purchase-orders/purchase-order',
+            ],
+            [
                 'code' => config('auth.authz.MODULE_QUOTATION_REQUEST'),
                 'name_vi' => 'Yêu cầu báo giá',
                 'name_en' => 'Quotation request',
@@ -311,6 +320,10 @@ class AuthorizationSeeder extends Seeder
                 ['code' => config('auth.authz.FN_CREATE'), 'name_vi' => 'Tạo', 'name_en' => 'Create'],
             ],
             config('auth.authz.MODULE_REQUEST_PURCHASE_EXCEPTION') => [
+                ['code' => config('auth.authz.FN_VIEW'), 'name_vi' => 'Xem', 'name_en' => 'View'],
+                ['code' => config('auth.authz.FN_CREATE'), 'name_vi' => 'Tạo', 'name_en' => 'Create'],
+            ],
+            config('auth.authz.MODULE_PURCHASE_ORDER') => [
                 ['code' => config('auth.authz.FN_VIEW'), 'name_vi' => 'Xem', 'name_en' => 'View'],
                 ['code' => config('auth.authz.FN_CREATE'), 'name_vi' => 'Tạo', 'name_en' => 'Create'],
             ],

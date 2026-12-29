@@ -1,4 +1,5 @@
 import type {
+  CellClickedEvent,
   ColDef,
   FilterChangedEvent,
   GridApi,
@@ -39,6 +40,7 @@ import { useAuth } from '~/composables/useAuth'
 import { getApiErrorDisplay, getApiFieldErrors, getApiMessage } from '~/utils/response'
 import { calendarDateToIso } from '~/utils/dateInput'
 import { useFormat } from '~/composables/useFormat'
+import { ITEM_QUOTES_COL_ID, itemQuotesColDef, QUOTATION_GRID_NO_SERVER_OPS, quotationStatusColDef } from '~/utils/quotationManagement'
 
 export const planCardUi = {
   body: 'p-0 sm:p-0',
@@ -122,7 +124,7 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
   const createForm = reactive({
     doc_no: '',
     doc_date: today(getLocalTimeZone()) as AnyCalendarDate | null,
-    doc_status: 4 as number | null,
+    doc_status: 1 as number | null,
     customer_id: null as number | null,
     description: '',
     dept_id: null as number | null,
@@ -263,8 +265,29 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     detailGridApi.value?.setGridOption('datasource', createDetailDatasource(bizDocId))
   }
   
+  const ITEM_QUOTES_CLICK_COLUMNS = new Set(['item_code', 'item_name', ITEM_QUOTES_COL_ID])
+  const itemQuotesOpen = ref(false)
+  const itemQuotesRow = ref<RequestInquiryDetailRow | null>(null)
+  const itemQuotesInfo = computed(() => {
+    const row = itemQuotesRow.value
+    const qty = row?.quantity9 != null && row.quantity9 !== '' ? `${t('itemSupplierQuotes.quantity')}: ${formatNumber(row.quantity9 as number | string)} ${row.unit ?? ''}`.trim() : ''
+    return { code: String(row?.item_code ?? ''), name: String(row?.item_name || row?.specifications || ''), meta: qty }
+  })
+
+  function onDetailCellClicked(event: CellClickedEvent<RequestInquiryDetailRow>) {
+    const colId = String(event.colDef.colId ?? event.colDef.field ?? '')
+    if (!event.data || !ITEM_QUOTES_CLICK_COLUMNS.has(colId)) return
+    itemQuotesRow.value = event.data
+    itemQuotesOpen.value = true
+  }
+
+  function loadItemQuotes() {
+    return requestInquiryApi.getItemSupplierQuotes(String(itemQuotesRow.value?.row_id ?? '')).then(res => res.data)
+  }
+
   function onDetailGridReady(params: GridReadyEvent) {
     detailGridApi.value = params.api
+    params.api.addEventListener('cellClicked', onDetailCellClicked)
     if (activeBizDocId.value) {
       replaceDetailDatasource(activeBizDocId.value)
     }
@@ -384,6 +407,22 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
     return value == null || value === '' ? '' : String(value)
   }
   
+  const formatSelectedNumber = (value: unknown) => value == null ? '—' : formatNumber(value as number | string)
+  const SELECTED_QUOTE_COLUMNS: { field: string, format: (row: RequestInquiryDetailRow) => string }[] = [
+    { field: 'selected_supplier', format: row => formatDetailText(row.selected_supplier) || '—' },
+    { field: 'selected_unit_price', format: row => row.selected_unit_price == null ? '—' : `${formatSelectedNumber(row.selected_unit_price)} ${row.selected_currency ?? ''}`.trim() },
+    { field: 'selected_total_amount', format: row => formatSelectedNumber(row.selected_total_amount) },
+    { field: 'selected_lead_time_days', format: row => formatSelectedNumber(row.selected_lead_time_days) },
+    { field: 'selected_specification', format: row => formatDetailText(row.selected_specification) || '—' }
+  ]
+
+  const detailGridColumnDefs = computed<ColDef<RequestInquiryDetailRow>[]>(() => [
+    ...detailColumnDefs.value.map(col => ITEM_QUOTES_CLICK_COLUMNS.has(String(col.field ?? ''))
+      ? { ...col, cellClass: 'cursor-pointer text-primary hover:underline', headerTooltip: t('itemSupplierQuotes.clickHint') }
+      : col),
+    itemQuotesColDef<RequestInquiryDetailRow>(t)
+  ])
+
   const detailColumnDefs = computed<ColDef<RequestInquiryDetailRow>[]>(() => {
     void intlLocale.value
     return [
@@ -456,7 +495,18 @@ export function useRequestInquiryPage(kind: PrDocumentApiKind = 'hh') {
         headerTooltip: colLabel('current_quantity'),
         tooltipValueGetter: ({ value }) => formatNumber(value),
         valueFormatter: ({ value }) => formatNumber(value)
-      }
+      },
+      // Filled from the approved supplier quote (not PR columns), so no server-side sort/filter on Bravo.
+      ...SELECTED_QUOTE_COLUMNS.map(({ field, format }) => ({
+        field,
+        headerName: colLabel(field),
+        headerTooltip: colLabel(field),
+        tooltipValueGetter: ({ data }: { data?: RequestInquiryDetailRow }) => format(data ?? {}),
+        valueFormatter: ({ data }: { data?: RequestInquiryDetailRow }) => format(data ?? {}),
+        ...QUOTATION_GRID_NO_SERVER_OPS
+      })),
+      // Status comes from request_inquiries_detail (procurement DB), so no server-side sort/filter on Bravo.
+      { ...quotationStatusColDef<RequestInquiryDetailRow>('status', colLabel('status'), t), ...QUOTATION_GRID_NO_SERVER_OPS }
     ]
   })
   
@@ -588,7 +638,9 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
       fields: [
         { key: 'description', format: 'text', className: 'sm:col-span-2 lg:col-span-4' },
         { key: 'address', format: 'text', className: 'sm:col-span-2' },
-        { key: 'port_of_loading', format: 'text', className: 'sm:col-span-2' }
+        { key: 'port_of_loading', format: 'text', className: 'sm:col-span-2' },
+        { key: 'input_total_amount', format: 'money', emphasis: true, className: 'sm:col-span-2' },
+        { key: 'selected_lines', format: 'text', className: 'sm:col-span-2' }
       ]
     }
   ]
@@ -622,6 +674,7 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
       return formatDate(raw) || ''
     }
     if (format === 'money' || format === 'rate') {
+      if (raw == null) return '—'
       const formatted = formatNumber(raw as number | string | null | undefined)
       if (!formatted) return ''
       return format === 'rate' ? `${formatted}%` : formatted
@@ -639,7 +692,7 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
     createFieldErrors.value = {}
     createForm.doc_no = ''
     createForm.doc_date = today(getLocalTimeZone())
-    createForm.doc_status = 4
+    createForm.doc_status = 1
     createForm.customer_id = null
     createForm.description = ''
     createForm.dept_id = auth.user.value?.dept_id ?? null
@@ -685,8 +738,7 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
         && !docStatusOptions.value.some(item => item.id === createForm.doc_status)
         && docStatusOptions.value.length > 0
       ) {
-        const ready = docStatusOptions.value.find(item => item.id === 4)
-        createForm.doc_status = ready?.id ?? docStatusOptions.value[0]?.id ?? null
+        createForm.doc_status = docStatusOptions.value[0]?.id ?? null
       }
       await suggestCreateDocNo()
     } catch (err: unknown) {
@@ -1246,6 +1298,11 @@ const DEFAULT_HEADER_ACCENT: PlanHeaderAccent = {
     onListFilterChanged,
     detailGridActions,
     detailColumnDefs,
+    detailGridColumnDefs,
+    itemQuotesOpen,
+    itemQuotesInfo,
+    loadItemQuotes,
+    onDetailCellClicked,
     quickView,
     getDetailRowId,
     onDetailGridReady,

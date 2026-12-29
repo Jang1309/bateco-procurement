@@ -1718,11 +1718,12 @@ defineExpose({
         />
       </template>
     </template>
-    <template v-if="shouldRenderFormModalFooter" #footer>
+    <template v-if="shouldRenderFormModalFooter" #footer="{ close: closeFromFooter }">
+      <!-- Modal's user-close: closeFormModal is ignored while the create wizard is fullscreen. -->
       <slot
         v-if="formModalMode === 'create' && slots['form-modal-create-footer']"
         name="form-modal-create-footer"
-        :close="closeFormModal"
+        :close="closeFromFooter"
       />
       <slot
         v-else-if="formModalMode === 'edit' && slots['form-modal-edit-footer']"

@@ -56,7 +56,6 @@ export type DashboardTeamSelection = {
   slug: TeamSlug
   labelKey: string
   icon: string
-  logoSrc: string
   to: string
 }
 
@@ -158,6 +157,9 @@ export function createSupplierLinks(
   ]
 }
 
+/** Tạm ẩn khỏi menu trong lúc làm tài liệu; trang vẫn mở được bằng URL. Đổi thành true để hiện lại. */
+const SHOW_PURCHASE_ORDER: boolean = false
+
 export function createTeamLinksMap(
   t: (key: string) => string,
   closeMenu?: () => void,
@@ -224,6 +226,19 @@ export function createTeamLinksMap(
       icon: 'i-lucide-quote',
       value: 'quotation-and-supplier-selection',
       children: quoteChildren
+    })
+  }
+
+  if (SHOW_PURCHASE_ORDER && hasAccessCode(modules, 'PURCHASE_ORDER')) {
+    pmsxLinks.push({
+      label: t('nav.pmsxPurchaseOrderSection'),
+      icon: 'i-lucide-shopping-bag',
+      value: 'purchase-orders',
+      children: [{
+        label: t('purchaseOrder.pageTitle'),
+        to: '/pmsx/purchase-orders/purchase-order',
+        onSelect: closeMenu
+      }]
     })
   }
 
@@ -307,14 +322,7 @@ export function createTeamLinksMap(
       onSelect: closeMenu
     }
   ]
-  if (hasAccessCode(modules, 'ACCESS_CONTROL')) {
-    systemSetupLinks.push({
-      label: t('accessControl.pageTitle'),
-      icon: 'i-lucide-shield',
-      to: '/system-setup/access-control',
-      onSelect: closeMenu
-    })
-  }
+  // Access control is hidden from the UI on purpose; /system-setup/access-control still works by URL.
 
   return {
     pmsx: pmsxLinks,

@@ -19,3 +19,29 @@
   --color-green-900: #0B2A22;
   --color-green-950: #061A15;
 }
+
+/* Scroll mảnh màu primary (cùng kiểu .auth-portal__systems); áp cho phần tử và mọi vùng cuộn bên trong, kể cả AG Grid. */
+@utility app-scroll {
+  &, & * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--ui-primary) 40%, transparent) transparent;
+  }
+
+  &::-webkit-scrollbar, & *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track, & *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb, & *::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--ui-primary) 40%, transparent);
+    border-radius: 999px;
+  }
+
+  &::-webkit-scrollbar-thumb:hover, & *::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--ui-primary) 65%, transparent);
+  }
+}

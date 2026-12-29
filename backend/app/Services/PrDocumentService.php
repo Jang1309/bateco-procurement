@@ -620,7 +620,7 @@ class PrDocumentService
      * @param  array<string, string>  $colAliases
      * @param  list<string>  $compoundFilterCols
      */
-    private function applyAgGridFilters(
+    public static function applyAgGridFilters(
         $query,
         array $filters,
         array $colSql,

@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Inventory\InventoryLineController;
 use App\Http\Controllers\Api\Inventory\InventorySessionController;
 use App\Http\Controllers\Api\Inventory\InventoryTransferController;
 use App\Http\Controllers\Api\LookupController;
+use App\Http\Controllers\Api\PurchaseOrderController;
 use App\Http\Controllers\Api\QuotationDocController;
 use App\Http\Controllers\Api\QuotationReviewController;
 use App\Http\Controllers\Api\QuoteManagementController;
@@ -96,6 +97,21 @@ Route::middleware(['internal'])->group(function () {
                     ->post($prRoute['prefix'], [RequestInquiryController::class, 'store'])
                     ->defaults('prType', $prRoute['type']);
             }
+        });
+
+        // Đứng trước nhóm VIEW để không bị purchase-orders/{purchaseOrder} bắt mất.
+        Route::middleware('internal.fn:PURCHASE_ORDER,CREATE')->group(function () {
+            Route::get('purchase-orders/create-options', [PurchaseOrderController::class, 'createOptions']);
+            Route::get('purchase-orders/next-doc-no', [PurchaseOrderController::class, 'nextDocNo']);
+            Route::get('purchase-orders/lookup/suppliers', [PurchaseOrderController::class, 'suppliers']);
+            Route::get('purchase-orders/lookup/projects', [PurchaseOrderController::class, 'projects']);
+            Route::post('purchase-orders', [PurchaseOrderController::class, 'store']);
+        });
+
+        Route::middleware('internal.fn:PURCHASE_ORDER,VIEW')->group(function () {
+            Route::get('purchase-orders', [PurchaseOrderController::class, 'index']);
+            Route::get('purchase-orders/{purchaseOrder}/items', [PurchaseOrderController::class, 'items']);
+            Route::get('purchase-orders/{purchaseOrder}', [PurchaseOrderController::class, 'show']);
         });
 
         Route::middleware('internal.fn:CURRENCY,VIEW')->get('currencies', [CurrencyController::class, 'index']);

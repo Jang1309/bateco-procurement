@@ -325,6 +325,16 @@ class LookupService
     }
 
     /**
+     * Loại mua hàng của đơn đặt hàng mua.
+     *
+     * @return list<array{code: string, name: string}>
+     */
+    public function purchaseTypes(?string $userLanguage = null): array
+    {
+        return $this->b20ClassByParentCode('TransType_PO', $userLanguage);
+    }
+
+    /**
      * User supplier theo mã công ty (dropdown nhân viên NCC, …).
      *
      * @return list<array{id: int, username: string, name: string}>

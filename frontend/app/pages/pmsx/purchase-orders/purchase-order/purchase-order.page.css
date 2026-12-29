@@ -1,0 +1,234 @@
+/* Purchase order: read-only view and create form */
+@import "../../../../assets/css/main.css" reference;
+
+.po-form {
+  @apply flex flex-col gap-6 pb-2 text-sm;
+}
+
+/* Bravo form layout: label left, value in a quiet read-only field */
+.po-head {
+  @apply relative grid grid-cols-1 gap-x-10 gap-y-2 rounded-2xl bg-default p-4 ring-1 ring-default sm:p-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)];
+}
+
+.po-head__col {
+  @apply flex min-w-0 flex-col gap-2;
+}
+
+.po-form dt {
+  @apply text-muted;
+}
+
+.po-head dd,
+.po-foot .po-head__rows dd {
+  @apply min-h-9 min-w-0 rounded-lg bg-elevated px-3 py-2 leading-5 font-medium whitespace-pre-line text-highlighted [overflow-wrap:anywhere];
+}
+
+.po-head__rows {
+  @apply flex flex-1 flex-col gap-2;
+}
+
+.po-head__rows > div {
+  @apply grid gap-x-4 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)];
+}
+
+.po-head__rows dt {
+  @apply sm:py-2 sm:leading-5;
+}
+
+/* "Nội dung" takes the height left beside the longer right column */
+.po-head__col:not(:last-child) .po-head__rows > div:last-child {
+  @apply flex-1;
+}
+
+/* First label lines up with the rows below; number is the one value people look for */
+.po-head__top {
+  @apply grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-[minmax(0,19rem)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)];
+}
+
+.po-head__top > div {
+  @apply grid gap-x-3 gap-y-1 md:grid-cols-[auto_minmax(0,1fr)] md:items-center;
+}
+
+.po-head__top > div:first-child {
+  @apply md:grid-cols-[11rem_minmax(0,1fr)] md:gap-x-4;
+}
+
+.po-head__top dd {
+  @apply tabular-nums;
+}
+
+.po-head__top > div:nth-child(2) dd {
+  @apply font-semibold text-primary;
+}
+
+.po-head__status {
+  @apply justify-self-start xl:absolute xl:top-7 xl:right-6;
+}
+
+/* Right column starts on the second row, under the status */
+.po-head__col:last-child {
+  @apply xl:pt-11;
+}
+
+.po-foot {
+  @apply grid grid-cols-1 items-start gap-x-10 gap-y-6 rounded-2xl bg-default p-4 ring-1 ring-default sm:p-6 lg:grid-cols-2;
+}
+
+.po-foot .po-head__rows > div {
+  @apply sm:grid-cols-[13rem_minmax(0,1fr)];
+}
+
+.po-foot__totals {
+  @apply flex w-full flex-col gap-2 lg:ml-auto lg:max-w-sm;
+}
+
+.po-foot__totals > div {
+  @apply flex items-baseline justify-between gap-6 tabular-nums;
+}
+
+.po-foot__totals dd {
+  @apply font-medium text-highlighted;
+}
+
+.po-foot__totals > div:last-child {
+  @apply mt-1 border-t border-default pt-3;
+}
+
+.po-foot__totals > div:last-child dt {
+  @apply font-semibold text-highlighted;
+}
+
+.po-foot__totals > div:last-child dd {
+  @apply text-lg font-semibold whitespace-nowrap text-primary sm:text-2xl;
+}
+
+.po-table {
+  @apply mt-3;
+}
+
+/* The shared grid theme sets no font, so it falls back to the system one */
+.po-table .ag-root-wrapper,
+.po-table .ag-cell,
+.po-table .ag-header-cell {
+  font-family: var(--font-sans);
+}
+
+/* Data arrives after the skeleton: settle in, header first, then the table */
+@media (prefers-reduced-motion: no-preference) {
+  .po-form > .po-head,
+  .po-form > .po-tabs,
+  .po-form > .po-foot {
+    animation: po-enter 450ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .po-form > .po-tabs,
+  .po-form > .po-foot {
+    animation-delay: 70ms;
+  }
+}
+
+@keyframes po-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Number columns: keep the filter icon next to its right-aligned title, not at the far left of the column */
+.po-num-header .ag-cell-label-container {
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.po-num-header .ag-header-cell-label {
+  flex: 0 1 auto;
+}
+
+/* Create form: same skeleton as the view, with inputs */
+.po-field {
+  @apply grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[11rem_minmax(0,1fr)];
+}
+
+.po-field label {
+  @apply font-normal text-muted sm:py-1.5;
+}
+
+.po-field--wide {
+  @apply sm:grid-cols-[13rem_minmax(0,1fr)];
+}
+
+/* "Nội dung" takes the height left beside the longer right column */
+.po-field--grow {
+  @apply flex-1;
+}
+
+.po-edit-top {
+  @apply grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2;
+}
+
+.po-edit-top > .po-field:nth-child(even) {
+  @apply sm:grid-cols-[4rem_minmax(0,1fr)];
+}
+
+.po-head--edit .po-head__col:last-child {
+  @apply xl:pt-0;
+}
+
+.po-edit-table {
+  @apply overflow-x-auto rounded-xl bg-default ring-1 ring-default;
+}
+
+.po-edit-table table {
+  @apply w-full min-w-max table-fixed border-collapse;
+}
+
+.po-edit-table th {
+  @apply border-b border-default bg-elevated px-3 py-2 text-left align-bottom text-xs font-medium text-muted;
+}
+
+.po-edit-table th.text-right {
+  @apply text-right;
+}
+
+.po-edit-table th.text-center {
+  @apply text-center;
+}
+
+.po-req::after {
+  @apply ms-0.5 text-error content-['*'];
+}
+
+.po-edit-table td {
+  @apply border-b border-default px-1.5 py-1.5;
+}
+
+.po-edit-table tr:last-child td {
+  @apply border-b-0;
+}
+
+/* Keep the row number and item code in view while scrolling the wide line table */
+.po-edit-table--lines :is(th, td):nth-child(1) {
+  @apply sm:sticky sm:left-0 sm:z-1;
+}
+
+.po-edit-table--lines :is(th, td):nth-child(2) {
+  @apply sm:sticky sm:left-12 sm:z-1;
+}
+
+.po-edit-table--lines td:nth-child(-n+2) {
+  @apply bg-default;
+}
+
+.po-edit-table__calc {
+  @apply px-3! text-right font-medium text-highlighted tabular-nums;
+}
+
+.po-actions {
+  @apply flex w-full flex-wrap justify-end gap-2;
+}
+
+/* Dropdown panel of the create form (rendered in a portal, so not nested under .po-form) */
+.po-dropdown {
+  @apply rounded-xl shadow-xl;
+  max-height: min(22rem, var(--reka-popper-available-height, 22rem));
+}

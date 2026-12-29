@@ -14,6 +14,7 @@ const MODULE_ROUTE_GUARDS: readonly { prefix: string, module: string, area: Modu
   { prefix: '/pmsx/goods-requests/request-inquiry', module: 'REQUEST_INQUIRY', area: 'PMSX' },
   { prefix: '/pmsx/goods-requests/purchase-request-exception', module: 'REQUEST_PURCHASE_EXCEPTION', area: 'PMSX' },
   { prefix: '/pmsx/goods-requests/purchase-request', module: 'REQUEST_PURCHASE', area: 'PMSX' },
+  { prefix: '/pmsx/purchase-orders/purchase-order', module: 'PURCHASE_ORDER', area: 'PMSX' },
   { prefix: '/pmsx/quote-management/quotation-request', module: 'QUOTATION_REQUEST', area: 'PMSX' },
   { prefix: '/pmsx/quote-management/quotation-review', module: 'QUOTATION_REVIEW', area: 'PMSX' },
   { prefix: '/pmsx/quote-management/quotation', module: 'QUOTATION', area: 'PMSX' },

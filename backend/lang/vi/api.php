@@ -145,6 +145,18 @@ return [
         'quotation_review_criteria_ok' => 'Lấy danh sách tiêu chí thành công',
     ],
 
+    'purchase_order' => [
+        'not_found' => 'Không tìm thấy đơn đặt hàng mua',
+        'created' => 'Đã lưu đơn đặt hàng :doc_no',
+        'doc_no_exists' => 'Số đơn đặt hàng này đã có, vui lòng nhập số khác.',
+        'employee_missing' => 'Tài khoản của bạn chưa gắn với nhân viên trên Bravo nên chưa thể tạo đơn đặt hàng.',
+        'item_not_found' => 'Có mã hàng không tồn tại hoặc đã ngừng sử dụng.',
+        'project_not_found' => 'Có dự án không tồn tại hoặc đã ngừng sử dụng.',
+        'tax_not_found' => 'Có mã thuế không tồn tại hoặc đã ngừng sử dụng.',
+        'amount_too_large' => 'Có dòng hàng vượt quá 1.000 tỷ đồng, vui lòng kiểm tra lại số lượng, đơn giá và tỷ giá.',
+        'busy' => 'Đang có người khác lưu đơn đặt hàng, vui lòng thử lại.',
+    ],
+
     'request_inquiry' => [
         'show_ok' => 'Lấy chi tiết yêu cầu hỏi hàng thành công',
         'created' => 'Tạo yêu cầu hỏi hàng thành công',
